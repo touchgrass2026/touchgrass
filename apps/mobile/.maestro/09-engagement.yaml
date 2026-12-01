@@ -24,6 +24,10 @@ name: Free now, crews, plan votes, badges and referrals
 # Crews is a tab of its own on Squad, listing your crews inline (D-230).
 - tapOn:
     id: tab-crews
+# The list sits under the search box and tabs, so the row can start below the fold.
+- scrollUntilVisible:
+    element: 'Sunday Run Club.*'
+    direction: DOWN
 - tapOn: 'Sunday Run Club.*'
 - assertVisible:
     id: crew-schedule
