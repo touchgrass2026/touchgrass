@@ -146,6 +146,14 @@ describe('browse store and openPlan (D-219)', () => {
     expect(Object.keys(useBrowseStore.getState().contexts)).toHaveLength(MAX_BROWSE_CONTEXTS);
   });
 
+  it('remembers plans that are gone for this viewer, once each, until reset (D-230)', () => {
+    useBrowseStore.getState().forget(PLAN(3));
+    useBrowseStore.getState().forget(PLAN(3));
+    expect(useBrowseStore.getState().gone).toEqual([PLAN(3)]);
+    useBrowseStore.getState().reset();
+    expect(useBrowseStore.getState().gone).toEqual([]);
+  });
+
   it('a lone plan has no deck', () => {
     const key = useBrowseStore.getState().open({ ids: [PLAN(1)], index: 0 });
     expect(browseContextFor(key, PLAN(1))).toBeNull();
@@ -281,6 +289,25 @@ describe('Plan deck (D-219)', () => {
     await waitFor(() => expect(api.callsTo('GET', `/v1/events/${PLAN(1)}`)).toHaveLength(1));
     expect(api.callsTo('GET', `/v1/events/${PLAN(3)}`)).toHaveLength(1);
     expect(api.callsTo('GET', `/v1/events/${PLAN(4)}`)).toHaveLength(0);
+  });
+
+  it('plans that are gone for this viewer drop out of the deck, keeping the card on screen (D-230)', async () => {
+    const gone = { status: 404, body: { error: { code: 'NOT_FOUND', message: 'x' } } };
+    api.on('GET', `/v1/events/${PLAN(1)}`, gone);
+    api.on('GET', `/v1/events/${PLAN(3)}`, gone);
+    openFromRow(PLAN(2), [PLAN(1), PLAN(2), PLAN(3), PLAN(4)]);
+    await renderWithProviders(<EventScreen />, { fetchFn: api.fetch });
+    expect(await screen.findByText('Plan number 2')).toBeOnTheScreen();
+    // The neighbours' prefetch says they are gone: the deck closes up around the visible plan.
+    await waitFor(() =>
+      expect(screen.getByTestId('plan-pager-position')).toHaveTextContent('Plan 1 of 2'),
+    );
+    expect(screen.getByText('Plan number 2')).toBeOnTheScreen();
+    expect(screen.getByTestId('plan-pager-prev')).toBeDisabled();
+    await fireEvent.press(screen.getByTestId('plan-pager-next'));
+    expect(mockRouter.setParams).toHaveBeenLastCalledWith({ id: PLAN(4) });
+    expect(await screen.findByText('Plan number 4')).toBeOnTheScreen();
+    expect(screen.getByTestId('plan-pager-position')).toHaveTextContent('Plan 2 of 2');
   });
 
   it('Next and Previous move the visible plan, update the route and announce it', async () => {

@@ -34,6 +34,7 @@ import { z } from 'zod';
 import { useDebouncedValue } from '../../hooks/use-debounced-value';
 import { ApiError } from '../../lib/api-client';
 import { useApi } from '../../providers/api-context';
+import { useBrowseStore } from '../../stores/browse-store';
 
 const Empty = z.undefined();
 export type MyEventsScope = 'upcoming' | 'hosting' | 'past';
@@ -114,6 +115,8 @@ export function forgetPlan(qc: QueryClient, id: string): void {
     (data: unknown) => withoutPlan(data, id),
   );
   void qc.invalidateQueries({ queryKey: ['discover'] });
+  // Open swipe decks drop it too, so the person doesn't swipe onto an error card.
+  useBrowseStore.getState().forget(id);
 }
 
 const isGone = (err: unknown): boolean => err instanceof ApiError && err.status === 404;

@@ -323,6 +323,7 @@ export class EventViewService {
       pricePaise: core.pricePaise,
       mystery: core.mystery,
       spotHidden: spotHiddenBy(core),
+      onlyFor: genderOnly(core.visibility),
       status: core.status,
     };
   }

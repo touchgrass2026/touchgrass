@@ -91,6 +91,16 @@ export default async function EventSharePage({ params, searchParams }: Props) {
               {t.share.curated}
             </p>
           ) : null}
+          {e.onlyFor ? (
+            <div className="flex flex-col gap-1" data-testid="share-only-for">
+              <p className="self-start rounded-full border-2 border-border px-3 py-1 font-bold">
+                {e.onlyFor === 'man' ? t.share.menOnly : t.share.womenOnly}
+              </p>
+              <p className="text-base text-muted">
+                {e.onlyFor === 'man' ? t.share.menOnlyNote : t.share.womenOnlyNote}
+              </p>
+            </div>
+          ) : null}
           <h1 className="text-4xl font-extrabold leading-tight">{e.title}</h1>
           {e.status === 'cancelled' ? (
             <p role="status" className="rounded-xl border-2 border-border px-4 py-3 font-bold">

@@ -1,5 +1,5 @@
 import { Stack, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AccessibilityInfo,
@@ -18,7 +18,7 @@ import { useFeedClick } from '../../src/features/discovery/api';
 import { useEvent, usePrefetchEvents } from '../../src/features/events/api';
 import { useIsOffline } from '../../src/hooks/use-is-offline';
 import { errorMessage } from '../../src/lib/errors';
-import type { BrowseContext } from '../../src/stores/browse-store';
+import { type BrowseContext, useBrowseStore } from '../../src/stores/browse-store';
 import { TOUCH_TARGET, useTheme } from '../../src/theme/theme';
 import { ArrowLeft, ArrowRight, type GlyphIcon } from '../icons';
 import { ErrorState, Icon, OfflineBanner, OfflineState, Pressable, Text } from '../ui';
@@ -176,7 +176,17 @@ export function PlanPager({ context, initialId }: { context: BrowseContext; init
   const click = useFeedClick();
   const { width } = useWindowDimensions();
   const { pageWidth, peekShift } = pagerMetrics(width);
-  const { ids } = context;
+  // Plans the API says are gone for this viewer drop out of the deck (D-230), except the card on screen.
+  const gone = useBrowseStore((st) => st.gone);
+  const currentId = useRef(initialId);
+  const deck = useMemo(
+    () =>
+      context.ids
+        .map((id, i) => ({ id, feedPosition: context.feed?.positions[i] ?? null }))
+        .filter((d) => !gone.includes(d.id) || d.id === currentId.current),
+    [context, gone],
+  );
+  const ids = useMemo(() => deck.map((d) => d.id), [deck]);
   const [index, setIndex] = useState(() => {
     const at = ids.indexOf(initialId);
     return at >= 0 ? at : Math.min(Math.max(context.index, 0), ids.length - 1);
@@ -224,6 +234,7 @@ export function PlanPager({ context, initialId }: { context: BrowseContext; init
       setIndex(next);
       const id = ids[next];
       if (!id) return;
+      currentId.current = id;
       // The new card opens at its own scroll (the top the first time), and the deck grows or shrinks to it.
       const y = scrollYs.current[id] ?? 0;
       if (theme.reduceMotion) activeY.setValue(y);
@@ -232,14 +243,26 @@ export function PlanPager({ context, initialId }: { context: BrowseContext; init
       router.setParams({ id });
       track('screen_viewed', { screen: 'event', via: 'swipe', position: next });
       const requestId = context.feed?.requestId;
-      const feedPosition = context.feed?.positions[next];
+      const feedPosition = deck[next]?.feedPosition;
       if (requestId && feedPosition !== undefined && feedPosition !== null)
         click.mutate({ requestId, eventId: id, position: feedPosition });
       AccessibilityInfo.announceForAccessibility(
         t('planPager.position', { n: next + 1, total: ids.length }),
       );
     },
-    [activeY, click, context.feed, followScroll, ids, index, router, t, theme.reduceMotion, track],
+    [
+      activeY,
+      click,
+      context.feed,
+      deck,
+      followScroll,
+      ids,
+      index,
+      router,
+      t,
+      theme.reduceMotion,
+      track,
+    ],
   );
 
   const goTo = (next: number): void => {
@@ -254,6 +277,14 @@ export function PlanPager({ context, initialId }: { context: BrowseContext; init
   useEffect(() => {
     list.current?.scrollToOffset({ offset: indexRef.current * pageWidth, animated: false });
   }, [pageWidth]);
+
+  // A plan dropped out of the deck: stay on the same card, now at its new position.
+  useEffect(() => {
+    const at = ids.indexOf(currentId.current);
+    if (at < 0 || at === indexRef.current) return;
+    setIndex(at);
+    list.current?.scrollToOffset({ offset: at * pageWidth, animated: false });
+  }, [ids, pageWidth]);
 
   const onSettle = (e: NativeSyntheticEvent<NativeScrollEvent>): void => {
     settleOn(pageAt(e.nativeEvent.contentOffset.x, pageWidth, total));

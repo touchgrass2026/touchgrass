@@ -482,6 +482,8 @@ export const PublicEventView = z.discriminatedUnion('access', [
     mystery: z.boolean(),
     /** Why the share page can only name the area (D-227); null when the plan's spot is public in the app. */
     spotHidden: SpotHiddenBy.nullable().default(null),
+    /** Men-only / women-only plans (D-230): everyone can see them, only verified members of that gender join. */
+    onlyFor: z.enum(['woman', 'man']).nullable().default(null),
     status: EventStatus,
   }),
   z.object({

@@ -310,7 +310,7 @@ describe('women-only and men-only plans (D-230)', () => {
       .get(`/v1/public/events/${e.slug}`)
       .set(...fromIp())
       .expect(200);
-    expect(share.body).toMatchObject({ access: 'full', title });
+    expect(share.body).toMatchObject({ access: 'full', title, onlyFor: 'man' });
 
     const asWoman = (await detail(h, woman, e.id).expect(200)).body as EventDetail;
     expect(asWoman.viewer).toMatchObject({ canRsvp: false, blockedReason: 'MEN_ONLY' });
