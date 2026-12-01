@@ -107,6 +107,17 @@ export function fill(template: string, vars: Record<string, string | number>): s
   return template.replace(/\{\{(\w+)\}\}/g, (_, key: string) => String(vars[key] ?? ''));
 }
 
+/**
+ * Fills a counted string: `key_other` (i18next's plural form) unless the count is exactly one, so the web
+ * reads "7 members", not "7 member". Falls back to `key` when a language has no separate plural.
+ */
+export function fillCount(strings: Record<string, unknown>, key: string, count: number): string {
+  const one = strings[key];
+  const other = strings[`${key}_other`];
+  const template = count !== 1 && typeof other === 'string' ? other : one;
+  return fill(typeof template === 'string' ? template : '', { count });
+}
+
 /** Plan times are shown in the plan's city time zone (IST for every city so far). */
 export function formatWhen(
   iso: string,

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AppLinks } from '../../../components/AppLinks';
 import { resolveLanguage, strings } from '../../../lib/i18n';
-import { APP_SCHEME, fill, publicCrew } from '../../../lib/public-api';
+import { APP_SCHEME, fill, fillCount, publicCrew } from '../../../lib/public-api';
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = strings('en').share;
   if (!c) return { title: t.crewNotFound, robots: { index: false } };
   const title = fill(t.crewTitle, { name: c.name });
-  const description = `${fill(t.crewMembers, { count: c.memberCount })} · ${c.description || t.crewBody}`;
+  const description = `${fillCount(t, 'crewMembers', c.memberCount)} · ${c.description || t.crewBody}`;
   return {
     title: `${title} · ${BRAND.name}`,
     description,
@@ -47,7 +47,7 @@ export default async function CrewSharePage({ params, searchParams }: Props) {
         ) : null}
         <h1 className="text-4xl font-extrabold leading-tight">{c.name}</h1>
         <p className="font-semibold" data-testid="crew-share-members">
-          {fill(t.share.crewMembers, { count: c.memberCount })}
+          {fillCount(t.share, 'crewMembers', c.memberCount)}
         </p>
         {c.description ? <p className="whitespace-pre-line">{c.description}</p> : null}
         <p className="text-lg text-muted">{t.share.crewBody}</p>

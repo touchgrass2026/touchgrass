@@ -1,6 +1,6 @@
 import { strings } from '../../../lib/i18n';
 import { OG_SIZE, ogCard } from '../../../lib/og-card';
-import { fill, publicCrew } from '../../../lib/public-api';
+import { fillCount, publicCrew } from '../../../lib/public-api';
 
 export const size = OG_SIZE;
 export const contentType = 'image/png';
@@ -12,6 +12,6 @@ export default async function CrewOgImage({ params }: { params: Promise<{ id: st
   const t = strings('en').share;
   return ogCard(
     c ? c.name : t.crewNotFound,
-    c ? fill(t.crewMembers, { count: c.memberCount }) : t.crewBody,
+    c ? fillCount(t, 'crewMembers', c.memberCount) : t.crewBody,
   );
 }
