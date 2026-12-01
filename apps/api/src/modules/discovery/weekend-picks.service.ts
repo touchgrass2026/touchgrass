@@ -74,8 +74,6 @@ export class WeekendPicksService {
         userId,
         squadIds: [...ctx.squad],
         reachableIds: [...ctx.squad, ...fof.map((f) => f.id)],
-        verifiedWoman: ctx.verified && ctx.gender === 'woman',
-        verifiedMan: ctx.verified && ctx.gender === 'man',
       },
       { kind: 'radius', center, meters: W.radiusKm * 1000 },
       { from, to },

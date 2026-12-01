@@ -21,12 +21,12 @@ name: Free now, crews, plan votes, badges and referrals
 - assertVisible:
     id: free-now
 - tapOn: 'Squad'
+# Crews is a tab of its own on Squad, listing your crews inline (D-230).
 - tapOn:
-    id: open-crews
+    id: tab-crews
 - tapOn: 'Sunday Run Club.*'
 - assertVisible:
     id: crew-schedule
-- back
 - back
 - tapOn: 'Plans'
 - tapOn:

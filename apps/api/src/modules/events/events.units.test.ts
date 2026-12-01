@@ -12,6 +12,7 @@ import {
   holdsSeat,
   isLateCancel,
   isLocationRevealed,
+  keepsInviteOnlySeat,
   materialChanges,
   revealTime,
   rsvpEligibility,
@@ -88,13 +89,34 @@ describe('canViewEvent (F-EVT-03, F-SAF-03)', () => {
       false,
     );
   });
-  it('women-only plans are visible to verified women only, invite or not', () => {
-    const e = event({ visibility: 'women_only' });
-    expect(canViewEvent(viewer({ gender: 'woman', verified: true }), e)).toBe(true);
-    expect(canViewEvent(viewer({ gender: 'woman', verified: false, invited: true }), e)).toBe(
-      false,
-    );
-    expect(canViewEvent(viewer({ gender: 'man', verified: true, invited: true }), e)).toBe(false);
+  it('women-only and men-only plans show to everyone, like public ones (D-230)', () => {
+    for (const visibility of ['women_only', 'men_only'] as const) {
+      const e = event({ visibility });
+      expect(canViewEvent(viewer({ gender: 'woman', verified: true }), e)).toBe(true);
+      expect(canViewEvent(viewer({ gender: 'woman', verified: false }), e)).toBe(true);
+      expect(canViewEvent(viewer({ gender: 'man', verified: true }), e)).toBe(true);
+      expect(canViewEvent(viewer(), e)).toBe(true);
+      // Blocks and drafts still hide them.
+      expect(canViewEvent(viewer({ blockedWithHost: true }), e)).toBe(false);
+      expect(canViewEvent(viewer(), event({ visibility, status: 'draft' }))).toBe(false);
+    }
+  });
+  it('invite-only plans: only a seat stands in for an invite (D-230)', () => {
+    const e = event({ visibility: 'invite_only' });
+    // A plan switched to invite-only keeps the people going (and anyone paying for a held seat)...
+    expect(canViewEvent(viewer({ rsvp: 'going' }), e)).toBe(true);
+    expect(canViewEvent(viewer({ rsvp: 'checked_in' }), e)).toBe(true);
+    expect(canViewEvent(viewer({ rsvp: 'held' }), e)).toBe(true);
+    // ...but a "maybe" or a waitlist place from before the switch no longer opens it.
+    expect(canViewEvent(viewer({ rsvp: 'interested' }), e)).toBe(false);
+    expect(canViewEvent(viewer({ rsvp: 'waitlisted' }), e)).toBe(false);
+    expect(canViewEvent(viewer({ rsvp: 'interested', invited: true }), e)).toBe(true);
+    // Squad and friends of friends of the host see nothing without an invite.
+    expect(canViewEvent(viewer({ relationshipToHosts: 'squad' }), e)).toBe(false);
+    expect(canViewEvent(viewer({ relationshipToHosts: 'friend_of_friend' }), e)).toBe(false);
+    expect(keepsInviteOnlySeat('going')).toBe(true);
+    expect(keepsInviteOnlySeat('interested')).toBe(false);
+    expect(keepsInviteOnlySeat(null)).toBe(false);
   });
 });
 
@@ -139,12 +161,30 @@ describe('rsvpEligibility', () => {
       ok: false,
       reason: 'MEN_ONLY',
     });
-    expect(canViewEvent(viewer({ gender: 'woman', verified: true }), menOnly)).toBe(false);
-    expect(canViewEvent(viewer({ gender: 'man', verified: true }), menOnly)).toBe(true);
+    // Everyone sees them (D-230); only the people they are for may join, invited or not.
+    expect(canViewEvent(viewer({ gender: 'woman', verified: true }), menOnly)).toBe(true);
+    expect(
+      rsvpEligibility(viewer({ gender: 'woman', verified: true, invited: true }), menOnly, NOW),
+    ).toEqual({ ok: false, reason: 'MEN_ONLY' });
+    expect(rsvpEligibility(viewer({ rsvp: 'interested' }), menOnly, NOW)).toEqual({
+      ok: false,
+      reason: 'MEN_ONLY',
+    });
     expect(rsvpEligibility(viewer(), event({ visibility: 'invite_only' }), NOW)).toEqual({
       ok: false,
       reason: 'NOT_INVITED',
     });
+    // A "maybe" from before the plan went invite-only does not let them pull up (D-230).
+    expect(
+      rsvpEligibility(viewer({ rsvp: 'interested' }), event({ visibility: 'invite_only' }), NOW),
+    ).toEqual({ ok: false, reason: 'NOT_INVITED' });
+    expect(
+      rsvpEligibility(
+        viewer({ rsvp: 'waitlisted', relationshipToHosts: 'squad' }),
+        event({ visibility: 'invite_only' }),
+        NOW,
+      ),
+    ).toEqual({ ok: false, reason: 'NOT_INVITED' });
     expect(rsvpEligibility(viewer(), event(), NOW)).toEqual({ ok: true });
   });
 });

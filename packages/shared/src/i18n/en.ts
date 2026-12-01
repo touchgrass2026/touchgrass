@@ -1019,6 +1019,7 @@ export const en = {
     tabRequests: 'Requests',
     tabSuggestions: 'Suggested',
     tabActivity: 'Activity',
+    tabCrews: 'Crews',
     empty: 'No one in your squad yet. Find friends from your contacts or pull up to something.',
     requestsEmpty: 'No requests right now.',
     suggestionsEmpty: 'No suggestions yet. They get better as you pull up to things.',
@@ -1301,6 +1302,14 @@ export const en = {
     hiddenAttendees: '+{{count}} keeping it low-key',
     hostTools: 'Host tools',
     invitesSent: '{{count}} invited',
+    inviteIntroInviteOnly: 'Only people you invite can see and join this plan. Invite them now.',
+    inviteIntroApproval:
+      'Anyone can see this plan and ask to join, and you approve each request. People you invite now can pull up straight away.',
+    inviteLater: 'Later',
+    inviteOnlySwitchNote:
+      'People already going keep their spot. No one new can see or join it unless you invite them, and share links made by others stop working.',
+    genderOnlyClosed: '{{label}}: not open to you',
+    getVerifiedToJoin: 'Get verified to join',
     leaveConfirm: "Can't make it? Your spot goes to the next person waiting.",
     manualCode: 'Or type the code',
     nobodyYet: 'Nobody yet. Be the first to pull up.',

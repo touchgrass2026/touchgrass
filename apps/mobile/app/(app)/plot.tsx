@@ -86,6 +86,7 @@ import {
 import { isoToIst, istToIso, quickPick } from '../../src/features/events/format';
 import { useHostStatus } from '../../src/features/payments/api';
 import { useAcknowledgeHostRules, useHostConduct } from '../../src/features/hosting/api';
+import { inviteIntroFor } from '../../src/features/events/invite-intro';
 import { money } from '../../src/features/payments/format';
 import { ApiError } from '../../src/lib/api-client';
 import { errorMessage } from '../../src/lib/errors';
@@ -362,7 +363,11 @@ function PlotForm({
   /** Co-host changes that did not go through after the plan was saved. */
   const [hostFailures, setHostFailures] = useState<HostFailure[]>([]);
   /** Set once a new plan exists but some co-hosts could not be added: the page offers to open it. */
-  const [created, setCreated] = useState<{ id: string; inviteFailed: boolean } | null>(null);
+  const [created, setCreated] = useState<{
+    id: string;
+    inviteFailed: boolean;
+    visibility: EventVisibility;
+  } | null>(null);
   const [advanced, setAdvanced] = useState(false);
   // Edits only send the reveal time when the host changed it (the detail view does not expose it).
   const [revealTouched, setRevealTouched] = useState(false);
@@ -454,11 +459,18 @@ function PlotForm({
     return failures;
   };
 
-  const openCreated = (id: string, inviteFailed: boolean): void => {
+  const openCreated = (id: string, inviteFailed: boolean, visibility: EventVisibility): void => {
     router.replace({
       pathname: '/events/[id]',
       params: inviteFailed ? { id, notice: 'inviteFailed' } : { id },
     });
+    // Invite-only and private plans need guests asked in (D-230): the invite screen opens over the plan.
+    openInviteIntro(id, visibility);
+  };
+
+  const openInviteIntro = (id: string, visibility: EventVisibility): void => {
+    const intro = inviteIntroFor(visibility);
+    if (intro) router.push({ pathname: '/events/[id]/invite', params: { id, intro } });
   };
 
   const startsAtIso = istToIso(form.date, form.time);
@@ -553,6 +565,9 @@ function PlotForm({
           }
         }
         router.back();
+        // Switched to invite-only or private: ask the host to invite people straight away (D-230).
+        if (existing.visibility !== form.visibility && existing.status === 'published')
+          openInviteIntro(existing.id, form.visibility);
       } else {
         const parsed = CreateEventBody.safeParse({ ...fields, where: picked.where });
         if (!parsed.success) {
@@ -583,11 +598,16 @@ function PlotForm({
         const failures = await applyCoHosts(plan.id, coHosts, []);
         if (failures.length > 0) {
           setHostFailures(failures);
-          setCreated({ id: plan.id, inviteFailed });
+          setCreated({
+            id: plan.id,
+            inviteFailed,
+            visibility: plan.status === 'published' ? plan.visibility : 'public',
+          });
           setLeaving(false);
           return;
         }
-        openCreated(plan.id, inviteFailed);
+        if (plan.status === 'published') openCreated(plan.id, inviteFailed, plan.visibility);
+        else openCreated(plan.id, inviteFailed, 'public');
       }
     } catch (err) {
       setLeaving(false);
@@ -709,7 +729,7 @@ function PlotForm({
       <Button
         label={t('events.openPlan')}
         onPress={() => {
-          openCreated(created.id, created.inviteFailed);
+          openCreated(created.id, created.inviteFailed, created.visibility);
         }}
         testID="plot-open-plan"
       />
@@ -883,6 +903,12 @@ function PlotForm({
           error={errors.visibility || errors.balancedMaxSharePct || null}
           testID="plot-who"
         />
+        {/* Switching a live plan to invite-only keeps who is going and shuts everyone else out (D-230). */}
+        {existing && existing.visibility !== 'invite_only' && form.visibility === 'invite_only' ? (
+          <Text variant="caption" tone="muted" testID="plot-invite-only-note">
+            {t('events.inviteOnlySwitchNote')}
+          </Text>
+        ) : null}
         <SettingRow
           icon={People}
           label={t('events.plotUiHowMany')}

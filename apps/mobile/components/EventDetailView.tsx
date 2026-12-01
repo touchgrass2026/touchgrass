@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Check, MapPin } from './icons';
-import { type EventDetail, LIMITS } from '@touchgrass/shared';
+import { type EventDetail, genderOnly, LIMITS } from '@touchgrass/shared';
 import { Image } from 'expo-image';
 import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
@@ -33,7 +33,7 @@ import { useTrustedContacts } from '../src/features/safety/api';
 import { PersonRow } from './PersonRow';
 import { FriendsGoingRow } from './FriendsGoing';
 import { useTrack } from '../src/features/analytics/analytics';
-import { Button, FadeIn, IconText, Pop, Text, TextField } from './ui';
+import { Button, FadeIn, IconText, Pill, Pop, Text, TextField } from './ui';
 import { CategoryPill } from './CategoryPill';
 import { PlanArt } from './PlanArt';
 import { MYSTERY_AREA, PlanMarker } from './PlanMarker';
@@ -118,6 +118,19 @@ export function EventDetailView({
       ? v.payment
       : null;
   const status = rsvpLabel(t, event);
+  // Women-only and men-only plans show to everyone (D-230); anyone they are not for sees why instead of Pull up.
+  const genderLabel =
+    genderOnly(event.visibility) !== null ? t(`events.visibility.${event.visibility}`) : null;
+  const closedFor =
+    open &&
+    !v.isHost &&
+    !v.canRsvp &&
+    genderLabel !== null &&
+    (v.blockedReason === 'WOMEN_ONLY' ||
+      v.blockedReason === 'MEN_ONLY' ||
+      v.blockedReason === 'VERIFICATION_REQUIRED')
+      ? v.blockedReason
+      : null;
   const go = (
     pathname:
       | '/events/[id]/invite'
@@ -259,6 +272,28 @@ export function EventDetailView({
           />
         ) : null}
       </View>
+    ) : closedFor && genderLabel ? (
+      <View style={styles.wrap} testID="gender-only-closed">
+        <Button
+          label={t('events.genderOnlyClosed', { label: genderLabel })}
+          disabled
+          accessibilityHint={reasonText(t, closedFor)}
+          testID="pull-up-closed"
+        />
+        <Text tone="muted" testID="gender-only-reason">
+          {reasonText(t, closedFor)}
+        </Text>
+        {closedFor === 'VERIFICATION_REQUIRED' ? (
+          <Button
+            label={t('events.getVerifiedToJoin')}
+            variant="secondary"
+            onPress={() => {
+              router.push('/verification');
+            }}
+            testID="get-verified"
+          />
+        ) : null}
+      </View>
     ) : null;
 
   const loc = event.location;
@@ -301,6 +336,7 @@ export function EventDetailView({
             </View>
           )}
           <CategoryPill category={event.category} testID="event-category" />
+          {genderLabel ? <Pill label={genderLabel} testID="event-gender-only" /> : null}
           <Text variant="caption" tone="primary">
             {formatWhen(event.startsAt, i18n.language, event.timezone)} –{' '}
             {formatTime(event.endsAt, i18n.language, event.timezone)}
@@ -478,6 +514,7 @@ export function EventDetailView({
           !v.canRsvp &&
           v.blockedReason &&
           !v.isHost &&
+          closedFor === null &&
           v.blockedReason !== 'APPROVAL_REQUIRED' &&
           v.blockedReason !== 'ALREADY_IN' ? (
             <Text tone="muted" testID="blocked-reason">

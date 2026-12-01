@@ -10,6 +10,11 @@ describe('plan comments policy', () => {
     expect(canComment({ status: 'published' }, false)).toBe(false);
   });
 
+  it('women-only and men-only plans take comments only from the people they are for (D-230)', () => {
+    expect(canComment({ status: 'published' }, true, true)).toBe(true);
+    expect(canComment({ status: 'published' }, true, false)).toBe(false);
+  });
+
   it('hides removed comments, blocked authors and other people’s held comments', () => {
     const none = new Set<string>();
     const base = { authorId: 'a', heldAt: null, status: 'visible' as const };

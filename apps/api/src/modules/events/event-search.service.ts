@@ -10,8 +10,6 @@ export interface CandidateViewer {
   /** Squad plus friends-of-friends: hosts the viewer can reach for friends-of-friends plans. */
   reachableIds: string[];
   squadIds: string[];
-  verifiedWoman: boolean;
-  verifiedMan: boolean;
 }
 
 export interface CandidateFilters {
@@ -82,11 +80,9 @@ export class EventSearchService {
       area.kind === 'radius'
         ? sql`ST_DWithin(e.approx_center, ${point}, ${area.meters})`
         : sql`e.approx_center && ST_MakeEnvelope(${area.minLng}, ${area.minLat}, ${area.maxLng}, ${area.maxLat}, 4326)::geography`,
-      // Plans you host or pulled up to stay on Explore and the map too: everyone sees every plan they may join.
+      // Women-only and men-only plans show to everyone (D-230); joining them is checked on pull up.
       sql`(
-        e.visibility IN ('public','balanced','approval')
-        OR (e.visibility = 'women_only' AND ${viewer.verifiedWoman})
-        OR (e.visibility = 'men_only' AND ${viewer.verifiedMan})
+        e.visibility IN ('public','balanced','approval','women_only','men_only')
         OR EXISTS (SELECT 1 FROM event_invites i WHERE i.event_id = e.id AND i.invitee_user_id = ${me})
         OR (e.visibility = 'friends_of_friends' AND EXISTS (
           SELECT 1 FROM event_hosts h WHERE h.event_id = e.id AND h.user_id = ANY(${uuidArrayLiteral(viewer.reachableIds)}::uuid[])))

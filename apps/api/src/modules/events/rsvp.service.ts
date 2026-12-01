@@ -32,13 +32,13 @@ import {
   holdsSeat,
   type IneligibleReason,
   isLateCancel,
-  isLetIn,
   matchesGenderOnly,
   rsvpEligibility,
 } from './event.policy.js';
 import { type EventCore, EventStore } from './event-store.service.js';
 import { EventHooks } from './event-hooks.js';
 import { EventViewService } from './event-view.service.js';
+import { guestListVisible } from './friends-going.js';
 import { PlusOneClaimService, RSVP_GOING_EVENT } from './plus-one/plus-one-claim.service.js';
 import { eventLockKey, WaitlistService } from './waitlist.service.js';
 import { ReliabilityReader } from '../reliability/reliability-reader.js';
@@ -219,9 +219,13 @@ export class RsvpService {
       throw new AppError('NOT_ELIGIBLE', 'Your +1 must be in your squad', { reason: 'NOT_SQUAD' });
     const fctx = await this.access.context(friendId);
     const ffacts = await this.access.facts(fctx, core.id);
-    // Being brought along counts as an invite for visibility, but blocks and women-only still apply.
+    // Being brought along counts as an invite for visibility, but blocks and women-/men-only still apply.
     const asInvited = { ...ffacts, invited: true };
-    if (!canViewEvent(asInvited, core) || ffacts.hostRole)
+    if (
+      !canViewEvent(asInvited, core) ||
+      ffacts.hostRole ||
+      !matchesGenderOnly(core.visibility, fctx)
+    )
       throw new AppError('NOT_ELIGIBLE', 'They cannot join this plan', {
         reason: 'PLUS_ONE_INELIGIBLE',
       });
@@ -939,8 +943,9 @@ export class RsvpService {
   async attendees(viewerId: string, eventId: string): Promise<AttendeeList> {
     const { core, facts } = await this.access.visibleOrThrow(viewerId, eventId);
     const isHost = facts.hostRole !== null;
-    // Private plans (D-179): the guest list is for people the host has let in.
-    if (core.visibility === 'approval' && !isLetIn(facts)) {
+    // Private plans (D-179): the guest list is for people the host has let in; women-only and men-only plans
+    // (D-230): for the people they are for.
+    if (!guestListVisible(core.visibility, facts)) {
       const seats = await this.store.seatCounts(eventId);
       return { items: [], hiddenCount: seats.seats };
     }

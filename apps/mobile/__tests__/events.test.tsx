@@ -495,6 +495,62 @@ describe('Event detail', () => {
     );
   });
 
+  it('a men-only plan shows to a woman with why she cannot pull up instead of the button (D-230)', async () => {
+    api.on('GET', `/v1/events/${EVENT_ID}`, {
+      status: 200,
+      body: eventFixture({ visibility: 'men_only' }, { canRsvp: false, blockedReason: 'MEN_ONLY' }),
+    });
+    await renderWithProviders(<EventScreen />, { fetchFn: api.fetch });
+    expect(await screen.findByTestId('event-gender-only')).toHaveTextContent('Men only');
+    const closed = screen.getByTestId('pull-up-closed');
+    expect(closed).toBeDisabled();
+    expect(closed).toHaveAccessibleName('Men only: not open to you');
+    expect(screen.getByTestId('gender-only-reason')).toHaveTextContent(
+      'This plan is for verified men.',
+    );
+    expect(screen.queryByTestId('pull-up')).toBeNull();
+    expect(screen.queryByTestId('interested')).toBeNull();
+    expect(screen.queryByTestId('get-verified')).toBeNull();
+    expect(screen.queryByTestId('blocked-reason')).toBeNull();
+  });
+
+  it('an unverified man on a men-only plan is offered verification (D-230)', async () => {
+    api.on('GET', `/v1/events/${EVENT_ID}`, {
+      status: 200,
+      body: eventFixture(
+        { visibility: 'men_only' },
+        { canRsvp: false, blockedReason: 'VERIFICATION_REQUIRED' },
+      ),
+    });
+    await renderWithProviders(<EventScreen />, { fetchFn: api.fetch });
+    expect(await screen.findByTestId('gender-only-reason')).toHaveTextContent(
+      'Verify your profile to join.',
+    );
+    await fireEvent.press(screen.getByTestId('get-verified'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/verification');
+  });
+
+  it('a plan that is gone for you is dropped from cached lists (D-230)', async () => {
+    const { queryClient } = await renderWithProviders(<EventScreen />, { fetchFn: api.fetch });
+    await screen.findByTestId('event-detail');
+    // Explore still lists it from before (or from the offline cache) when the host makes it invite-only.
+    queryClient.setQueryData(['discover', 'feed', {}, null], {
+      pages: [{ items: [{ id: EVENT_ID }, { id: ids.other }], nextCursor: null }],
+      pageParams: [undefined],
+    });
+    api.on('GET', `/v1/events/${EVENT_ID}`, {
+      status: 404,
+      body: { error: { code: 'NOT_FOUND', message: 'x' } },
+    });
+    await act(() => queryClient.refetchQueries({ queryKey: ['events', 'detail', EVENT_ID] }));
+    await waitFor(() =>
+      expect(queryClient.getQueryData(['discover', 'feed', {}, null])).toEqual({
+        pages: [{ items: [{ id: ids.other }], nextCursor: null }],
+        pageParams: [undefined],
+      }),
+    );
+  });
+
   it('private plan: asks the host to join, shows the wait, and hides the spot (D-179)', async () => {
     const hidden = {
       kind: 'approximate' as const,
@@ -803,6 +859,39 @@ describe('Plot flow (F-EVT-01/02)', () => {
       visibility: 'public',
     });
     expect(call?.headers['idempotency-key']).toMatch(/^plot-/);
+    expect(mockRouter.replace).toHaveBeenCalledWith({
+      pathname: '/events/[id]',
+      params: { id: EVENT_ID },
+    });
+  });
+
+  it('an invite-only plan opens the invite screen straight after publishing (D-230)', async () => {
+    api.on('POST', '/v1/events', {
+      status: 201,
+      body: eventFixture({ visibility: 'invite_only' }),
+    });
+    await renderWithProviders(<PlotScreen />, { fetchFn: api.fetch });
+    await fireEvent.changeText(screen.getByTestId('plot-title'), 'Sunset frisbee');
+    await pickCategory(0);
+    await pickWhen();
+    await fireEvent.press(screen.getByTestId('plot-who'));
+    await fireEvent.press(screen.getByTestId('plot-visibility-invite_only'));
+    await fireEvent.press(screen.getByTestId('plot-where'));
+    await fireEvent.changeText(screen.getByTestId('plot-place-search'), 'lake');
+    await fireEvent.press(await screen.findByTestId('place-fx_lake'));
+    await screen.findByTestId('plot-picked');
+    // A new plan has no one to keep out yet, so there is no switch note.
+    expect(screen.queryByTestId('plot-invite-only-note')).toBeNull();
+    await fireEvent.press(screen.getByTestId('plot-submit'));
+    await waitFor(() =>
+      expect(mockRouter.push).toHaveBeenCalledWith({
+        pathname: '/events/[id]/invite',
+        params: { id: EVENT_ID, intro: 'invite_only' },
+      }),
+    );
+    expect(api.callsTo('POST', '/v1/events')[0]?.body).toMatchObject({
+      visibility: 'invite_only',
+    });
     expect(mockRouter.replace).toHaveBeenCalledWith({
       pathname: '/events/[id]',
       params: { id: EVENT_ID },
@@ -1410,6 +1499,32 @@ describe('Plot flow: pin, advanced options and edits', () => {
     expect(screen.getByTestId('plot-place-search')).toBeOnTheScreen();
   });
 
+  it('switching a live plan to invite-only says who keeps their spot, then opens the invite screen (D-230)', async () => {
+    mockRouteParams.current = { id: EVENT_ID };
+    api.on('PATCH', `/v1/events/${EVENT_ID}`, {
+      status: 200,
+      body: eventFixture({ visibility: 'invite_only' }),
+    });
+    await renderWithProviders(<PlotScreen />, { fetchFn: api.fetch });
+    expect(await screen.findByDisplayValue('Sunset frisbee')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('plot-who'));
+    await fireEvent.press(screen.getByTestId('plot-visibility-invite_only'));
+    expect(screen.getByTestId('plot-invite-only-note')).toHaveTextContent(
+      /People already going keep their spot. No one new can see or join it unless you invite them/,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() =>
+      expect(mockRouter.push).toHaveBeenCalledWith({
+        pathname: '/events/[id]/invite',
+        params: { id: EVENT_ID, intro: 'invite_only' },
+      }),
+    );
+    expect(api.callsTo('PATCH', `/v1/events/${EVENT_ID}`)[0]?.body).toMatchObject({
+      visibility: 'invite_only',
+    });
+    expect(mockRouter.back).toHaveBeenCalled();
+  });
+
   it('edits an existing plan and only sends the place when it changed', async () => {
     mockRouteParams.current = { id: EVENT_ID };
     await renderWithProviders(<PlotScreen />, { fetchFn: api.fetch });
@@ -1599,6 +1714,43 @@ describe('Tickets, scanning, invites, +1s', () => {
       }),
     );
     expect(await screen.findByText('1 invited')).toBeOnTheScreen();
+  });
+
+  it('after publishing an invite-only or private plan, says why to invite and can be skipped (D-230)', async () => {
+    api.on('GET', `/v1/events/${EVENT_ID}/invitees`, {
+      status: 200,
+      body: { items: [{ person: host, invited: false, rsvp: null }] },
+    });
+    mockRouteParams.current = { id: EVENT_ID, intro: 'invite_only' };
+    await renderWithProviders(<InviteScreen />, { fetchFn: api.fetch });
+    expect(await screen.findByTestId('invite-intro')).toHaveTextContent(
+      'Only people you invite can see and join this plan. Invite them now.',
+    );
+    await fireEvent.press(screen.getByTestId('invite-later'));
+    expect(mockRouter.back).toHaveBeenCalled();
+  });
+
+  it('a private plan gets its own invite intro (D-230)', async () => {
+    api.on('GET', `/v1/events/${EVENT_ID}/invitees`, {
+      status: 200,
+      body: { items: [{ person: host, invited: false, rsvp: null }] },
+    });
+    mockRouteParams.current = { id: EVENT_ID, intro: 'approval' };
+    await renderWithProviders(<InviteScreen />, { fetchFn: api.fetch });
+    expect(await screen.findByTestId('invite-intro')).toHaveTextContent(
+      /Anyone can see this plan and ask to join, and you approve each request/,
+    );
+    expect(screen.getByTestId('share-invite-link')).toBeOnTheScreen();
+  });
+
+  it('opened from the plan, the invite screen has no intro', async () => {
+    api.on('GET', `/v1/events/${EVENT_ID}/invitees`, {
+      status: 200,
+      body: { items: [] },
+    });
+    await renderWithProviders(<InviteScreen />, { fetchFn: api.fetch });
+    expect(await screen.findByTestId('invite-screen')).toBeOnTheScreen();
+    expect(screen.queryByTestId('invite-intro')).toBeNull();
   });
 
   it('brings a guest +1 and shares the claim link', async () => {

@@ -12,6 +12,7 @@ import type {
 } from '@touchgrass/shared';
 import {
   DEFAULT_REFUND_POLICY,
+  genderOnly,
   isPopularPlan,
   LOCALE_DEFAULTS,
   primaryHoldReason,
@@ -280,9 +281,14 @@ export class EventViewService {
       (await this.profiles.displayNames([core.creatorUserId])).get(core.creatorUserId) ?? 'Someone';
     const zone =
       (await this.cities.timezones([core.cityId])).get(core.cityId) ?? LOCALE_DEFAULTS.timezone;
+    // Women-only and men-only plans are listed for everyone (D-230), so their share page shows them too.
     if (
       core.status === 'draft' ||
-      !(core.visibility === 'public' || core.visibility === 'balanced')
+      !(
+        core.visibility === 'public' ||
+        core.visibility === 'balanced' ||
+        genderOnly(core.visibility) !== null
+      )
     ) {
       return {
         access: 'teaser',

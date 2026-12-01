@@ -19,7 +19,23 @@ import {
   type UpdateEventBody,
   withPaymentImage,
 } from '@touchgrass/shared';
-import { and, asc, desc, eq, gt, gte, inArray, lt, lte, ne, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  ne,
+  notInArray,
+  or,
+  sql,
+} from 'drizzle-orm';
 import type { Redis } from 'ioredis';
 import { randomInt } from 'node:crypto';
 import { uuidv7 } from 'uuidv7';
@@ -73,6 +89,8 @@ export const EVENT_UPDATED_EVENT = 'event.updated';
 export const EVENT_CANCELLED_EVENT = 'event.cancelled';
 export const EVENT_COMPLETED_EVENT = 'event.completed';
 export const EVENT_HOST_ADDED_EVENT = 'event.host_added';
+/** Who may see the plan changed (D-230): feeds re-rank; never carries the location. */
+export const EVENT_VISIBILITY_CHANGED_EVENT = 'event.visibility_changed';
 
 const SLUG_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
 const CURATOR_ROLES = ['super_admin', 'admin', 'city_curator'];
@@ -426,6 +444,15 @@ export class EventsService {
             body.vibeTagIds ?? current.vibeTagIds,
           );
         }
+        if (visibility === 'invite_only' && locked.visibility !== 'invite_only')
+          await this.closeToInvitees(tx, eventId, locked.visibility, userId, now);
+        else if (visibility !== locked.visibility)
+          await this.outbox.add(tx, {
+            aggregateType: 'event',
+            aggregateId: eventId,
+            type: EVENT_VISIBILITY_CHANGED_EVENT,
+            payload: { eventId, from: locked.visibility, to: visibility, byUserId: userId },
+          });
         const changes = materialChanges(
           {
             startsAt: locked.startsAt,
@@ -460,6 +487,63 @@ export class EventsService {
       }),
     );
     await this.store.invalidate(eventId);
+  }
+
+  /**
+   * A plan switched to invite-only (D-230): people already going keep their seats, but no one new gets in. Uninvited
+   * "maybe"s and waitlist places are dropped (their offers withdrawn), and share links made by anyone who is not a
+   * host now (attendees could make them while the plan was open) stop working. Feeds re-rank straight away.
+   */
+  private async closeToInvitees(
+    tx: Tx,
+    eventId: string,
+    from: string,
+    byUserId: string,
+    now: Date,
+  ): Promise<void> {
+    const hostIds = (
+      await tx
+        .select({ userId: eventHosts.userId })
+        .from(eventHosts)
+        .where(eq(eventHosts.eventId, eventId))
+    ).map((h) => h.userId);
+    const invited = sql`SELECT invitee_user_id FROM event_invites WHERE event_id = ${eventId} AND invitee_user_id IS NOT NULL`;
+    const dropped = await tx
+      .update(rsvps)
+      .set({ status: 'cancelled', cancelledAt: now, waitlistedAt: null, lateCancel: false })
+      .where(
+        and(
+          eq(rsvps.eventId, eventId),
+          inArray(rsvps.status, ['interested', 'waitlisted']),
+          sql`${rsvps.userId} NOT IN (${invited})`,
+          hostIds.length > 0 ? notInArray(rsvps.userId, hostIds) : undefined,
+        ),
+      )
+      .returning({ userId: rsvps.userId });
+    for (const d of dropped) await this.waitlist.withdraw(tx, eventId, d.userId);
+    await tx
+      .update(eventInvites)
+      .set({ expiresAt: now })
+      .where(
+        and(
+          eq(eventInvites.eventId, eventId),
+          isNotNull(eventInvites.linkTokenHash),
+          or(isNull(eventInvites.expiresAt), gt(eventInvites.expiresAt, now)),
+          hostIds.length > 0 ? notInArray(eventInvites.invitedBy, hostIds) : undefined,
+        ),
+      );
+    await this.outbox.add(tx, {
+      aggregateType: 'event',
+      aggregateId: eventId,
+      type: EVENT_VISIBILITY_CHANGED_EVENT,
+      payload: {
+        eventId,
+        from,
+        to: 'invite_only',
+        byUserId,
+        dropped: dropped.map((d) => d.userId),
+      },
+    });
   }
 
   async cancel(
@@ -814,9 +898,29 @@ export class EventsService {
       throw new AppError('CONFLICT', 'The host cannot be removed; cancel the plan instead');
     if (me.role !== 'host' && userId !== targetId)
       throw new AppError('FORBIDDEN', 'Only the host can remove co-hosts');
-    await this.db
-      .delete(eventHosts)
-      .where(and(eq(eventHosts.eventId, eventId), eq(eventHosts.userId, targetId)));
+    // They keep their seat, but not the right to bring people in (D-230): share links they made stop working.
+    // Personal invites they already sent stand (those people were told), and nothing makes them "invited".
+    await this.db.transaction(async (tx) => {
+      await tx
+        .delete(eventHosts)
+        .where(and(eq(eventHosts.eventId, eventId), eq(eventHosts.userId, targetId)));
+      await this.expireLinksBy(tx, eventId, targetId, new Date());
+    });
+    await this.store.invalidate(eventId);
+  }
+
+  private async expireLinksBy(tx: Tx, eventId: string, userId: string, now: Date): Promise<void> {
+    await tx
+      .update(eventInvites)
+      .set({ expiresAt: now })
+      .where(
+        and(
+          eq(eventInvites.eventId, eventId),
+          eq(eventInvites.invitedBy, userId),
+          isNotNull(eventInvites.linkTokenHash),
+          or(isNull(eventInvites.expiresAt), gt(eventInvites.expiresAt, now)),
+        ),
+      );
   }
 
   // ---------- registries ----------

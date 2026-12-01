@@ -1,5 +1,6 @@
 import type { EventVisibility } from '@touchgrass/shared';
-import { isLetIn, type ViewerFacts } from './event.policy.js';
+import { genderOnly } from '@touchgrass/shared';
+import { isLetIn, matchesGenderOnly, type ViewerFacts } from './event.policy.js';
 
 /** Faces shown with "Meera, Ravi and 2 friends are going" (D-210). */
 export const FRIENDS_GOING_FACES = 3;
@@ -12,13 +13,23 @@ export interface FriendsGoingViewer {
 
 /**
  * Whether the viewer may learn who holds a seat at all. Private (`approval`) plans keep their guest list for
- * the people the host let in (D-179), so outsiders see no names or faces there, friends included.
+ * the people the host let in (D-179), so outsiders see no names or faces there, friends included. Women-only
+ * and men-only plans show to everyone (D-230), but who is going stays with the people the plan is for, its
+ * hosts and the people on it.
  */
 export function guestListVisible(
   visibility: EventVisibility,
-  facts: Pick<ViewerFacts, 'hostRole' | 'invited' | 'rsvp'>,
+  facts: Pick<ViewerFacts, 'hostRole' | 'invited' | 'rsvp' | 'gender' | 'verified'>,
 ): boolean {
+  if (genderOnly(visibility) !== null)
+    return (
+      facts.hostRole !== null || holdsSeatOrHeld(facts.rsvp) || matchesGenderOnly(visibility, facts)
+    );
   return visibility !== 'approval' || isLetIn(facts);
+}
+
+function holdsSeatOrHeld(status: ViewerFacts['rsvp']): boolean {
+  return status === 'going' || status === 'checked_in' || status === 'held';
 }
 
 /**

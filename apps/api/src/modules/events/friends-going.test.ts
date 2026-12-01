@@ -28,7 +28,7 @@ describe('friendsGoing (D-210)', () => {
 });
 
 describe('guestListVisible', () => {
-  const outsider = { hostRole: null, invited: false, rsvp: null };
+  const outsider = { hostRole: null, invited: false, rsvp: null, gender: null, verified: false };
   it('opens the guest list of public plans to everyone', () => {
     expect(guestListVisible('public', outsider)).toBe(true);
     expect(guestListVisible('friends_of_friends', outsider)).toBe(true);
@@ -38,5 +38,16 @@ describe('guestListVisible', () => {
     expect(guestListVisible('approval', { ...outsider, invited: true })).toBe(true);
     expect(guestListVisible('approval', { ...outsider, rsvp: 'going' })).toBe(true);
     expect(guestListVisible('approval', { ...outsider, hostRole: 'co_host' })).toBe(true);
+  });
+  it('keeps who is going on women-only and men-only plans for the people they are for (D-230)', () => {
+    const man = { ...outsider, gender: 'man' as const, verified: true };
+    const woman = { ...outsider, gender: 'woman' as const, verified: true };
+    expect(guestListVisible('women_only', man)).toBe(false);
+    expect(guestListVisible('women_only', { ...woman, verified: false })).toBe(false);
+    expect(guestListVisible('women_only', woman)).toBe(true);
+    expect(guestListVisible('men_only', man)).toBe(true);
+    expect(guestListVisible('men_only', woman)).toBe(false);
+    expect(guestListVisible('men_only', { ...woman, hostRole: 'co_host' })).toBe(true);
+    expect(guestListVisible('men_only', { ...woman, rsvp: 'going' })).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { LIMITS } from '@touchgrass/shared';
-import { canViewEvent } from '../events/event.policy.js';
+import { canViewEvent, matchesGenderOnly } from '../events/event.policy.js';
 import { EventAccessService } from '../events/event-access.service.js';
 import { EventSearchService } from '../events/event-search.service.js';
 import { EventStore } from '../events/event-store.service.js';
@@ -59,7 +59,9 @@ export class SquadSignalsService {
       });
       if (!shouldNudgePullingUp(count, seatSet.has(viewerId))) continue;
       const facts = (await this.access.factsFor(ctx, [eventId])).get(eventId);
-      if (!facts || !canViewEvent(facts, core)) continue;
+      // Women-only and men-only plans show to everyone (D-230); only nudge people who could join.
+      if (!facts || !canViewEvent(facts, core) || !matchesGenderOnly(core.visibility, facts))
+        continue;
       due.push({ userId: viewerId, count });
     }
     if (due.length === 0) return 0;

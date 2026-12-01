@@ -19,11 +19,15 @@ import {
   useInviteLink,
   useInvitees,
 } from '../../../../src/features/events/api';
+import { isInviteIntro } from '../../../../src/features/events/invite-intro';
 import { errorMessage } from '../../../../src/lib/errors';
 
-/** Invite your squad (F-EVT-04) or share an invite link that records you as the inviter. */
+/**
+ * Invite your squad (F-EVT-04) or share an invite link that records you as the inviter. Opened straight after
+ * saving an invite-only or private plan (`intro`), with a line on why guests must be asked in (D-230).
+ */
 export default function InviteScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, intro } = useLocalSearchParams<{ id: string; intro?: string }>();
   const { t } = useTranslation();
   const router = useRouter();
   const event = useEvent(id);
@@ -50,6 +54,23 @@ export default function InviteScreen() {
       <Text variant="title" accessibilityRole="header">
         {t('events.inviteTitle')}
       </Text>
+      {isInviteIntro(intro) ? (
+        <>
+          <Text testID="invite-intro">
+            {intro === 'invite_only'
+              ? t('events.inviteIntroInviteOnly')
+              : t('events.inviteIntroApproval')}
+          </Text>
+          <Button
+            label={t('events.inviteLater')}
+            variant="ghost"
+            onPress={() => {
+              router.back();
+            }}
+            testID="invite-later"
+          />
+        </>
+      ) : null}
       <Button
         label={t('events.shareLink')}
         variant="secondary"

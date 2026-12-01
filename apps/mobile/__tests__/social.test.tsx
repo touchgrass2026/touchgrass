@@ -164,8 +164,48 @@ describe('Squad tab (F-SOC-02..04)', () => {
 
   it('renders the activity feed in the chosen language', async () => {
     await renderWithProviders(<SquadScreen />, { fetchFn: api.fetch, language: 'hi' });
-    await fireEvent.press(screen.getByRole('tab', { name: 'एक्टिविटी' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'एक्टिविटी' }));
     expect(await screen.findByText(/Rohan K\. और Sneha P\. अब स्क्वॉड हैं/)).toBeOnTheScreen();
+  });
+
+  it('Crews has its own tab with your crews inline; Activity opens from the header (D-230)', async () => {
+    api.on('GET', '/v1/crews', (c) => ({
+      status: 200,
+      body: {
+        items: c.url.includes('scope=mine')
+          ? [
+              {
+                id: '0192f3a4-5b6c-7d8e-9f01-00000000c001',
+                name: 'Sunday Run Club',
+                description: '',
+                cover: null,
+                interestId: null,
+                joinPolicy: 'request',
+                memberCount: 12,
+                nextSession: null,
+                viewer: { status: 'active', role: 'member' },
+                held: false,
+              },
+            ]
+          : [],
+        nextCursor: null,
+      },
+    }));
+    await renderWithProviders(<SquadScreen />, { fetchFn: api.fetch });
+    expect(screen.queryByRole('tab', { name: 'Activity' })).toBeNull();
+    await fireEvent.press(await screen.findByTestId('tab-crews'));
+    await fireEvent.press(await screen.findByTestId('crew-0192f3a4-5b6c-7d8e-9f01-00000000c001'));
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/crews/[id]',
+      params: { id: '0192f3a4-5b6c-7d8e-9f01-00000000c001' },
+    });
+    await fireEvent.press(screen.getByTestId('crew-create'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/crews/new');
+    expect(screen.queryByTestId('open-contacts')).toBeNull();
+    const activityButton = screen.getByTestId('open-activity');
+    await fireEvent.press(activityButton);
+    expect(activityButton).toBeSelected();
+    expect(await screen.findByText(/Rohan K\. and Sneha P\. are now squad/)).toBeOnTheScreen();
   });
 
   it('empty and error states', async () => {
@@ -184,7 +224,7 @@ describe('Squad tab (F-SOC-02..04)', () => {
     expect(mockRouter.push).toHaveBeenCalledWith('/contacts');
     await fireEvent.press(screen.getByRole('tab', { name: 'Suggested' }));
     expect(await screen.findByTestId('state-error')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Activity' }));
+    await fireEvent.press(screen.getByTestId('open-activity'));
     expect(await screen.findByText(/Quiet for now/)).toBeOnTheScreen();
   });
 });

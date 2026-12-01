@@ -312,17 +312,26 @@ describe('visibility (F-EVT-03, F-SAF-03)', () => {
     const man = await verifiedMember(h, { gender: 'man' });
     const wo = await plot(h, woman, { visibility: 'women_only' });
     await detail(h, host, wo.id).expect(200); // the default test persona is a verified woman
-    await detail(h, unverifiedWoman, wo.id).expect(404);
-    await detail(h, man, wo.id).expect(404);
+    // Everyone sees women-only and men-only plans (D-230); only the people they are for can join.
+    const asUnverified = await detail(h, unverifiedWoman, wo.id).expect(200);
+    expect(asUnverified.body.viewer).toMatchObject({
+      canRsvp: false,
+      blockedReason: 'VERIFICATION_REQUIRED',
+    });
+    const asMan = await detail(h, man, wo.id).expect(200);
+    expect(asMan.body.viewer).toMatchObject({ canRsvp: false, blockedReason: 'WOMEN_ONLY' });
+    expect((await rsvp(h, man, wo.id)).body.error.details).toEqual({ reason: 'WOMEN_ONLY' });
 
-    // Men only mirrors women only (D-178): verified men see and join it, and only they can host it.
+    // Men only mirrors women only (D-178): verified men join it, and only they can host it.
     const unverifiedMan = await member(h, { gender: 'man' });
     const otherMan = await verifiedMember(h, { gender: 'man' });
     const mo = await plot(h, man, { visibility: 'men_only' });
     await detail(h, otherMan, mo.id).expect(200);
     await rsvp(h, otherMan, mo.id).expect(200);
-    await detail(h, unverifiedMan, mo.id).expect(404);
-    await detail(h, woman, mo.id).expect(404);
+    await detail(h, unverifiedMan, mo.id).expect(200);
+    expect((await rsvp(h, unverifiedMan, mo.id)).body.error.code).toBe('VERIFICATION_REQUIRED');
+    await detail(h, woman, mo.id).expect(200);
+    expect((await rsvp(h, woman, mo.id)).status).toBe(403);
     const refused = await request(h.http)
       .post('/v1/events')
       .set(...bearer(woman.token))

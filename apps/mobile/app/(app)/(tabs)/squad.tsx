@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CrewsList } from '../../../components/CrewsList';
 import { PersonRow } from '../../../components/PersonRow';
 import { SegmentedTabs } from '../../../components/SegmentedTabs';
 import { SquadActions } from '../../../components/SquadActions';
@@ -31,7 +32,8 @@ import {
 } from '../../../src/features/social/api';
 import { errorMessage } from '../../../src/lib/errors';
 
-type Section = 'squad' | 'requests' | 'suggestions' | 'activity';
+/** Crews sit in the tab row; Activity opens from the header button (D-230). */
+type Section = 'squad' | 'requests' | 'suggestions' | 'crews' | 'activity';
 
 function QueryState({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const { t } = useTranslation();
@@ -54,7 +56,7 @@ export function activityText(
   });
 }
 
-/** Squad hub (F-SOC-02..04): squad, requests, people you might know, and what the squad is up to. */
+/** Squad hub (F-SOC-02..04): squad, requests, people you might know, crews, and what the squad is up to. */
 export default function SquadScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
@@ -193,6 +195,8 @@ export default function SquadScreen() {
           }
         />
       ));
+  } else if (section === 'crews') {
+    body = <CrewsList scopeTestIDPrefix="crews-scope" />;
   } else {
     if (activity.isPending) body = <LoadingState />;
     else if (activity.isError)
@@ -248,18 +252,20 @@ export default function SquadScreen() {
 
   return (
     <Screen testID="squad-screen" onRefresh={refresh}>
-      {/* Title with Crews as a compact header action (it was a full-width bar). */}
+      {/* Title with Activity as a compact header action; Crews has its own tab (D-230). */}
       <View style={styles.header}>
-        <Text variant="title" style={styles.grow}>
+        <Text variant="title" accessibilityRole="header" style={styles.grow}>
           {t('squad.title')}
         </Text>
         <Button
-          label={t('crews.title')}
-          variant="secondary"
+          label={t('squad.tabActivity')}
+          variant={section === 'activity' ? 'primary' : 'secondary'}
+          selected={section === 'activity'}
           onPress={() => {
-            router.push('/crews');
+            setQuery('');
+            setSection('activity');
           }}
-          testID="open-crews"
+          testID="open-activity"
         />
       </View>
       {!searching && section !== 'suggestions' && (suggestions.data?.items.length ?? 0) > 0 ? (
@@ -287,11 +293,11 @@ export default function SquadScreen() {
             { key: 'squad', label: t('squad.tabSquad') },
             { key: 'requests', label: t('squad.tabRequests'), badge: incoming },
             { key: 'suggestions', label: t('squad.tabSuggestions') },
-            { key: 'activity', label: t('squad.tabActivity') },
+            { key: 'crews', label: t('squad.tabCrews') },
           ]}
         />
       )}
-      {squadIsEmpty || searching ? null : (
+      {squadIsEmpty || searching || section === 'crews' ? null : (
         <Button
           label={t('squad.findContacts')}
           variant="secondary"

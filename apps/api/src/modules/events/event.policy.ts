@@ -71,30 +71,38 @@ export function matchesGenderOnly(
 
 /**
  * Who can see an event (F-EVT-03, F-SAF-03). Hosts always; plans held for review and blocks with any host hide
- * it; drafts are host-only;
- * an invite or an existing RSVP opens invite-only and friends-of-friends events.
+ * it; drafts are host-only. An invite opens invite-only and friends-of-friends plans. Women-only and men-only
+ * plans show to everyone like public ones; only joining is for verified members of that gender (D-230).
+ * On an invite-only plan only a seat (or one being paid for) stands in for an invite: a "maybe" or a waitlist
+ * place from before the host switched it to invite-only no longer opens it (D-230).
  */
 export function canViewEvent(v: ViewerFacts, e: EventFacts): boolean {
   if (v.hostRole) return true;
   if (e.held) return false;
   if (v.blockedWithHost) return false;
   if (e.status === 'draft') return false;
-  if (genderOnly(e.visibility) !== null) return matchesGenderOnly(e.visibility, v);
-  if (v.invited || (v.rsvp !== null && v.rsvp !== 'cancelled')) return true;
+  if (v.invited) return true;
+  if (e.visibility === 'invite_only') return keepsInviteOnlySeat(v.rsvp);
+  if (v.rsvp !== null && v.rsvp !== 'cancelled') return true;
   switch (e.visibility) {
     // Private (`approval`) plans show their basics to everyone; the spot, guest list and chat wait.
     case 'public':
     case 'balanced':
     case 'approval':
+    case 'women_only':
+    case 'men_only':
       return true;
     case 'friends_of_friends':
       return v.relationshipToHosts === 'squad' || v.relationshipToHosts === 'friend_of_friend';
-    case 'invite_only':
-      return false;
-    case 'women_only':
-    case 'men_only':
-      return matchesGenderOnly(e.visibility, v);
   }
+}
+
+/**
+ * A plan switched to invite-only keeps the people already going (D-230): a seat, or a seat held while its
+ * payment completes. Nothing else lets an uninvited person in.
+ */
+export function keepsInviteOnlySeat(status: RsvpStatus | null): boolean {
+  return holdsSeat(status) || status === 'held';
 }
 
 /**

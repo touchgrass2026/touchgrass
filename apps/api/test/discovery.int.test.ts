@@ -233,7 +233,7 @@ describe('filters (F-DSC-02)', () => {
 });
 
 describe('visibility and privacy in discovery (F-DSC-06, F-EVT-03/12)', () => {
-  it('friends-of-friends plans show "via" the mutual; invite-only, women-only and blocked hosts stay hidden', async () => {
+  it('friends-of-friends plans show "via" the mutual; women-only shows to all (D-230); invite-only and blocked hosts stay hidden', async () => {
     const host = await verifiedMember(h, { gender: 'man' });
     const [mutual, me, stranger] = [await member(h), await member(h), await member(h)];
     await befriend(h, host, mutual);
@@ -263,7 +263,16 @@ describe('visibility and privacy in discovery (F-DSC-06, F-EVT-03/12)', () => {
     expect(ids(await allItems(stranger))).not.toContain(fof.id);
     const verifiedWoman = await verifiedMember(h, { gender: 'woman' });
     expect(ids(await allItems(verifiedWoman))).toContain(wo.id);
-    expect(ids(await allItems(me))).not.toContain(wo.id); // test persona is an unverified woman
+    // Women-only plans are listed for everyone (D-230); joining says why not.
+    const unverified = (await allItems(me)).find((i) => i.id === wo.id); // an unverified woman
+    expect(unverified?.viewer.blockedReason).toBe('VERIFICATION_REQUIRED');
+    const man = await verifiedMember(h, { gender: 'man' });
+    const forMan = (await allItems(man)).find((i) => i.id === wo.id);
+    expect(forMan?.viewer).toMatchObject({ canRsvp: false, blockedReason: 'WOMEN_ONLY' });
+    // The "Women only" filter still narrows to them.
+    const filtered = ids(await allItems(man, { womenOnly: 'true' }));
+    expect(filtered).toContain(wo.id);
+    expect(filtered).not.toContain(fof.id);
 
     await request(h.http)
       .post('/v1/social/blocks')

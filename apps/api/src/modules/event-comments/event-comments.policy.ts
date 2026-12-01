@@ -3,8 +3,13 @@
  * people blocked either way and other people's held comments. Posting needs a live plan (published or
  * just finished, not cancelled or draft). Authors delete their own; any host role deletes on its plan.
  */
-export function canComment(event: { status: string }, canView: boolean): boolean {
-  return canView && (event.status === 'published' || event.status === 'completed');
+export function canComment(
+  event: { status: string },
+  canView: boolean,
+  /** Women-only and men-only plans (D-230): everyone reads them, only hosts and people they are for post. */
+  isFor = true,
+): boolean {
+  return canView && isFor && (event.status === 'published' || event.status === 'completed');
 }
 
 export function commentVisibleTo(

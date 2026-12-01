@@ -1,4 +1,10 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import {
   AttendeeList,
   CheckInResult,
@@ -26,6 +32,7 @@ import * as Location from 'expo-location';
 import { useEffect } from 'react';
 import { z } from 'zod';
 import { useDebouncedValue } from '../../hooks/use-debounced-value';
+import { ApiError } from '../../lib/api-client';
 import { useApi } from '../../providers/api-context';
 
 const Empty = z.undefined();
@@ -60,14 +67,66 @@ export function useMyEvents(scope: MyEventsScope) {
   });
 }
 
+/** Cached lists that can hold a plan: Explore, the map, search and weekend picks, my plans, crews. */
+const LIST_ROOTS = new Set(['discover', 'events', 'crews', 'proposals']);
+
+/** A copy of `data` without any object whose `id` is `id` in any array, or `data` itself when nothing went. */
+export function withoutPlan(data: unknown, id: string): unknown {
+  if (Array.isArray(data)) {
+    let changed = false;
+    const out: unknown[] = [];
+    for (const item of data) {
+      if (typeof item === 'object' && item !== null && (item as { id?: unknown }).id === id) {
+        changed = true;
+        continue;
+      }
+      const next = withoutPlan(item, id);
+      if (next !== item) changed = true;
+      out.push(next);
+    }
+    return changed ? out : data;
+  }
+  if (typeof data === 'object' && data !== null) {
+    let changed = false;
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(data)) {
+      const next = withoutPlan(v, id);
+      if (next !== v) changed = true;
+      out[k] = next;
+    }
+    return changed ? out : data;
+  }
+  return data;
+}
+
+/**
+ * The API says this plan is gone for this viewer (cancelled for them, made invite-only, blocked; D-230): drop it
+ * from every cached list now, including the ones restored from the offline cache, and refresh Explore.
+ */
+export function forgetPlan(qc: QueryClient, id: string): void {
+  qc.setQueriesData(
+    {
+      predicate: (q) =>
+        typeof q.queryKey[0] === 'string' &&
+        LIST_ROOTS.has(q.queryKey[0]) &&
+        !(q.queryKey[1] === 'detail' && q.queryKey[2] === id),
+    },
+    (data: unknown) => withoutPlan(data, id),
+  );
+  void qc.invalidateQueries({ queryKey: ['discover'] });
+}
+
+const isGone = (err: unknown): boolean => err instanceof ApiError && err.status === 404;
+
 /** `pollEveryMs` refetches until `pollUntil` holds for the loaded plan (e.g. a ticket waiting for its scan). */
 export function useEvent(
   id: string,
   opts: { pollEveryMs?: number; pollUntil?: (event: EventDetail) => boolean } = {},
 ) {
   const { client } = useApi();
+  const qc = useQueryClient();
   const { pollEveryMs, pollUntil } = opts;
-  return useQuery({
+  const query = useQuery({
     queryKey: EVENT_KEYS.detail(id),
     queryFn: ({ signal }) => client.request(`/v1/events/${id}`, EventDetail, { signal }),
     refetchInterval: (query) => {
@@ -76,6 +135,11 @@ export function useEvent(
       return data && pollUntil?.(data) ? false : pollEveryMs;
     },
   });
+  const gone = isGone(query.error);
+  useEffect(() => {
+    if (gone) forgetPlan(qc, id);
+  }, [gone, id, qc]);
+  return query;
 }
 
 /**
@@ -96,7 +160,9 @@ export function usePrefetchEvents(ids: readonly string[]): void {
           // Swiping back and forth shouldn't refetch the card just left.
           staleTime: 30_000,
         })
-        .catch(() => undefined);
+        .catch((err: unknown) => {
+          if (isGone(err)) forgetPlan(queryClient, id);
+        });
   }, [client, key, queryClient]);
 }
 
@@ -168,11 +234,16 @@ export function useTicket(id: string, enabled: boolean) {
 }
 
 /** Any event change can move counts, lists and the viewer state everywhere, so refresh all event queries. */
-function useEventMutation<TInput, TOut>(fn: (input: TInput) => Promise<TOut>) {
+function useEventMutation<TInput, TOut>(
+  fn: (input: TInput) => Promise<TOut>,
+  /** Other cached roots the change shows up in (an edit can change who sees the plan on Explore, D-230). */
+  alsoRefresh: readonly string[] = [],
+) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: fn,
     onSuccess: async (out) => {
+      for (const root of alsoRefresh) await qc.invalidateQueries({ queryKey: [root] });
       const parsed = EventDetail.safeParse(out);
       if (parsed.success) qc.setQueryData(EVENT_KEYS.detail(parsed.data.id), parsed.data);
       const nested = z.object({ event: EventDetail }).safeParse(out);
@@ -222,8 +293,10 @@ export function useCreateEvent(idempotencyKey?: string) {
 
 export function useUpdateEvent(id: string) {
   const { client } = useApi();
-  return useEventMutation((body: UpdateEventBody) =>
-    client.request(`/v1/events/${id}`, EventDetail, { method: 'PATCH', body }),
+  return useEventMutation(
+    (body: UpdateEventBody) =>
+      client.request(`/v1/events/${id}`, EventDetail, { method: 'PATCH', body }),
+    ['discover'],
   );
 }
 

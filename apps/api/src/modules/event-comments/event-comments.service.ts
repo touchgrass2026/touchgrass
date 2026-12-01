@@ -15,7 +15,7 @@ import { DB, type Database, type Tx } from '../../infra/database/database.module
 import { eventComments } from '../../infra/database/schema/index.js';
 import { OutboxService } from '../../infra/outbox/outbox.service.js';
 import { EventAccessService } from '../events/event-access.service.js';
-import { canViewEvent } from '../events/event.policy.js';
+import { canViewEvent, matchesGenderOnly } from '../events/event.policy.js';
 import { EventStore } from '../events/event-store.service.js';
 import { type AfterCommit, GONE } from '../moderation/moderation-targets.js';
 import { ModerationService } from '../moderation/moderation.service.js';
@@ -110,7 +110,11 @@ export class EventCommentsService {
         rows.length > q.limit && last
           ? encodeCursor({ t: last.createdAt.toISOString(), id: last.id })
           : null,
-      canComment: canComment(core, true),
+      canComment: canComment(
+        core,
+        true,
+        facts.hostRole !== null || matchesGenderOnly(core.visibility, facts),
+      ),
     };
   }
 
@@ -121,7 +125,9 @@ export class EventCommentsService {
     now: Date = new Date(),
   ): Promise<EventComment> {
     const { core, facts } = await this.access.visibleOrThrow(userId, eventId);
-    if (!canComment(core, true))
+    if (
+      !canComment(core, true, facts.hostRole !== null || matchesGenderOnly(core.visibility, facts))
+    )
       throw new AppError('NOT_ELIGIBLE', 'This plan is not taking comments', {
         reason: 'COMMENTS_CLOSED',
       });
