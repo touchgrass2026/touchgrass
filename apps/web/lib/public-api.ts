@@ -108,14 +108,16 @@ export function fill(template: string, vars: Record<string, string | number>): s
 }
 
 /**
- * Fills a counted string: `key_other` (i18next's plural form) unless the count is exactly one, so the web
- * reads "7 members", not "7 member". Falls back to `key` when a language has no separate plural.
+ * Fills a counted string with i18next's plural keys: `key_one` for exactly one and `key_other` otherwise, when a
+ * language has them, else `key`. So the web reads "1 spot left" and "7 members".
  */
 export function fillCount(strings: Record<string, unknown>, key: string, count: number): string {
-  const one = strings[key];
-  const other = strings[`${key}_other`];
-  const template = count !== 1 && typeof other === 'string' ? other : one;
-  return fill(typeof template === 'string' ? template : '', { count });
+  const pick = (k: string): string | null => {
+    const v = strings[k];
+    return typeof v === 'string' ? v : null;
+  };
+  const template = (count === 1 ? pick(`${key}_one`) : pick(`${key}_other`)) ?? pick(key) ?? '';
+  return fill(template, { count });
 }
 
 /** Plan times are shown in the plan's city time zone (IST for every city so far). */

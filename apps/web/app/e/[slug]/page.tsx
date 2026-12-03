@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AppLinks } from '../../../components/AppLinks';
 import { resolveLanguage, strings } from '../../../lib/i18n';
-import { APP_SCHEME, fill, formatWhen, publicEvent } from '../../../lib/public-api';
+import { APP_SCHEME, fill, fillCount, formatWhen, publicEvent } from '../../../lib/public-api';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -139,7 +139,7 @@ export default async function EventSharePage({ params, searchParams }: Props) {
               {fill(t.share.going, { count: e.goingCount })}
             </li>
             <li className="rounded-full border-2 border-border px-3 py-1">
-              {fill(t.share.spotsLeft, { count: e.spotsLeft })}
+              {fillCount(t.share, 'spotsLeft', e.spotsLeft)}
             </li>
             <li className="rounded-full border-2 border-border px-3 py-1">
               {e.pricePaise === 0 ? t.share.free : formatPaise(e.pricePaise, language)}

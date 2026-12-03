@@ -17,6 +17,12 @@ describe('fillCount', () => {
     expect(fillCount(strings, 'crewMembers', 7)).toBe('7 members');
   });
 
+  it('uses the _one form for exactly one when a language has it', () => {
+    const left = { spotsLeft: '{{count}} spots left', spotsLeft_one: '{{count}} spot left' };
+    expect(fillCount(left, 'spotsLeft', 1)).toBe('1 spot left');
+    expect(fillCount(left, 'spotsLeft', 3)).toBe('3 spots left');
+  });
+
   it('falls back to the base string when there is no plural form', () => {
     expect(fillCount(strings, 'only', 3)).toBe('3 x');
   });

@@ -7,6 +7,7 @@ import {
 } from '@touchgrass/shared';
 import { Image } from 'expo-image';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { coverUri } from '../src/features/events/cover';
 import { Text } from './ui';
@@ -37,6 +38,7 @@ export function PlanCover({
   showTitle?: boolean;
   testID?: string;
 }) {
+  const { t } = useTranslation();
   const uri = coverUri(plan, size);
   const [failed, setFailed] = useState<string | null>(null);
   if (uri && failed !== uri)
@@ -64,7 +66,19 @@ export function PlanCover({
       accessibilityElementsHidden
       testID={testID ? `${testID}-flat` : undefined}
     >
-      {showTitle && !plan.mystery ? (
+      {plan.mystery ? (
+        // A mystery plan has no photo (it would give the activity away): say what it is in type instead.
+        <View style={styles.mystery}>
+          <Text variant={size === 'sm' ? 'label' : 'title'} style={{ color: hue.text }}>
+            {t('events.mysteryCover')}
+          </Text>
+          {size === 'lg' ? (
+            <Text variant="caption" style={{ color: hue.text }}>
+              {t('events.mysteryCoverHint')}
+            </Text>
+          ) : null}
+        </View>
+      ) : showTitle ? (
         <Text variant="title" numberOfLines={4} style={[styles.title, { color: hue.text }]}>
           {plan.title}
         </Text>
@@ -76,4 +90,6 @@ export function PlanCover({
 const styles = StyleSheet.create({
   flat: { justifyContent: 'flex-end', padding: 14 },
   title: { letterSpacing: -0.4 },
+  // Centred near the top: on the plan screen the sheet covers the lower part of the picture.
+  mystery: { flex: 1, justifyContent: 'center', gap: 4, paddingBottom: '30%' },
 });

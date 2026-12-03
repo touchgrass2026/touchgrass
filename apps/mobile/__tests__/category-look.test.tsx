@@ -108,7 +108,7 @@ describe('category look (D-204)', () => {
     expect(JSON.stringify(photo.props.source)).toMatch(/\/covers\/biryani\.webp/);
   });
 
-  it('with no photo: the title on a flat category colour, no icon; mystery stays blank', async () => {
+  it('with no photo: the title on a flat category colour, no icon', async () => {
     await renderWithProviders(<PlanCover plan={event()} showTitle testID="c" />);
     const flat = screen.getByTestId('c-flat', hidden);
     const style = StyleSheet.flatten(flat.props.style) as { backgroundColor: string };
@@ -117,12 +117,21 @@ describe('category look (D-204)', () => {
     expect(drawn('bowl')).toBe(false);
   });
 
-  it('mystery plans show neither photo nor title', async () => {
+  it('mystery plans show neither photo nor title, but say they are a mystery plan', async () => {
     await renderWithProviders(
-      <PlanCover plan={event({ mystery: true, coverPhoto: 'biryani' })} showTitle testID="m" />,
+      <PlanCover
+        plan={event({ mystery: true, coverPhoto: 'biryani' })}
+        showTitle
+        size="lg"
+        testID="m"
+      />,
     );
     expect(screen.getByTestId('m-flat', hidden)).toBeOnTheScreen();
     expect(screen.queryByText('Biryani crawl', hidden)).toBeNull();
+    expect(screen.getByText('Mystery plan', hidden)).toBeOnTheScreen();
+    expect(
+      screen.getByText('The spot is revealed to people pulling up before it starts.', hidden),
+    ).toBeOnTheScreen();
   });
 });
 
