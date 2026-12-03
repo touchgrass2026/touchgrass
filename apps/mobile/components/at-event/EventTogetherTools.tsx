@@ -7,6 +7,8 @@ import type { Message } from '@touchgrass/shared';
 import { flatten } from '../../src/features/social/api';
 import { isChatEnded, useEventChat, useMessages } from '../../src/features/chat/api';
 import { useRealtime } from '../../src/features/chat/realtime';
+import { ActionTiles } from '../ActionTiles';
+import { MessageCircle, People, Sun, Users } from '../icons';
 import { Button, Card, Text } from '../ui';
 
 /**
@@ -62,37 +64,42 @@ export function EventTogetherTools({ event }: { event: EventDetail }) {
         </Card>
       ) : null}
       {live ? (
-        <View style={styles.row}>
-          <Button
-            label={t('ate.icebreakers')}
-            variant="secondary"
-            onPress={() => {
-              go('/events/[id]/icebreakers');
-            }}
-            style={styles.grow}
-            testID="open-icebreakers"
-          />
-          <Button
-            label={t('ate.signalTitle')}
-            variant="secondary"
-            onPress={() => {
-              go('/events/[id]/signal');
-            }}
-            style={styles.grow}
-            testID="open-signal"
-          />
-          {v.isHost ? (
-            <Button
-              label={t('ate.newcomers')}
-              variant="secondary"
-              onPress={() => {
-                go('/events/[id]/newcomers');
-              }}
-              style={styles.grow}
-              testID="open-newcomers"
-            />
-          ) : null}
-        </View>
+        // At-the-plan tools as one row of small tiles, not a stack of identical buttons (D-231).
+        <ActionTiles
+          actions={[
+            {
+              key: 'icebreakers',
+              label: t('ate.icebreakers'),
+              icon: Sun,
+              onPress: () => {
+                go('/events/[id]/icebreakers');
+              },
+              testID: 'open-icebreakers',
+            },
+            {
+              key: 'signal',
+              label: t('ate.signalTitle'),
+              icon: People,
+              onPress: () => {
+                go('/events/[id]/signal');
+              },
+              testID: 'open-signal',
+            },
+            ...(v.isHost
+              ? [
+                  {
+                    key: 'newcomers',
+                    label: t('ate.newcomers'),
+                    icon: Users,
+                    onPress: () => {
+                      go('/events/[id]/newcomers');
+                    },
+                    testID: 'open-newcomers',
+                  },
+                ]
+              : []),
+          ]}
+        />
       ) : null}
     </View>
   );
@@ -141,7 +148,10 @@ function EventChatButton({ id, unread }: { id: string; unread: number }) {
   const { t } = useTranslation();
   const router = useRouter();
   return (
+    // Secondary: the plan's one primary action is Pull up, or the check-in code once you're going (D-231).
     <Button
+      variant="secondary"
+      icon={MessageCircle}
       label={
         unread > 0
           ? `${t('chat.openChat')} · ${t('chat.unread', { count: unread })}`
@@ -157,7 +167,5 @@ function EventChatButton({ id, unread }: { id: string; unread: number }) {
 
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  grow: { flexGrow: 1 },
   preview: { gap: 6 },
 });

@@ -384,7 +384,7 @@ export function PlanPager({ context, initialId }: { context: BrowseContext; init
                   style={[
                     styles.cardFrame,
                     {
-                      borderRadius: Animated.multiply(collapse, theme.radii.lg),
+                      borderRadius: Animated.multiply(collapse, theme.radii.xl),
                       borderColor: theme.colors.border,
                       transform: [{ scale }],
                       opacity,

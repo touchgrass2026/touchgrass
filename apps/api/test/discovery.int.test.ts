@@ -73,6 +73,8 @@ describe('feed (F-DSC-01/04/05/07)', () => {
     const items = await allItems(me, { lat: SPOT.lat, lng: SPOT.lng });
     const item = items.find((i) => i.id === e.id);
     expect(item).toBeDefined();
+    // The live count for the Filters sheet (D-231) matches what the pages hold.
+    expect((await feed(me, { limit: 1 })).total).toBe(items.length);
     expect(item?.reasons).toEqual(expect.arrayContaining(['squad_going', 'interests', 'nearby']));
     expect(item?.preview.total).toBe(3);
     expect(item?.preview.people.map((p) => p.id)).toEqual([pal.id, host.id]);

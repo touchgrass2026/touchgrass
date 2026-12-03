@@ -114,7 +114,8 @@ function DockTab({
 }) {
   const theme = useTheme();
   const target = useGuideTarget(name as GuideStep);
-  const color = focused ? theme.colors.primary : theme.colors.textMuted;
+  // The active tab is ink, not lime, so the Plot button stays the one lime thing in the dock (D-231).
+  const color = focused ? theme.colors.text : theme.colors.textMuted;
   return (
     <Pressable
       ref={target.ref}

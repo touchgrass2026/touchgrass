@@ -8,7 +8,7 @@ export interface GlyphProps {
   strokeWidth?: number;
   /** Fill colour for the shape itself (a selected star); `none` draws the outline only. */
   fill?: string;
-  /** Colour of the lime signature dot; defaults to the brand lime. */
+  /** Colour of the glyph's inner dot; defaults to the icon colour (D-231). */
   accent?: string;
   accessible?: boolean;
   importantForAccessibility?: 'auto' | 'yes' | 'no' | 'no-hide-descendants';
@@ -17,18 +17,16 @@ export interface GlyphProps {
 
 export type GlyphIcon = ComponentType<GlyphProps>;
 
-const LIME = '#E5FB46';
-
 function glyph(name: GlyphName): GlyphIcon {
   function TouchGrassIcon({
     size = 24,
     color = '#F4F5F0',
     strokeWidth = 1.75,
     fill = 'none',
-    accent = LIME,
+    accent,
     ...a11y
   }: GlyphProps) {
-    const inner = GLYPHS[name].replaceAll('ACCENT', accent).replaceAll('CURRENT', color);
+    const inner = GLYPHS[name].replaceAll('ACCENT', accent ?? color).replaceAll('CURRENT', color);
     const xml = `<svg viewBox="0 0 24 24" fill="${fill}" stroke="${color}" stroke-width="${String(strokeWidth)}" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
     return <SvgXml xml={xml} width={size} height={size} {...a11y} />;
   }
@@ -101,3 +99,5 @@ export const Download = glyph('download');
 export const ShareIcon = glyph('share');
 export const Gear = glyph('gear');
 export const Poll = glyph('poll');
+export const Sliders = glyph('sliders');
+export const Phone = glyph('phone');

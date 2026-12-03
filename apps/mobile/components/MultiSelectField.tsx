@@ -80,7 +80,7 @@ export function MultiSelectField({
               key={o.id}
               style={[
                 styles.tag,
-                { backgroundColor: theme.colors.surfaceAlt, borderRadius: theme.radii.pill },
+                { backgroundColor: theme.colors.surfaceAlt, borderRadius: theme.radii.chip },
               ]}
             >
               <Text variant="caption">{o.label}</Text>

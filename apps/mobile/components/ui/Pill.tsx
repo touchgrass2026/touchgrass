@@ -41,7 +41,7 @@ export function Pill({
       testID={testID}
       style={[
         styles.pill,
-        { backgroundColor: bg, borderColor: border, borderRadius: theme.radii.pill },
+        { backgroundColor: bg, borderColor: border, borderRadius: theme.radii.sm },
       ]}
     >
       {icon ? (

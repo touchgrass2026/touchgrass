@@ -6,7 +6,7 @@ import { categoryLook } from '../components/category';
 import { EventCard } from '../components/EventCard';
 import { Bowl, Dice, Music } from '../components/icons';
 import { GLYPHS, type GlyphName } from '../components/icons/glyphs';
-import { PlanArt } from '../components/PlanArt';
+import { PlanCover } from '../components/PlanCover';
 import { ClusterBubble, PlanMarker, PlanPinBadge } from '../components/PlanMarker';
 import { renderWithProviders } from '../test-utils';
 
@@ -100,15 +100,29 @@ describe('category look (D-204)', () => {
     expect(screen.queryByTestId('tag', hidden)).toBeNull();
   });
 
-  it('plan artwork follows the category, neutral without one', async () => {
+  it('a plan without a cover shows its stock photo, from the web app (D-231)', async () => {
     await renderWithProviders(
-      <>
-        <PlanArt category={biryani} />
-        <PlanArt category={null} />
-      </>,
+      <PlanCover plan={{ ...event(), coverPhoto: 'biryani' }} testID="c" />,
     );
-    expect(screen.getByTestId('plan-art-food', hidden)).toBeOnTheScreen();
-    expect(screen.getByTestId('plan-art-other', hidden)).toBeOnTheScreen();
+    const photo = screen.getByTestId('c-photo', hidden);
+    expect(JSON.stringify(photo.props.source)).toMatch(/\/covers\/biryani\.webp/);
+  });
+
+  it('with no photo: the title on a flat category colour, no icon; mystery stays blank', async () => {
+    await renderWithProviders(<PlanCover plan={event()} showTitle testID="c" />);
+    const flat = screen.getByTestId('c-flat', hidden);
+    const style = StyleSheet.flatten(flat.props.style) as { backgroundColor: string };
+    expect(style.backgroundColor).toBe(categoryHues.coral.soft);
+    expect(screen.getByText('Biryani crawl', hidden)).toBeOnTheScreen();
+    expect(drawn('bowl')).toBe(false);
+  });
+
+  it('mystery plans show neither photo nor title', async () => {
+    await renderWithProviders(
+      <PlanCover plan={event({ mystery: true, coverPhoto: 'biryani' })} showTitle testID="m" />,
+    );
+    expect(screen.getByTestId('m-flat', hidden)).toBeOnTheScreen();
+    expect(screen.queryByText('Biryani crawl', hidden)).toBeNull();
   });
 });
 

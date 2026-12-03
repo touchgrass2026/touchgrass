@@ -101,10 +101,18 @@ export default function NotificationsScreen() {
               ]}
               testID={`notification-${item.id}`}
             >
-              <Text variant="label">
-                {item.read ? '' : '● '}
-                {item.title}
-              </Text>
+              <View style={styles.titleRow}>
+                {/* Unread: a small dot in the badge colour, not a text bullet (D-231). */}
+                {item.read ? null : (
+                  <View
+                    style={[styles.unread, { backgroundColor: theme.colors.badge }]}
+                    testID={`notification-unread-${item.id}`}
+                  />
+                )}
+                <Text variant="label" style={styles.grow}>
+                  {item.title}
+                </Text>
+              </View>
               {item.body ? <Text>{item.body}</Text> : null}
               <Text variant="caption" tone="muted">
                 {formatWhen(item.createdAt, i18n.language)}
@@ -118,6 +126,9 @@ export default function NotificationsScreen() {
 }
 
 const styles = StyleSheet.create({
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  unread: { width: 8, height: 8, borderRadius: 4 },
+  grow: { flexShrink: 1 },
   root: { flex: 1 },
   header: {
     flexDirection: 'row',

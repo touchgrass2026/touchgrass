@@ -211,7 +211,7 @@ export async function seed(
     const notificationsSummary = await seedNotifications(tx, { memberIds });
     const adminConsoleSummary = await seedAdminConsole(tx, { cityId: city.id, memberIds, adminId });
     const storiesSummary = await seedStories(tx, { memberIds, storage: opts.storage });
-    // Last, so every plan and crew created above gets its cover and everyone a profile picture.
+    // Last, so everyone created above gets a profile picture.
     const mediaSummary = await seedMedia(tx, {
       storage: opts.storage,
       userIds: [adminId, ...memberIds],

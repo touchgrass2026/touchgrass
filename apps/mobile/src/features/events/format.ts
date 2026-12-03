@@ -66,6 +66,16 @@ export function formatWhen(iso: string, language: string, timeZone = 'Asia/Kolka
   }).format(new Date(iso));
 }
 
+/** A day without the time ("Wed, 2 Dec"), in IST unless a zone is given: Explore's date line (D-231). */
+export function formatDay(date: Date, language: string, timeZone = 'Asia/Kolkata'): string {
+  return new Intl.DateTimeFormat(`${language}-IN`, {
+    timeZone,
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  }).format(date);
+}
+
 export function formatTime(iso: string, language: string, timeZone = 'Asia/Kolkata'): string {
   return new Intl.DateTimeFormat(`${language}-IN`, {
     timeZone,

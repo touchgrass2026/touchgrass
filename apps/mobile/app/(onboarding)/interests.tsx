@@ -38,6 +38,7 @@ export default function InterestsStep() {
         selected={selected}
         onChange={setSelected}
         testIDPrefix="interest"
+        display="chips"
       />
     );
   }
@@ -52,7 +53,7 @@ export default function InterestsStep() {
       error={errorMessage(t, save.error)}
       onPrimary={() => void save.mutateAsync(selected).then(next, () => undefined)}
     >
-      <Text variant="label" tone="primary" accessibilityLiveRegion="polite">
+      <Text variant="label" tone="muted" accessibilityLiveRegion="polite">
         {t('onboarding.interestsCount', { count: selected.length })}
       </Text>
       {content}

@@ -1,22 +1,31 @@
 import { planTags, type RailKey } from '../../src/features/discovery/sections';
 import type { EventSummary, FeedItem } from '@touchgrass/shared';
-import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { localized } from '../../src/features/catalog/api';
 import { formatWhen } from '../../src/features/events/format';
 import { useTheme } from '../../src/theme/theme';
 import { People } from '../icons';
 import { CategoryPill } from '../CategoryPill';
-import { PlanArt } from '../PlanArt';
-import { AnimatedPressable, FadeIn, IconText, staggerDelay, Text, usePressScale } from '../ui';
+import { PlanCover } from '../PlanCover';
+import {
+  AnimatedPressable,
+  FadeIn,
+  IconText,
+  Pressable,
+  staggerDelay,
+  Text,
+  usePressScale,
+} from '../ui';
 
-const TILE = 152;
 const GAP = 12;
+/** Two whole tiles and a clear part of the third, so the row reads as one that scrolls (D-231). */
+const TILES_IN_VIEW = 2.35;
 
 /**
- * A themed sideways row of plans (Explore D-155, Plans D-158): a heading, then poster tiles that snap one by one as
- * you swipe. Runs edge to edge; each tile is a labelled button.
+ * A short sideways row of plans (Explore D-155/D-231, Plans D-158): a heading with "See all", then photo tiles
+ * that snap one by one. Two whole tiles fit with a clear peek of the next, never a sliver. Runs edge to edge;
+ * each tile is a labelled button.
  */
 export function PlanRail({
   railKey,
@@ -24,18 +33,41 @@ export function PlanRail({
   items,
   gutter,
   onOpen,
+  onSeeAll,
 }: {
   railKey: string;
   title: string;
   items: EventSummary[];
   gutter: number;
   onOpen: (item: EventSummary) => void;
+  /** Shows the whole set (e.g. turns on the matching filter); the header gets a "See all" link. */
+  onSeeAll?: () => void;
 }) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const { width } = useWindowDimensions();
+  const tile = Math.round((width - gutter - GAP * 2) / TILES_IN_VIEW);
   return (
     <View style={styles.wrap} testID={`rail-${railKey}`}>
-      <Text variant="heading" accessibilityRole="header">
-        {title}
-      </Text>
+      <View style={styles.head}>
+        <Text variant="heading" accessibilityRole="header" style={styles.grow}>
+          {title}
+        </Text>
+        {onSeeAll ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('explore.seeAllOf', { title })}
+            onPress={onSeeAll}
+            hitSlop={8}
+            style={[styles.seeAll, { minHeight: theme.minTouchTarget }]}
+            testID={`see-all-${railKey}`}
+          >
+            <Text variant="label" tone="muted">
+              {t('common.seeAll')}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
       <FlatList
         data={items}
         horizontal
@@ -43,7 +75,7 @@ export function PlanRail({
         keyboardShouldPersistTaps="handled"
         keyExtractor={(i) => i.id}
         showsHorizontalScrollIndicator={false}
-        snapToInterval={TILE + GAP}
+        snapToInterval={tile + GAP}
         decelerationRate="fast"
         style={{ marginHorizontal: -gutter }}
         contentContainerStyle={{ paddingHorizontal: gutter, gap: GAP }}
@@ -52,6 +84,7 @@ export function PlanRail({
             <PlanTile
               item={item}
               railKey={railKey}
+              width={tile}
               onOpen={() => {
                 onOpen(item);
               }}
@@ -66,10 +99,12 @@ export function PlanRail({
 function PlanTile({
   item,
   railKey,
+  width,
   onOpen,
 }: {
   item: EventSummary;
   railKey: string;
+  width: number;
   onOpen: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -101,26 +136,15 @@ function PlanTile({
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
       testID={`tile-${railKey}-${item.slug}`}
-      style={[styles.tile, press.scaleStyle]}
+      style={[styles.tile, { width }, press.scaleStyle]}
     >
       <View
         style={[
           styles.poster,
-          { backgroundColor: theme.colors.surface, borderRadius: theme.radii.md },
+          { width, backgroundColor: theme.colors.surface, borderRadius: theme.radii.lg },
         ]}
       >
-        {item.cover ? (
-          <Image
-            source={{ uri: item.cover.md }}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-            accessible={false}
-            importantForAccessibility="no"
-            accessibilityIgnoresInvertColors
-          />
-        ) : (
-          <PlanArt category={item.mystery ? null : item.category} iconSize={30} />
-        )}
+        <PlanCover plan={item} size="sm" />
         {item.mystery ? null : (
           <View style={styles.tag}>
             <CategoryPill category={item.category} testID={`category-${railKey}-${item.slug}`} />
@@ -133,11 +157,13 @@ function PlanTile({
       <Text variant="caption" tone="muted" numberOfLines={1}>
         {when}
       </Text>
-      <IconText icon={People}>{going}</IconText>
+      <IconText icon={People} tone="muted" variant="caption">
+        {going}
+      </IconText>
       {tags ? (
         <Text
           variant="caption"
-          tone="primary"
+          tone="muted"
           numberOfLines={1}
           testID={`tags-${railKey}-${item.slug}`}
         >
@@ -149,9 +175,11 @@ function PlanTile({
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 12 },
-  tile: { width: TILE, gap: 6 },
-  poster: { width: TILE, height: 190, overflow: 'hidden' },
-  placeholder: { alignItems: 'center', justifyContent: 'center' },
+  wrap: { gap: 10 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  grow: { flexGrow: 1, flexShrink: 1 },
+  seeAll: { justifyContent: 'center', paddingLeft: 8 },
+  tile: { gap: 4 },
+  poster: { aspectRatio: 4 / 3, overflow: 'hidden', marginBottom: 4 },
   tag: { position: 'absolute', left: 8, top: 8, right: 8 },
 });

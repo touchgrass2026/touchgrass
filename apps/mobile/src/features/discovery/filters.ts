@@ -16,11 +16,30 @@ export interface DiscoverFilters {
   stepFree: boolean;
 }
 
+/**
+ * Distance in plain words (D-231), not bare kilometres. "Whole city" is the default, so a plan across town still
+ * shows; people narrow it from there.
+ */
+export const DISTANCES = [
+  { key: 'walkable', km: 2 },
+  { key: 'nearby', km: 5 },
+  { key: 'acrossTown', km: 15 },
+  { key: 'wholeCity', km: 50 },
+] as const;
+export type DistanceKey = (typeof DISTANCES)[number]['key'];
+export const WHOLE_CITY_KM = 50;
+
+/** The distance choice for a radius (an older saved radius maps to the nearest wider choice). */
+export function distanceFor(km: number): (typeof DISTANCES)[number] {
+  return DISTANCES.find((d) => d.km >= km) ?? DISTANCES[3];
+}
+
+export const SORTS = ['recommended', 'soonest', 'nearest'] as const;
+
 export const DEFAULT_FILTERS: DiscoverFilters = {
   when: 'any',
   sort: 'recommended',
-  // The whole city by default (a plan across town still shows); people can narrow it.
-  radiusKm: 50,
+  radiusKm: WHOLE_CITY_KM,
   categoryId: null,
   vibeTagIds: [],
   free: false,
@@ -43,14 +62,49 @@ export const TOGGLES = [
 ] as const;
 export type Toggle = (typeof TOGGLES)[number];
 
-/** Number of filters that differ from the defaults (shown on the Filters button). */
+/** A filter set in the Filters sheet, as it shows in the removable chips on Explore (D-231). */
+export type ActiveFilter =
+  | { kind: 'toggle'; key: Toggle }
+  | { kind: 'distance'; key: DistanceKey }
+  | { kind: 'category'; id: string }
+  | { kind: 'vibe'; id: string };
+
+/**
+ * What the Filters sheet narrows, in the order its chips show on Explore. Time is not here: it is set in one
+ * place only, the Explore chips (D-231); sort is an order, not a filter.
+ */
+export function activeFilters(f: DiscoverFilters): ActiveFilter[] {
+  const out: ActiveFilter[] = TOGGLES.filter((k) => f[k]).map((key) => ({ kind: 'toggle', key }));
+  if (f.radiusKm !== DEFAULT_FILTERS.radiusKm)
+    out.push({ kind: 'distance', key: distanceFor(f.radiusKm).key });
+  if (f.categoryId) out.push({ kind: 'category', id: f.categoryId });
+  for (const id of f.vibeTagIds) out.push({ kind: 'vibe', id });
+  return out;
+}
+
+/** The filters with one removed (the x on its chip). */
+export function withoutFilter(f: DiscoverFilters, a: ActiveFilter): DiscoverFilters {
+  switch (a.kind) {
+    case 'toggle':
+      return { ...f, [a.key]: false };
+    case 'distance':
+      return { ...f, radiusKm: DEFAULT_FILTERS.radiusKm };
+    case 'category':
+      return { ...f, categoryId: null };
+    case 'vibe':
+      return { ...f, vibeTagIds: f.vibeTagIds.filter((id) => id !== a.id) };
+  }
+}
+
+/** The sheet's filters, reset; the time chip and the order stay as they are. */
+export function clearSheetFilters(f: DiscoverFilters): DiscoverFilters {
+  return { ...DEFAULT_FILTERS, when: f.when, sort: f.sort };
+}
+
+/** Number of filters set in the sheet (shown on the Filters button); moods count once. */
 export function activeFilterCount(f: DiscoverFilters): number {
-  let n = TOGGLES.filter((k) => f[k]).length;
-  if (f.when !== 'any') n += 1;
-  if (f.radiusKm !== DEFAULT_FILTERS.radiusKm) n += 1;
-  if (f.categoryId) n += 1;
-  if (f.vibeTagIds.length > 0) n += 1;
-  return n;
+  const all = activeFilters(f);
+  return all.filter((a) => a.kind !== 'vibe').length + (f.vibeTagIds.length > 0 ? 1 : 0);
 }
 
 /** Query parameters shared by the feed and the map (sort/radius only apply to the feed). */

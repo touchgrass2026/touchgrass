@@ -70,6 +70,7 @@ export function CrewsList({ scopeTestIDPrefix }: { scopeTestIDPrefix?: string })
             onPress={() => {
               router.push({ pathname: '/crews/[id]', params: { id: c.id } });
             }}
+            stacked
             testID={`crew-${c.id}`}
           />
         ))

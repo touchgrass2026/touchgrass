@@ -64,6 +64,8 @@ export const events = pgTable('events', {
   title: text('title').notNull(),
   description: text('description').notNull().default(''),
   coverMediaId: uuid('cover_media_id'),
+  /** A stock cover photo's name (D-231) when there is no uploaded cover; null = the category's own. */
+  coverPhoto: text('cover_photo'),
   categoryInterestId: uuid('category_interest_id'),
   cityId: uuid('city_id').notNull(),
   neighbourhoodId: uuid('neighbourhood_id'),

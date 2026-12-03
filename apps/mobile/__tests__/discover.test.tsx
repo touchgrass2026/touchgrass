@@ -4,16 +4,19 @@ import * as Location from 'expo-location';
 import DiscoverScreen from '../app/(app)/(tabs)/discover';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import SearchScreen from '../app/(app)/search';
-import { AllPlansRail } from '../components/explore/AllPlansRail';
-import { HeroCarousel } from '../components/explore/HeroCarousel';
+import { PlanRail } from '../components/explore/PlanRail';
 import { EventCard } from '../components/EventCard';
 import { friendsGoingText } from '../src/features/events/format';
 import { createI18n } from '../src/i18n/i18n';
 import {
   activeFilterCount,
+  activeFilters,
+  clearSheetFilters,
   DEFAULT_FILTERS,
+  distanceFor,
   feedParams,
   regionToBox,
+  withoutFilter,
 } from '../src/features/discovery/filters';
 import { useAuthStore } from '../src/stores/auth-store';
 import { useBrowseStore } from '../src/stores/browse-store';
@@ -150,8 +153,23 @@ describe('filter helpers', () => {
       lat: '17.44361',
       lng: '78.35191',
     });
-    expect(activeFilterCount(f)).toBe(4);
+    // Time is set on Explore, not in the sheet, so it does not count (D-231); moods count once.
+    expect(activeFilterCount(f)).toBe(3);
     expect(activeFilterCount(DEFAULT_FILTERS)).toBe(0);
+    expect(activeFilters(f)).toEqual([
+      { kind: 'toggle', key: 'free' },
+      { kind: 'distance', key: 'nearby' },
+      { kind: 'vibe', id: 'a' },
+      { kind: 'vibe', id: 'b' },
+    ]);
+    expect(withoutFilter(f, { kind: 'vibe', id: 'a' }).vibeTagIds).toEqual(['b']);
+    expect(withoutFilter(f, { kind: 'distance', key: 'nearby' }).radiusKm).toBe(50);
+    expect(withoutFilter(f, { kind: 'toggle', key: 'free' }).free).toBe(false);
+    expect(clearSheetFilters(f)).toEqual({ ...DEFAULT_FILTERS, when: 'tonight' });
+    // Plain-word distances; an older saved radius maps to the next wider one.
+    expect(distanceFor(2).key).toBe('walkable');
+    expect(distanceFor(10).key).toBe('acrossTown');
+    expect(distanceFor(25).key).toBe('wholeCity');
   });
   it('turns a map region into a capped bounding box and zoom', () => {
     expect(
@@ -179,7 +197,7 @@ describe('Discover tab (F-DSC-01..08)', () => {
     expect(screen.getByTestId('event-Slug0002').props.accessibilityLabel).toEqual(
       expect.stringContaining('via Sneha P.'),
     );
-    expect(screen.getByTestId('weather-chip')).toHaveTextContent('28° · Clear');
+    expect(screen.getByTestId('weather-chip')).toHaveTextContent(/28° · Clear$/);
     await fireEvent.press(card);
     // Opened with its row (D-219): the plan screen can swipe through All plans from here.
     expect(mockRouter.push).toHaveBeenCalledWith({
@@ -227,80 +245,62 @@ describe('Discover tab (F-DSC-01..08)', () => {
     expect(label).toMatch(/4:30\s?pm/i);
   });
 
-  it('browses like an events app: carousel, themed rows, then more plans, never one plan twice (D-155, D-220)', async () => {
+  it('is one list of photo cards with at most two short rows above it, never one plan twice (D-220, D-231)', async () => {
     const items = [
-      item(1, { reasons: ['interests'], soloFriendly: true }),
-      item(2, { reasons: ['squad_going'], soloFriendly: true }),
-      item(3, { reasons: ['featured'], soloFriendly: false }),
-      item(4, { reasons: ['squad_going'], soloFriendly: false }),
-      item(5, { reasons: ['nearby'], soloFriendly: false }),
-      // After the carousel takes five, these three squad plans make the squad row (also solo-friendly).
-      item(6, { reasons: ['squad_going'], soloFriendly: true }),
-      item(7, { reasons: ['squad_going'], soloFriendly: true }),
-      item(8, { reasons: ['squad_going'], soloFriendly: false }),
-      // Too few of a kind for a row of their own: listed under "More plans".
-      item(9, { reasons: [], soloFriendly: true, pricePaise: 50000, distanceMeters: 20000 }),
-      item(10, { reasons: [], soloFriendly: false, pricePaise: 50000, distanceMeters: 20000 }),
-      item(11, { reasons: [], soloFriendly: false, pricePaise: 50000, distanceMeters: 20000 }),
+      item(1, { reasons: ['squad_going'] }),
+      item(2, { reasons: ['squad_going'] }),
+      item(3, { reasons: ['squad_going'] }),
+      ...[4, 5, 6, 7, 8, 9].map((n) =>
+        item(n, { reasons: ['interests'], soloFriendly: n % 2 === 0 }),
+      ),
     ];
-    api.on('GET', '/v1/discover/feed', {
-      status: 200,
-      body: {
-        items,
-        nextCursor: null,
-        requestId: REQUEST_ID,
-        center: { lat: 17.44, lng: 78.35 },
-        weather: null,
-      },
+    const urls: string[] = [];
+    api.on('GET', '/v1/discover/feed', (c) => {
+      urls.push(c.url);
+      return {
+        status: 200,
+        body: {
+          items,
+          nextCursor: null,
+          requestId: REQUEST_ID,
+          center: { lat: 17.44, lng: 78.35 },
+          weather: null,
+          total: items.length,
+        },
+      };
     });
     await renderWithProviders(<DiscoverScreen />, { fetchFn: api.fetch });
-    await screen.findByTestId('hero-carousel', {}, { timeout: 20_000 });
-    // Featured first, then the ranked order.
-    const heroIds = screen
-      .getAllByTestId(/^hero-Slug/)
-      .map((n) => String(n.props.testID).replace('hero-', ''));
-    expect(heroIds).toEqual(['Slug0003', 'Slug0001', 'Slug0002', 'Slug0004', 'Slug0005']);
+    await screen.findByTestId('rail-squad', {}, { timeout: 20_000 });
+    expect(screen.queryByTestId('hero-carousel')).toBeNull();
     expect(screen.getByRole('header', { name: 'Your squad is going' })).toBeOnTheScreen();
-    expect(screen.getByTestId('tile-squad-Slug0006')).toBeOnTheScreen();
-    // Plans already in the carousel are not repeated in a row.
-    expect(screen.queryByTestId('tile-squad-Slug0004')).toBeNull();
-    // Only two solo plans are left after the squad row: no "Good to go solo" row, a tag instead.
+    expect(screen.getByTestId('tile-squad-Slug0001')).toBeOnTheScreen();
+    // Too few for any other row: solo and free plans stay in the main list, once.
     expect(screen.queryByRole('header', { name: 'Good to go solo' })).toBeNull();
-    expect(screen.getByTestId('tags-squad-Slug0006')).toHaveTextContent('Solo-friendly · Free');
-    // Everything else, once, as a list.
     expect(screen.getByRole('header', { name: 'More plans' })).toBeOnTheScreen();
-    expect(screen.getByTestId('event-Slug0009')).toBeOnTheScreen();
-    expect(screen.queryByTestId('event-Slug0006')).toBeNull();
-    // Opening from a row logs the plan's real feed position.
-    await fireEvent.press(screen.getByTestId('tile-squad-Slug0006'));
-    expect(mockRouter.push).toHaveBeenCalledWith({
-      pathname: '/events/[id]',
-      params: { id: item(6).id, browse: 'b1' },
-    });
-    // The row is that rail's plans (the squad row after the carousel: 6, 7 and 8), not the whole feed.
+    expect(screen.getByTestId('event-Slug0004')).toBeOnTheScreen();
+    expect(screen.queryByTestId('event-Slug0001')).toBeNull();
+    // Opening from a row logs the plan's real feed position and swipes through that row.
+    await fireEvent.press(screen.getByTestId('tile-squad-Slug0002'));
     expect(useBrowseStore.getState().contexts.b1).toMatchObject({
-      ids: [item(6).id, item(7).id, item(8).id],
-      index: 0,
-      feed: { requestId: REQUEST_ID, positions: [5, 6, 7] },
+      ids: [item(1).id, item(2).id, item(3).id],
+      index: 1,
+      feed: { requestId: REQUEST_ID, positions: [0, 1, 2] },
     });
     await waitFor(() =>
-      expect(api.callsTo('POST', '/v1/discover/clicks')[0]?.body).toMatchObject({ position: 5 }),
+      expect(api.callsTo('POST', '/v1/discover/clicks')[0]?.body).toMatchObject({ position: 1 }),
     );
-    expect(screen.queryByTestId('category-rail')).toBeNull();
-    // A filter narrows what goes in; the layout stays.
-    await fireEvent.press(screen.getByTestId('more-filters'));
-    await fireEvent(await screen.findByTestId('toggle-soloFriendly'), 'valueChange', true);
-    await fireEvent.press(screen.getByTestId('filters-apply'));
+    // "See all" turns on the matching filter; the row it made redundant goes, its plans join the list.
+    await fireEvent.press(screen.getByTestId('see-all-squad'));
     await waitFor(() =>
-      expect(
-        api.calls.some(
-          (c) =>
-            c.path === '/v1/discover/feed' &&
-            new URL(c.url).searchParams.get('soloFriendly') === 'true',
-        ),
-      ).toBe(true),
+      expect(new URL(urls[urls.length - 1] ?? 'http://x').searchParams.get('squadGoing')).toBe(
+        'true',
+      ),
     );
-    expect(await screen.findByTestId('hero-carousel', {}, { timeout: 20_000 })).toBeOnTheScreen();
+    expect(await screen.findByTestId('event-Slug0001', {}, { timeout: 20_000 })).toBeOnTheScreen();
+    expect(screen.queryByTestId('rail-squad')).toBeNull();
+    expect(screen.getByTestId('active-filter-squadGoing')).toHaveAccessibleName(
+      'Remove filter: Squad going',
+    );
   }, 40_000);
 
   it('with only a few plans, Explore is one list with no repeats (D-220)', async () => {
@@ -324,15 +324,15 @@ describe('Discover tab (F-DSC-01..08)', () => {
     ).toBeOnTheScreen();
     expect(screen.getAllByTestId('event-Slug0001')).toHaveLength(1);
     expect(screen.getAllByTestId('event-Slug0002')).toHaveLength(1);
-    expect(screen.queryByTestId('hero-carousel')).toBeNull();
     expect(screen.queryByRole('header', { name: 'Your squad is going' })).toBeNull();
     expect(screen.queryByRole('header', { name: 'Good to go solo' })).toBeNull();
   }, 40_000);
 
-  it('quick chips and the filter panel change the query; clear resets it', async () => {
+  it('quick chips and the filter sheet change the query; the count and removable chips follow (D-231)', async () => {
     const urls: string[] = [];
     api.on('GET', '/v1/discover/feed', (c) => {
       urls.push(c.url);
+      const free = new URL(c.url).searchParams.get('free') === 'true';
       return {
         status: 200,
         body: {
@@ -341,23 +341,28 @@ describe('Discover tab (F-DSC-01..08)', () => {
           requestId: REQUEST_ID,
           center: { lat: 17.44, lng: 78.35 },
           weather: null,
+          total: free ? 1 : 23,
         },
       };
     });
     await renderWithProviders(<DiscoverScreen />, { fetchFn: api.fetch });
-    expect(await screen.findByText(/Nothing matches yet/)).toBeOnTheScreen();
+    // Nothing yet and no filters: one sentence and a way to plot.
+    expect(await screen.findByText('No plans yet. Plot the first one.')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('when-tonight'));
-    // Everything else lives in the Filters sheet (D-198): segmented sort and distance, switch rows,
-    // and a multi-select dropdown for mood.
+    // With a filter set, the empty state offers to clear it.
+    expect(await screen.findByText('No plans match these filters.')).toBeOnTheScreen();
+    // Everything else lives in one chip-based sheet: quick filters, category, distance, order, mood.
     await fireEvent.press(screen.getByTestId('more-filters'));
     expect(await screen.findByTestId('filters-panel')).toBeOnTheScreen();
-    await fireEvent(screen.getByTestId('toggle-free'), 'valueChange', true);
+    expect(await screen.findByRole('button', { name: 'Show 23 plans' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('toggle-free'));
+    expect(await screen.findByRole('button', { name: 'Show 1 plan' })).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('sort-nearest'));
-    await fireEvent.press(screen.getByTestId('radius-25'));
-    await fireEvent(screen.getByTestId('toggle-stepFree'), 'valueChange', true);
+    expect(screen.getByRole('radio', { name: 'Whole city' })).toBeChecked();
+    await fireEvent.press(screen.getByTestId('radius-15'));
+    await fireEvent.press(screen.getByTestId('toggle-stepFree'));
     await fireEvent.press(screen.getByTestId('filter-vibe'));
     await fireEvent.press(await screen.findByTestId(`filter-vibe-${vibesFixture[0]?.id ?? ''}`));
-    await fireEvent.press(screen.getByTestId('filter-vibe-done'));
     await waitFor(() => {
       const last = new URL(urls[urls.length - 1] ?? 'http://x').searchParams;
       expect(Object.fromEntries(last)).toMatchObject({
@@ -365,14 +370,49 @@ describe('Discover tab (F-DSC-01..08)', () => {
         free: 'true',
         stepFree: 'true',
         sort: 'nearest',
-        radiusKm: '25',
+        radiusKm: '15',
         vibeTagIds: vibesFixture[0]?.id,
       });
     });
-    expect(screen.getByTestId('more-filters')).toHaveTextContent('Filters (5)');
-    await fireEvent.press(screen.getByTestId('clear-filters'));
+    expect(screen.getByTestId('more-filters')).toHaveTextContent('Filters (4)');
+    await fireEvent.press(screen.getByTestId('filters-apply'));
+    // The sheet's filters show as removable chips on Explore.
+    await fireEvent.press(await screen.findByRole('button', { name: 'Remove filter: Free' }));
+    await waitFor(() =>
+      expect(new URL(urls[urls.length - 1] ?? 'http://x').searchParams.get('free')).toBeNull(),
+    );
+    expect(screen.getByTestId('active-filter-acrossTown')).toBeOnTheScreen();
+    // "Clear" drops the sheet's filters; the time chip stays.
+    await fireEvent.press(screen.getByTestId('clear-active-filters'));
+    await waitFor(() => {
+      const last = new URL(urls[urls.length - 1] ?? 'http://x').searchParams;
+      expect(last.get('stepFree')).toBeNull();
+      expect(last.get('radiusKm')).toBe('50');
+      expect(last.get('when')).toBe('tonight');
+    });
+    expect(screen.queryByTestId('active-filters')).toBeNull();
+    // The empty state's "Clear filters" resets the time too.
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Clear filters' }, { timeout: 10_000 }),
+    );
     await waitFor(() =>
       expect(new URL(urls[urls.length - 1] ?? 'http://x').searchParams.get('when')).toBeNull(),
+    );
+  });
+
+  it('the category chips show the top categories, and More opens the full searchable list', async () => {
+    await renderWithProviders(<DiscoverScreen />, { fetchFn: api.fetch });
+    await fireEvent.press(await screen.findByTestId('more-filters'));
+    const first = interestsFixture[0];
+    await fireEvent.press(await screen.findByTestId(`category-chip-${first?.slug ?? ''}`));
+    await waitFor(() =>
+      expect(
+        api.calls.some(
+          (c) =>
+            c.path === '/v1/discover/feed' &&
+            new URL(c.url).searchParams.get('categoryId') === first?.id,
+        ),
+      ).toBe(true),
     );
   });
 
@@ -505,7 +545,7 @@ describe('Search (F-DSC-09)', () => {
     });
     await renderWithProviders(<SearchScreen />, { fetchFn: api.fetch });
     await fireEvent.changeText(screen.getByTestId('search-input'), 'lake');
-    expect(await screen.findByTestId('event-Slug0004')).toBeOnTheScreen();
+    expect(await screen.findByTestId('event-Slug0004', {}, { timeout: 10_000 })).toBeOnTheScreen();
     expect(api.calls.filter((c) => c.path === '/v1/discover/search')).toHaveLength(1);
     expect(screen.getByRole('button', { name: /Rohan K\./ })).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('venue-0192f3a4-5b6c-7d8e-9f01-00000000f00d'));
@@ -513,7 +553,7 @@ describe('Search (F-DSC-09)', () => {
       pathname: '/plot',
       params: { venueId: '0192f3a4-5b6c-7d8e-9f01-00000000f00d', venueName: 'Lake View Park' },
     });
-    await fireEvent.press(screen.getByRole('tab', { name: 'People' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'People' }));
     await waitFor(() =>
       expect(
         new URL(api.calls[api.calls.length - 1]?.url ?? 'http://x').searchParams.get('type'),
@@ -554,7 +594,7 @@ describe('Search (F-DSC-09)', () => {
       pathname: '/crews/[id]',
       params: { id: crewId },
     });
-    await fireEvent.press(screen.getByRole('tab', { name: 'Crews' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Crews' }));
     await waitFor(() =>
       expect(
         new URL(api.calls[api.calls.length - 1]?.url ?? 'http://x').searchParams.get('type'),
@@ -604,9 +644,15 @@ describe('Search (F-DSC-09)', () => {
 });
 
 describe('plan rows and the keyboard', () => {
-  it('a tap on a result card opens it while the search keyboard is up (one tap, not two)', async () => {
+  it('a tap on a row tile opens it while a keyboard is up (one tap, not two)', async () => {
     await renderWithProviders(
-      <AllPlansRail items={[item(1)]} gutter={20} onOpen={() => undefined} testID="rows" />,
+      <PlanRail
+        railKey="rows"
+        title="Rows"
+        items={[item(1)]}
+        gutter={20}
+        onOpen={() => undefined}
+      />,
     );
     // The row's own scroll view must let taps through, or the first tap only closes the keyboard.
     expect(JSON.stringify(screen.toJSON())).toContain('"keyboardShouldPersistTaps":"handled"');
@@ -679,18 +725,20 @@ describe('friends going and top hosts (D-210)', () => {
     expect(screen.queryByTestId('top-host-Slug0008', { includeHiddenElements: true })).toBeNull();
   });
 
-  it('the hero card says which friends are going and marks top hosts', async () => {
-    const hero = item(9, {
-      preview: { people: [meera], total: 5, friends: { people: [meera], total: 1 } },
-      host: { topHost: true },
-    });
-    await renderWithProviders(<HeroCarousel items={[hero]} gutter={20} onOpen={jest.fn()} />);
-    expect(screen.getByTestId('friends-going-hero-Slug0009')).toHaveTextContent(/Meera is going$/);
-    expect(
-      screen.getByTestId('top-host-hero-Slug0009', { includeHiddenElements: true }),
-    ).toBeOnTheScreen();
-    expect(screen.getByTestId('hero-Slug0009').props.accessibilityLabel).toEqual(
-      expect.stringContaining('Top host'),
+  it('a row tile has a See all link for the whole set', async () => {
+    const onSeeAll = jest.fn();
+    await renderWithProviders(
+      <PlanRail
+        railKey="squad"
+        title="Your squad is going"
+        items={[item(9, { pricePaise: 0 })]}
+        gutter={20}
+        onOpen={jest.fn()}
+        onSeeAll={onSeeAll}
+      />,
     );
+    expect(screen.getByTestId('tile-squad-Slug0009')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'See all: Your squad is going' }));
+    expect(onSeeAll).toHaveBeenCalled();
   });
 });

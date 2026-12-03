@@ -116,7 +116,7 @@ function ProposalCard({ p, onPress }: { p: ProposalSummary; onPress: () => void 
         </Text>
       </View>
       <View style={styles.row}>
-        <Pill label={status} tone={p.status === 'locked' ? 'primary' : 'glass'} />
+        <Pill label={status} tone="glass" />
         <Text variant="caption" tone="muted" style={styles.grow}>
           {lines.slice(2).join(' · ')}
         </Text>

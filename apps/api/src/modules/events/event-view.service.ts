@@ -13,6 +13,7 @@ import type {
 import {
   DEFAULT_REFUND_POLICY,
   genderOnly,
+  isCoverPhotoName,
   isPopularPlan,
   LOCALE_DEFAULTS,
   primaryHoldReason,
@@ -47,6 +48,7 @@ import {
   type SeatCounts,
 } from './event-store.service.js';
 import { MYSTERY_AREA_RADIUS_M } from './mystery.js';
+import { stockCover } from './cover-photo.js';
 import { WaitlistService } from './waitlist.service.js';
 import { EventHooks } from './event-hooks.js';
 import { ReliabilityReader } from '../reliability/reliability-reader.js';
@@ -141,6 +143,11 @@ export class EventViewService {
           status: c.status,
           title: c.title,
           cover: c.coverMediaId ? (covers.get(c.coverMediaId) ?? null) : null,
+          coverPhoto: stockCover(
+            c,
+            categories.find((i) => i.id === c.categoryInterestId),
+          ),
+          coverPhotoPicked: !c.coverMediaId && isCoverPhotoName(c.coverPhoto),
           startsAt: c.startsAt.toISOString(),
           endsAt: c.endsAt.toISOString(),
           timezone: zones.get(c.cityId) ?? LOCALE_DEFAULTS.timezone,
@@ -299,11 +306,14 @@ export class EventViewService {
         status: core.status,
       };
     }
-    const [counts, covers, hood, city] = await Promise.all([
+    const [counts, covers, hood, city, category] = await Promise.all([
       this.store.seatCounts(core.id),
       this.covers([core]),
       this.cities.neighbourhoodName(core.neighbourhoodId),
       this.cities.byId(core.cityId),
+      core.categoryInterestId
+        ? this.interests.interestsByIds([core.categoryInterestId])
+        : Promise.resolve([]),
     ]);
     return {
       access: 'full',
@@ -311,6 +321,7 @@ export class EventViewService {
       title: core.title,
       description: core.description,
       cover: core.coverMediaId ? (covers.get(core.coverMediaId) ?? null) : null,
+      coverPhoto: stockCover(core, category[0]),
       startsAt: core.startsAt.toISOString(),
       endsAt: core.endsAt.toISOString(),
       timezone: zone,

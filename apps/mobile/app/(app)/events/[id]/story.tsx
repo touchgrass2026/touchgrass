@@ -11,15 +11,15 @@ import {
 import { Button, ErrorState, LoadingState, Screen, Text } from '../../../../components/ui';
 import { useTrack } from '../../../../src/features/analytics/analytics';
 import { useEvent, useInviteLink } from '../../../../src/features/events/api';
+import { coverUri } from '../../../../src/features/events/cover';
 import { formatWhen, locationLabel } from '../../../../src/features/events/format';
 import { shareStory } from '../../../../src/features/share/share';
 import { errorMessage } from '../../../../src/lib/errors';
 
-/** The plan's own look first: its cover photo, else its category artwork. */
+/** The plan's own look first: its cover or stock photo (D-231), else its category colour. */
 function defaultBackground(e: EventDetail): StoryBackground {
-  return e.cover
-    ? { kind: 'photo', source: 'cover', uri: e.cover.lg }
-    : { kind: 'art', category: e.category };
+  const uri = e.cover?.lg ?? coverUri(e, 'lg');
+  return uri ? { kind: 'photo', source: 'cover', uri } : { kind: 'art', category: e.category };
 }
 
 /** People on the plan can invite: their card links back with their invite token, so joins count for them. */
@@ -96,7 +96,7 @@ export default function EventStoryScreen() {
       <StoryBackgroundPicker
         value={background}
         onChange={setChosen}
-        coverUri={e.cover?.lg ?? null}
+        coverUri={e.cover?.lg ?? coverUri(e, 'lg')}
         category={e.category}
       />
     </Screen>

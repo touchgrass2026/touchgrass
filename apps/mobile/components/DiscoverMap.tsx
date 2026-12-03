@@ -1,4 +1,4 @@
-import type { MapCluster, MapPin } from '@touchgrass/shared';
+import { coverPhotoFor, type MapCluster, type MapPin } from '@touchgrass/shared';
 import { type ReactNode, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -11,6 +11,7 @@ import { useTheme } from '../src/theme/theme';
 import { localized } from '../src/features/catalog/api';
 import { MapPin as PinIcon, People } from './icons';
 import { CategoryPill } from './CategoryPill';
+import { PlanCover } from './PlanCover';
 import { ClusterMarker, MYSTERY_AREA, PlanMarker } from './PlanMarker';
 import { FadeIn, Icon, staggerDelay, Text, Pressable } from './ui';
 
@@ -184,7 +185,7 @@ export function DiscoverMap({
                 { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
               ]}
             >
-              <Icon icon={People} size={16} color={theme.colors.primary} />
+              <Icon icon={People} size={16} color={theme.colors.text} />
               <Text variant="label">{t('discover.clusterLabel', { count: c.count })}</Text>
             </Pressable>
           ))}
@@ -202,21 +203,36 @@ export function DiscoverMap({
                   styles.card,
                   {
                     backgroundColor: theme.colors.surface,
-                    // The card of the pin you tapped carries the same lime ring as its pin.
-                    borderColor: selected === p.id ? theme.colors.primary : theme.colors.border,
+                    // The card of the pin you tapped is outlined in ink (D-231).
+                    borderColor: selected === p.id ? theme.colors.selected : theme.colors.border,
                     borderWidth: selected === p.id ? 2 : StyleSheet.hairlineWidth,
                   },
                 ]}
               >
-                {p.mystery ? null : <CategoryPill category={p.category} />}
-                <Text variant="label" numberOfLines={2}>
-                  {p.title}
-                </Text>
-                <View style={styles.when}>
-                  <Icon icon={PinIcon} size={14} color={theme.colors.textMuted} />
-                  <Text variant="caption" tone="muted" numberOfLines={1}>
-                    {formatWhen(p.startsAt, i18n.language)}
+                {/* The plan's stock photo (D-231); pins carry no uploaded cover. */}
+                <View style={[styles.thumb, { borderRadius: theme.radii.sm }]}>
+                  <PlanCover
+                    plan={{
+                      title: p.title,
+                      cover: null,
+                      coverPhoto: p.mystery ? null : coverPhotoFor(p.category),
+                      mystery: p.mystery,
+                      category: p.category,
+                    }}
+                    size="sm"
+                  />
+                </View>
+                <View style={styles.cardText}>
+                  {p.mystery ? null : <CategoryPill category={p.category} />}
+                  <Text variant="label" numberOfLines={2}>
+                    {p.title}
                   </Text>
+                  <View style={styles.when}>
+                    <Icon icon={PinIcon} size={14} color={theme.colors.textMuted} />
+                    <Text variant="caption" tone="muted" numberOfLines={1}>
+                      {formatWhen(p.startsAt, i18n.language)}
+                    </Text>
+                  </View>
                 </View>
               </Pressable>
             </FadeIn>
@@ -241,13 +257,16 @@ const styles = StyleSheet.create({
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 12 },
   rail: { gap: 10, paddingHorizontal: 12 },
   card: {
-    width: 220,
+    width: 268,
     minHeight: 64,
-    padding: 12,
-    gap: 6,
-    borderRadius: 18,
+    padding: 10,
+    gap: 10,
+    flexDirection: 'row',
+    borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
   },
+  thumb: { width: 64, height: 64, overflow: 'hidden' },
+  cardText: { flex: 1, gap: 4 },
   clusterCard: { width: 'auto', flexDirection: 'row', alignItems: 'center' },
   when: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });

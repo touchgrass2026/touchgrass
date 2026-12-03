@@ -1,3 +1,4 @@
+import { coverPhotoFor } from '@touchgrass/shared';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -80,21 +81,26 @@ describe('seed', () => {
     expect(summary.adminConsole.analyticsDays).toBe(30);
     // Phase 13: squad stories for member #2 (three from the squad, one friend of a friend).
     expect(summary.stories.live).toBeGreaterThanOrEqual(4);
-    // Pictures: every plan and crew has a cover and every seeded person a profile picture, as real files.
-    const { rows: missing } = await pool.query<{ plans: number; crews: number; people: number }>(
+    // Pictures: every seeded person has a profile picture, as a real file. Plans and crews get no drawn cover
+    // (D-231): each seeded plan's category has a stock photo, which the app shows instead.
+    const { rows: missing } = await pool.query<{ people: number }>(
       // Only the demo data: other test files share this database and create rows of their own.
-      `SELECT (SELECT count(*)::int FROM events WHERE slug LIKE 'seedev%' AND cover_media_id IS NULL) AS plans,
-              (SELECT count(*)::int FROM crews c JOIN users u ON u.id = c.created_by
-                WHERE u.phone_e164 LIKE '+9190000%' AND c.cover_media_id IS NULL) AS crews,
-              (SELECT count(*)::int FROM users u WHERE u.phone_e164 LIKE '+9190000%' AND NOT EXISTS
+      `SELECT (SELECT count(*)::int FROM users u WHERE u.phone_e164 LIKE '+9190000%' AND NOT EXISTS
                  (SELECT 1 FROM profile_photos p WHERE p.user_id = u.id)) AS people`,
     );
-    expect(missing[0]).toEqual({ plans: 0, crews: 0, people: 0 });
-    const { rows: cover } = await pool.query<{ k: { lg: string } }>(
-      `SELECT m.variant_keys AS k FROM events e JOIN media_assets m ON m.id = e.cover_media_id
-        WHERE e.slug LIKE 'seedev%' AND m.status = 'ready' LIMIT 1`,
+    expect(missing[0]).toEqual({ people: 0 });
+    const { rows: categories } = await pool.query<{ slug: string; category: string }>(
+      `SELECT DISTINCT i.slug, i.category FROM events e JOIN interests i ON i.id = e.category_interest_id
+        WHERE e.slug LIKE 'seedev%'`,
     );
-    expect((await storage.get(cover[0]?.k.lg ?? '')).length).toBeGreaterThan(0);
+    expect(categories.length).toBeGreaterThan(5);
+    for (const c of categories) expect([c.slug, coverPhotoFor(c)]).not.toEqual([c.slug, null]);
+    const { rows: photo } = await pool.query<{ k: { lg: string } }>(
+      `SELECT m.variant_keys AS k FROM profile_photos p JOIN media_assets m ON m.id = p.media_asset_id
+         JOIN users u ON u.id = p.user_id
+        WHERE u.phone_e164 LIKE '+9190000%' AND m.status = 'ready' LIMIT 1`,
+    );
+    expect((await storage.get(photo[0]?.k.lg ?? '')).length).toBeGreaterThan(0);
     const { rows: tiers } = await pool.query<{ tier: string }>(
       'SELECT DISTINCT tier FROM reliability_scores',
     );

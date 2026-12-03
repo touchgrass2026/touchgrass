@@ -10,6 +10,7 @@ import {
   saveToCalendar,
   syncCalendarCopy,
 } from '../src/features/calendar/device';
+import { Calendar } from './icons';
 import { Button, Text } from './ui';
 
 /**
@@ -45,14 +46,15 @@ export function CalendarButton({ event }: { event: EventDetail }) {
     <>
       <Button
         label={t('calendar.add')}
-        variant="secondary"
+        variant="ghost"
+        icon={Calendar}
         loading={busy}
         onPress={() => void add()}
         testID="add-to-calendar"
       />
       {result ? (
         <Text
-          tone={result === 'added' || result === 'updated' ? 'primary' : 'danger'}
+          tone={result === 'added' || result === 'updated' ? 'muted' : 'danger'}
           accessibilityLiveRegion="polite"
           testID="calendar-result"
         >

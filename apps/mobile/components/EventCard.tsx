@@ -1,7 +1,6 @@
 import { type EventSummary, type FeedItem, genderOnly, media } from '@touchgrass/shared';
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Calendar, Check, EyeOff, Heart, Lock, People } from './icons';
+import { Check, EyeOff, Heart, People } from './icons';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { localized } from '../src/features/catalog/api';
@@ -16,22 +15,20 @@ import { useTheme } from '../src/theme/theme';
 import { Avatar } from './Avatar';
 import { CategoryPill } from './CategoryPill';
 import { FriendFaces } from './FriendsGoing';
+import { PlanCover } from './PlanCover';
 import { TopHostBadge } from './TopHostBadge';
-import { PlanArt } from './PlanArt';
 import { AnimatedPressable, Icon, Pill, Text, usePressScale } from './ui';
 
 type FeedExtras = Pick<FeedItem, 'preview' | 'via' | 'reasons' | 'distanceMeters' | 'weather'>;
 
-const HERO_HEIGHT = 168;
+const PHOTO_HEIGHT = 176;
 
 /**
- * A plan in a list (the mock's photo-led card): cover photo with title and place over it, tags and distance on
- * top, then when, how many are pulling up, who you know that's going, and a Pull up pill. The whole card is one
- * button whose label reads every fact, so the pills and faces inside are hidden from screen readers.
+ * A plan in a list (D-231): a real photo (its own cover, or its category's stock photo) with the title and
+ * place over a dark scrim, one tag and the distance on top; then when, how many are going, who you know that's
+ * going. The whole card is one button whose label reads every fact, so the pills and faces inside are hidden
+ * from screen readers. There is no lime on the card: a list of cards is not a list of primary actions.
  */
-/** Mystery plans hide their artwork behind one dark, fixed gradient. */
-const MYSTERY_GRADIENT = ['#052E1C', '#0F172A', '#000000'] as const;
-
 export function EventCard({
   event,
   onOpen,
@@ -45,8 +42,8 @@ export function EventCard({
   const theme = useTheme();
   const status = rsvpLabel(t, event);
   // Women-only and men-only plans are marked the same way, each with its own label.
-  const womenOnly = genderOnly(event.visibility) !== null;
-  const onlyLabel = womenOnly ? t(`events.visibility.${event.visibility}`) : null;
+  const onlyFor = genderOnly(event.visibility) !== null;
+  const onlyLabel = onlyFor ? t(`events.visibility.${event.visibility}`) : null;
   const tags = [
     event.type === 'curated' ? t('share.curated') : null,
     onlyLabel,
@@ -97,27 +94,14 @@ export function EventCard({
     .filter(Boolean)
     .join(', ');
   const isGoing = event.viewer.rsvp === 'going';
-  const cta = isGoing ? t('events.youreGoing') : t('events.pullUp');
-  const ctaBg = isGoing
-    ? theme.colors.surfaceAlt
-    : womenOnly
-      ? theme.colors.accent
-      : theme.colors.primary;
-  const ctaFg = isGoing
-    ? theme.colors.primary
-    : womenOnly
-      ? theme.colors.onAccent
-      : theme.colors.onPrimary;
-  const lead = womenOnly
-    ? { label: onlyLabel ?? '', tone: 'accent' as const, icon: Heart }
-    : event.type === 'curated'
-      ? { label: t('share.curated'), tone: 'primary' as const, icon: undefined }
-      : null;
-  const second = event.soloFriendly
-    ? t('events.soloFriendly')
-    : event.smallGroup
-      ? t('events.smallGroup')
-      : null;
+  // One tag on the photo: what most changes who it is for, else the category.
+  const lead = event.mystery
+    ? { label: t('events.mystery'), icon: EyeOff }
+    : onlyFor
+      ? { label: onlyLabel ?? '', icon: Heart }
+      : event.type === 'curated'
+        ? { label: t('share.curated'), icon: undefined }
+        : null;
 
   const press = usePressScale(0.98);
   return (
@@ -133,59 +117,33 @@ export function EventCard({
         styles.card,
         {
           backgroundColor: theme.colors.surface,
-          borderColor: event.mystery ? theme.colors.primary : theme.colors.border,
+          borderColor: theme.colors.border,
           borderRadius: theme.radii.lg,
         },
         press.scaleStyle,
       ]}
     >
       <View
-        style={styles.hero}
+        style={styles.photo}
         importantForAccessibility="no-hide-descendants"
         accessibilityElementsHidden
       >
-        {event.mystery ? (
-          <LinearGradient
-            colors={MYSTERY_GRADIENT}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={StyleSheet.absoluteFill}
-          />
-        ) : event.cover ? (
-          <>
-            <Image
-              source={{ uri: event.cover.md }}
-              style={StyleSheet.absoluteFill}
-              contentFit="cover"
-              accessibilityIgnoresInvertColors
-              // Decorative: the card's label already reads the plan's title and details.
-              accessible={false}
-              importantForAccessibility="no"
-            />
-            <LinearGradient
-              // Title and place sit on the bottom of the photo: it ends in the dark scrim, never the light surface.
-              colors={[media.scrimTop, media.clear, media.scrim]}
-              locations={[0, 0.4, 1]}
-              style={StyleSheet.absoluteFill}
-            />
-          </>
-        ) : (
-          <PlanArt category={event.category} />
-        )}
+        <PlanCover plan={event} size="md" testID={`cover-${event.slug}`} />
+        <LinearGradient
+          // Title and place sit on the bottom of the photo, always on the dark scrim (AA on any photo).
+          colors={[media.scrimTop, media.clear, media.scrim]}
+          locations={[0, 0.35, 1]}
+          style={StyleSheet.absoluteFill}
+        />
         <View style={styles.topRow}>
-          <View style={styles.pills}>
-            {event.mystery ? (
-              <Pill label={t('events.mystery')} tone="dark" icon={EyeOff} />
-            ) : lead ? (
-              <Pill label={lead.label} tone={lead.tone} icon={lead.icon} />
-            ) : (
-              <CategoryPill category={event.category} testID={`category-${event.slug}`} />
-            )}
-            {second ? <Pill label={second} tone="dark" /> : null}
-          </View>
+          {lead ? (
+            <Pill label={lead.label} tone="dark" icon={lead.icon} />
+          ) : (
+            <CategoryPill category={event.category} testID={`category-${event.slug}`} />
+          )}
           {distance ? <Pill label={distance} tone="dark" /> : null}
         </View>
-        <View style={styles.heroText}>
+        <View style={styles.photoText}>
           <Text variant="title" numberOfLines={2} style={styles.onPhoto}>
             {event.title}
           </Text>
@@ -201,61 +159,62 @@ export function EventCard({
         accessibilityElementsHidden
       >
         <View style={styles.row}>
-          <View style={[styles.row, styles.grow]}>
-            <Icon icon={event.mystery ? Lock : Calendar} size={16} color={theme.colors.textMuted} />
-            <Text variant="label" style={styles.grow}>
-              {when}
-            </Text>
-          </View>
-          <View
-            style={[
-              styles.count,
-              { backgroundColor: theme.colors.surfaceAlt, borderRadius: theme.radii.sm },
-            ]}
-          >
+          <Text variant="label" numberOfLines={1} style={styles.grow}>
+            {when}
+          </Text>
+          <View style={styles.row}>
             <Icon icon={People} size={14} color={theme.colors.textMuted} />
-            <Text variant="caption" style={{ color: theme.colors.text, fontWeight: '700' }}>
+            <Text variant="caption" tone="muted">
               {going}
             </Text>
           </View>
         </View>
         {status && !isGoing ? (
-          <Text variant="caption" tone={event.status === 'cancelled' ? 'danger' : 'primary'}>
+          <Text variant="caption" tone={event.status === 'cancelled' ? 'danger' : 'muted'}>
             {status}
           </Text>
         ) : null}
         {event.host.topHost ? <TopHostBadge decorative testID={`top-host-${event.slug}`} /> : null}
-        <View style={[styles.row, styles.footer, { borderTopColor: theme.colors.border }]}>
-          <View style={[styles.row, styles.grow]}>
-            {friends && friendsLine ? (
-              <View testID={`friends-going-${event.slug}`}>
-                <FriendFaces people={friends.people} />
-              </View>
-            ) : faces.length > 0 ? (
+        {friends && friendsLine ? (
+          <View style={styles.row} testID={`friends-going-${event.slug}`}>
+            <FriendFaces people={friends.people} />
+            <Text variant="caption" numberOfLines={2} style={styles.grow}>
+              {friendsLine}
+            </Text>
+          </View>
+        ) : faces.length > 0 || isGoing ? (
+          <View style={styles.row}>
+            {faces.length > 0 ? (
               <View style={styles.faces}>
                 {faces.slice(0, 3).map((p, i) => (
                   <View key={p.id} style={i > 0 ? styles.overlap : null}>
                     <Avatar
                       photo={p.photo}
                       name={p.displayName}
-                      size={26}
-                      ring={theme.colors.background}
+                      size={24}
+                      ring={theme.colors.surface}
                     />
                   </View>
                 ))}
               </View>
             ) : null}
             <Text variant="caption" tone="muted" numberOfLines={2} style={styles.grow}>
-              {friendsLine ?? pullingUp ?? extras[0] ?? capacityLabel(t, event)}
+              {pullingUp ?? ''}
             </Text>
+            {isGoing ? (
+              <View style={styles.row}>
+                <Icon icon={Check} size={14} color={theme.colors.text} strokeWidth={2.4} />
+                <Text variant="caption" style={styles.strong}>
+                  {t('events.youreGoing')}
+                </Text>
+              </View>
+            ) : null}
           </View>
-          <View style={[styles.cta, { backgroundColor: ctaBg, borderRadius: theme.radii.md }]}>
-            <Text variant="label" style={{ color: ctaFg, fontWeight: '700' }}>
-              {cta}
-            </Text>
-            {isGoing ? <Icon icon={Check} size={16} color={ctaFg} strokeWidth={2.5} /> : null}
-          </View>
-        </View>
+        ) : extras[0] ? (
+          <Text variant="caption" tone="muted" numberOfLines={2}>
+            {extras[0]}
+          </Text>
+        ) : null}
       </View>
     </AnimatedPressable>
   );
@@ -289,32 +248,15 @@ function feedDetails(
 
 const styles = StyleSheet.create({
   card: { borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
-  hero: { height: HERO_HEIGHT, justifyContent: 'space-between', padding: 12 },
-  placeholder: { alignItems: 'center', justifyContent: 'center' },
-
+  photo: { height: PHOTO_HEIGHT, justifyContent: 'space-between', padding: 12 },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, flexShrink: 1 },
-  heroText: { gap: 4 },
+  photoText: { gap: 2 },
   onPhoto: { color: media.text, textShadowColor: media.textShadow, textShadowRadius: 8 },
   onPhotoMuted: { color: media.textMuted, textShadowColor: media.textShadow, textShadowRadius: 6 },
-  body: { paddingHorizontal: 16, paddingVertical: 14, gap: 10 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  body: { paddingHorizontal: 14, paddingVertical: 12, gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   grow: { flexGrow: 1, flexShrink: 1 },
-  count: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10 },
   faces: { flexDirection: 'row' },
-  overlap: { marginLeft: -9 },
-  cta: {
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
+  overlap: { marginLeft: -8 },
+  strong: { fontWeight: '600' },
 });

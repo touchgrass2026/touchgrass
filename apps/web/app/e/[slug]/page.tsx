@@ -77,11 +77,12 @@ export default async function EventSharePage({ params, searchParams }: Props) {
         </section>
       ) : (
         <article className="flex flex-col gap-5">
-          {e.cover ? (
-            // Signed, expiring media URLs cannot go through the Next image optimiser's static allow-list.
+          {e.cover || e.coverPhoto ? (
+            // Signed, expiring media URLs cannot go through the Next image optimiser's static allow-list; a plan
+            // without its own cover shows its stock photo from /covers (D-231).
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={e.cover.md}
+              src={e.cover ? e.cover.md : `/covers/${e.coverPhoto ?? ''}.webp`}
               alt=""
               className="aspect-square w-full rounded-2xl object-cover"
             />
@@ -199,7 +200,7 @@ function eventJsonLd(e: Extract<PublicEventView, { access: 'full' }>, slug: stri
       availability: e.spotsLeft > 0 ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut',
       url: `/e/${slug}`,
     },
-    image: e.cover ? [e.cover.lg] : undefined,
+    image: e.cover ? [e.cover.lg] : e.coverPhoto ? [`/covers/${e.coverPhoto}.webp`] : undefined,
   };
   return JSON.stringify(doc).replace(/</g, '\\u003c');
 }

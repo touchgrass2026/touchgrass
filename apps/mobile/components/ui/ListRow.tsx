@@ -9,11 +9,20 @@ export interface ListRowProps {
   detail?: string;
   onPress: () => void;
   tone?: 'default' | 'danger';
+  /** The detail on its own line under the label (addresses, D-231), instead of beside it. */
+  stacked?: boolean;
   testID?: string;
 }
 
 /** Navigation row (settings lists). */
-export function ListRow({ label, detail, onPress, tone = 'default', testID }: ListRowProps) {
+export function ListRow({
+  label,
+  detail,
+  onPress,
+  tone = 'default',
+  stacked = false,
+  testID,
+}: ListRowProps) {
   const theme = useTheme();
   const { t } = useTranslation();
   return (
@@ -28,11 +37,22 @@ export function ListRow({ label, detail, onPress, tone = 'default', testID }: Li
         { minHeight: theme.minTouchTarget + 8, borderBottomColor: theme.colors.border },
       ]}
     >
-      <Text tone={tone === 'danger' ? 'danger' : 'default'} style={styles.label}>
-        {label}
-      </Text>
+      {stacked ? (
+        <View style={styles.label}>
+          <Text tone={tone === 'danger' ? 'danger' : 'default'}>{label}</Text>
+          {detail ? (
+            <Text variant="caption" tone="muted" numberOfLines={2}>
+              {detail}
+            </Text>
+          ) : null}
+        </View>
+      ) : (
+        <Text tone={tone === 'danger' ? 'danger' : 'default'} style={styles.label}>
+          {label}
+        </Text>
+      )}
       {/* The detail never squeezes the label away: it takes at most half the row, on one line. */}
-      {detail ? (
+      {detail && !stacked ? (
         <Text tone="muted" numberOfLines={1} style={styles.detail}>
           {detail}
         </Text>

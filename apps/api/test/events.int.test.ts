@@ -1,5 +1,5 @@
 import type { EventDetail } from '@touchgrass/shared';
-import { haversineMeters } from '@touchgrass/shared';
+import { coverPhotoFor, haversineMeters } from '@touchgrass/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CitiesService } from '../src/modules/cities/cities.service.js';
@@ -162,6 +162,36 @@ describe('plot (F-EVT-01/02)', () => {
       .post(`/v1/events/${e.id}/publish`)
       .set(...bearer(host.token))
       .expect(409);
+  });
+
+  it("shows the category's stock photo without a cover, the host's pick, and none on mystery plans (D-231)", async () => {
+    const host = await verifiedMember(h);
+    const e = await plot(h, host);
+    expect(e.cover).toBeNull();
+    expect(e.coverPhoto).toBe(coverPhotoFor(e.category));
+    expect(e.coverPhotoPicked).toBe(false);
+    const picked = await request(h.http)
+      .patch(`/v1/events/${e.id}`)
+      .set(...bearer(host.token))
+      .send({ coverPhoto: 'trek' })
+      .expect(200);
+    expect(picked.body).toMatchObject({ coverPhoto: 'trek', coverPhotoPicked: true });
+    const share = await request(h.http).get(`/v1/public/events/${e.slug}`).expect(200);
+    expect(share.body).toMatchObject({ access: 'full', coverPhoto: 'trek' });
+    // An edit that does not mention it keeps the pick; an unknown name is refused.
+    const renamed = await request(h.http)
+      .patch(`/v1/events/${e.id}`)
+      .set(...bearer(host.token))
+      .send({ title: 'Renamed' })
+      .expect(200);
+    expect(renamed.body).toMatchObject({ coverPhoto: 'trek' });
+    await request(h.http)
+      .patch(`/v1/events/${e.id}`)
+      .set(...bearer(host.token))
+      .send({ coverPhoto: 'nope' })
+      .expect(400);
+    const mystery = await plot(h, host, { mystery: true, coverPhoto: 'trek' });
+    expect(mystery.coverPhoto).toBeNull();
   });
 
   it('accepts places inside a served city but outside every neighbourhood (D-203)', async () => {

@@ -6,12 +6,20 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useTheme } from '../../src/theme/theme';
+import { Icon, type GlyphIcon } from './Icon';
 import { AnimatedPressable, usePressScale } from './motion';
 import { Text } from './Text';
 
 export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> {
   label: string;
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
+  /**
+   * The hierarchy (D-231): `primary` (lime) is the one main action on a surface; `secondary` a filled neutral
+   * button; `ghost` an outlined one; `quiet` a text button for the least important actions (Can't make it,
+   * Report); `danger` only for a destructive confirmation.
+   */
+  variant?: 'primary' | 'secondary' | 'ghost' | 'quiet' | 'danger';
+  /** A leading glyph. */
+  icon?: GlyphIcon;
   loading?: boolean;
   accessibilityHint?: string;
   style?: StyleProp<ViewStyle>;
@@ -22,6 +30,7 @@ export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> 
 export function Button({
   label,
   variant = 'primary',
+  icon,
   loading = false,
   disabled,
   selected,
@@ -30,15 +39,22 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const theme = useTheme();
-  const palette = {
+  const variants = {
     primary: { bg: theme.colors.primary, fg: theme.colors.onPrimary, border: theme.colors.primary },
-    // Frosted glass, as on the mock's map toggle and secondary actions.
     secondary: { bg: theme.colors.surfaceAlt, fg: theme.colors.text, border: theme.colors.border },
-    ghost: { bg: 'transparent', fg: theme.colors.text, border: theme.colors.border },
+    ghost: { bg: 'transparent', fg: theme.colors.text, border: theme.colors.inputBorder },
+    quiet: { bg: 'transparent', fg: theme.colors.text, border: 'transparent' },
     danger: { bg: theme.colors.danger, fg: theme.colors.onDanger, border: theme.colors.danger },
-  }[variant];
+  };
   const isDisabled = disabled === true || loading;
+  // Disabled filled buttons go neutral instead of a murky, faded lime (D-231); a loading one keeps its colour.
+  const greyedOut =
+    disabled === true && !loading && (variant === 'primary' || variant === 'danger');
+  const palette = greyedOut
+    ? { bg: theme.colors.surfaceAlt, fg: theme.colors.textMuted, border: theme.colors.border }
+    : variants[variant];
   const press = usePressScale(0.97, { onPressIn: rest.onPressIn, onPressOut: rest.onPressOut });
+  const light = variant === 'ghost' || variant === 'quiet';
 
   return (
     <AnimatedPressable
@@ -51,13 +67,15 @@ export function Button({
       style={[
         styles.base,
         {
-          minHeight: variant === 'ghost' ? theme.minTouchTarget : PROMINENT_HEIGHT,
+          minHeight: light ? theme.minTouchTarget : PROMINENT_HEIGHT,
           minWidth: theme.minTouchTarget,
           backgroundColor: palette.bg,
           borderColor: palette.border,
-          borderRadius: theme.radii.pill,
+          // Buttons are rounded rectangles, set apart from chips and pills (D-231).
+          borderRadius: theme.radii.md,
+          paddingHorizontal: variant === 'quiet' ? 8 : 18,
         },
-        isDisabled ? styles.disabled : null,
+        isDisabled && !greyedOut ? styles.disabled : null,
         style,
         press.scaleStyle,
       ]}
@@ -72,12 +90,21 @@ export function Button({
           importantForAccessibility="no-hide-descendants"
         />
       ) : (
-        <Text
-          variant="label"
-          style={{ color: palette.fg, textAlign: 'center', fontWeight: '600', letterSpacing: 0.2 }}
-        >
-          {label}
-        </Text>
+        <>
+          {icon ? <Icon icon={icon} size={17} color={palette.fg} /> : null}
+          <Text
+            variant="label"
+            style={{
+              color: palette.fg,
+              textAlign: 'center',
+              fontWeight: variant === 'quiet' ? '500' : '600',
+              letterSpacing: 0.2,
+              textDecorationLine: variant === 'quiet' ? 'underline' : 'none',
+            }}
+          >
+            {label}
+          </Text>
+        </>
       )}
     </AnimatedPressable>
   );
@@ -88,9 +115,10 @@ const PROMINENT_HEIGHT = 46;
 
 const styles = StyleSheet.create({
   base: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 20,
+    gap: 8,
     paddingVertical: 11,
     borderWidth: StyleSheet.hairlineWidth,
   },

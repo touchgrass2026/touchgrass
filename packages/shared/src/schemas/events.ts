@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { EventPerk, PaymentStatus, RefundPolicy } from './payments';
 import { LIMITS, LOCALE_DEFAULTS } from '../constants';
+import { COVER_PHOTOS } from '../covers';
 import {
   EventStatus,
   EventType,
@@ -91,6 +92,8 @@ const EventFields = z.object({
   title: z.string().trim().min(E.titleMinLength).max(E.titleMaxLength),
   description: z.string().trim().max(E.descriptionMaxLength).default(''),
   coverMediaId: z.uuid().nullable().default(null),
+  /** A stock cover photo (D-231) when there is no uploaded cover; null shows the category's own photo. */
+  coverPhoto: z.enum(COVER_PHOTOS).nullable().default(null),
   categoryInterestId: z.uuid(),
   interestIds: z.array(z.uuid()).max(5).default([]),
   vibeTagIds: z.array(z.uuid()).max(5).default([]),
@@ -304,6 +307,13 @@ export const EventSummary = z.object({
   status: EventStatus,
   title: z.string(),
   cover: MediaVariants.nullable(),
+  /**
+   * The stock photo to show when there is no uploaded cover (D-231): the host's pick or the category's own;
+   * null for mystery plans and categories without one (the title-on-colour look).
+   */
+  coverPhoto: z.enum(COVER_PHOTOS).nullish(),
+  /** The host picked `coverPhoto` themselves (Plot shows it as chosen, not as the suggestion). */
+  coverPhotoPicked: z.boolean().optional(),
   startsAt: z.iso.datetime(),
   endsAt: z.iso.datetime(),
   /** The plan's city time zone (IANA); times are shown in it (F-GRW-03). */
@@ -469,6 +479,8 @@ export const PublicEventView = z.discriminatedUnion('access', [
     title: z.string(),
     description: z.string(),
     cover: MediaVariants.nullable(),
+    /** The stock photo shown when there is no uploaded cover (D-231). */
+    coverPhoto: z.enum(COVER_PHOTOS).nullish(),
     startsAt: z.iso.datetime(),
     endsAt: z.iso.datetime(),
     timezone: z.string().default(LOCALE_DEFAULTS.timezone),

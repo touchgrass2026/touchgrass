@@ -5,6 +5,7 @@ import {
   type EventWhere,
   feeBreakdown,
   InviteUsersResult,
+  type CoverPhotoName,
   type GeoPoint,
   LIMITS,
   type PersonCard,
@@ -30,20 +31,7 @@ import MapView, { Marker, type MapPressEvent } from 'react-native-maps';
 import { ChipGroup } from '../../components/ChipGroup';
 import { CoverPicker, type CoverValue } from '../../components/CoverPicker';
 import { DateField, Sheet, TimeField } from '../../components/DateTimeFields';
-import {
-  Calendar,
-  ChevronDown,
-  Clock,
-  Eye,
-  EyeOff,
-  Gear,
-  Grid,
-  MapPin,
-  People,
-  Ticket,
-  Users,
-  Zap,
-} from '../../components/icons';
+import { ChevronDown } from '../../components/icons';
 import { interestOptions } from '../../components/interest-options';
 import { PickList } from '../../components/PickList';
 import { PlaceRow } from '../../components/plot/PlaceRow';
@@ -52,7 +40,6 @@ import { HostRulesSheet } from '../../components/plot/HostRulesSheet';
 import {
   GroupNote,
   RowError,
-  RowIcon,
   SettingBlock,
   SettingRow,
   SettingsGroup,
@@ -315,6 +302,10 @@ function PlotForm({
     uri: existing?.cover?.md ?? null,
   }));
   const [coverTouched, setCoverTouched] = useState(false);
+  // A stock photo the host picked instead of the category's own (D-231); null = the suggestion.
+  const [stockCover, setStockCover] = useState<CoverPhotoName | null>(() =>
+    existing?.coverPhotoPicked ? (existing.coverPhoto ?? null) : null,
+  );
   /** Where the details box starts in the scroll content, to lift it above the keyboard. */
   const detailsY = useRef(0);
   const create = useCreateEvent(createKey);
@@ -516,7 +507,7 @@ function PlotForm({
       allowPlusOnes: paidPlan ? false : form.allowPlusOnes,
       chatEnabled: form.chatEnabled,
       spotForAttendees: form.spotForAttendees ?? spotForAttendeesByDefault(form.visibility),
-      ...(coverTouched ? { coverMediaId: cover.id } : {}),
+      ...(coverTouched ? { coverMediaId: cover.id, coverPhoto: cover.id ? null : stockCover } : {}),
       indoor: form.indoor,
       accessibility: {
         stepFree: form.stepFree,
@@ -766,8 +757,19 @@ function PlotForm({
         value={cover}
         onChange={(next) => {
           setCover(next);
+          if (next.id) setStockCover(null);
           setCoverTouched(true);
         }}
+        stock={stockCover}
+        onStockChange={(next) => {
+          setStockCover(next);
+          setCoverTouched(true);
+        }}
+        category={
+          (interests.data?.items ?? []).find((i) => i.id === form.categoryId) ??
+          existing?.category ??
+          null
+        }
       />
 
       {/* The name is the page's heading: typed straight in, no box around it. */}
@@ -788,11 +790,11 @@ function PlotForm({
           returnKeyType="done"
           maxFontSizeMultiplier={2}
           style={[
-            theme.typography.display,
+            theme.typography.title,
             styles.titleInput,
             {
               color: theme.colors.text,
-              fontFamily: fontFamilyFor(theme.typography.display.fontWeight),
+              fontFamily: fontFamilyFor(theme.typography.title.fontWeight),
               borderBottomColor: titleError ? theme.colors.danger : theme.colors.inputBorder,
             },
           ]}
@@ -811,7 +813,6 @@ function PlotForm({
 
       <SettingsGroup testID="plot-settings">
         <SettingRow
-          icon={Grid}
           label={t('events.categoryLabel')}
           value={categoryName ?? t('events.plotUiChoose')}
           placeholder={categoryName === null}
@@ -823,7 +824,6 @@ function PlotForm({
         />
         <SettingBlock testID="plot-when">
           <View style={styles.line}>
-            <RowIcon icon={Calendar} />
             <Text style={styles.blockLabel}>{t('events.when')}</Text>
             <View style={styles.pills}>
               <DateField
@@ -847,12 +847,8 @@ function PlotForm({
               />
             </View>
           </View>
-          <ScrollView
-            horizontal
-            keyboardShouldPersistTaps="handled"
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={[styles.chipRow, styles.indent]}
-          >
+          {/* Quick picks wrap instead of scrolling, so no chip is cut off at the edge (D-231). */}
+          <View style={styles.chips}>
             {(['tonight', 'tomorrow', 'weekend'] as const).map((k) => {
               const p = quickPick(k);
               return (
@@ -868,11 +864,10 @@ function PlotForm({
                 />
               );
             })}
-          </ScrollView>
+          </View>
           {whenError ? <RowError message={whenError} testID="plot-when-error" /> : null}
         </SettingBlock>
         <SettingRow
-          icon={Clock}
           label={t('events.plotUiDuration')}
           value={durationText}
           onPress={() => {
@@ -882,7 +877,6 @@ function PlotForm({
           testID="plot-duration"
         />
         <SettingRow
-          icon={MapPin}
           label={t('events.where')}
           value={picked?.label ?? t('events.plotUiAddPlace')}
           placeholder={picked === null}
@@ -894,7 +888,6 @@ function PlotForm({
           valueTestID={picked ? 'plot-picked' : undefined}
         />
         <SettingRow
-          icon={Eye}
           label={t('events.plotUiWho')}
           value={whoText}
           onPress={() => {
@@ -910,7 +903,6 @@ function PlotForm({
           </Text>
         ) : null}
         <SettingRow
-          icon={People}
           label={t('events.plotUiHowMany')}
           value={
             form.capacity
@@ -926,7 +918,6 @@ function PlotForm({
         />
         {canPickCoHosts ? (
           <SettingRow
-            icon={Users}
             label={t('events.coHosts')}
             value={
               coHosts.length > 0
@@ -942,7 +933,6 @@ function PlotForm({
         ) : null}
         {canSell ? (
           <SettingRow
-            icon={Ticket}
             label={t('events.plotUiPrice')}
             value={pricePaise > 0 ? money(pricePaise, i18n.language) : t('events.free')}
             onPress={() => {
@@ -1008,7 +998,6 @@ function PlotForm({
 
       <SettingsGroup testID="plot-more-options">
         <SettingRow
-          icon={Gear}
           label={t('events.more')}
           value={t('events.plotUiOnCount', { n: optionsOn })}
           expanded={advanced}
@@ -1026,7 +1015,6 @@ function PlotForm({
         {advanced ? (
           <>
             <SettingRow
-              icon={Zap}
               label={t('profile.vibes')}
               value={vibeNames.length > 0 ? vibeNames.join(', ') : t('events.plotUiNone')}
               placeholder={vibeNames.length === 0}
@@ -1060,7 +1048,6 @@ function PlotForm({
             />
             {form.mystery ? (
               <SettingRow
-                icon={EyeOff}
                 label={t('events.plotUiReveal')}
                 value={t('events.plotUiRevealValue', { hours: form.revealHours })}
                 onPress={() => {
@@ -1585,7 +1572,6 @@ const styles = StyleSheet.create({
   blockLabel: { flexShrink: 1 },
   pills: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 },
   // Lines the quick picks up with the row's label, past its icon.
-  indent: { paddingLeft: 44 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chipRow: { gap: 8, paddingRight: 8 },
   detailsWrap: { gap: 8 },

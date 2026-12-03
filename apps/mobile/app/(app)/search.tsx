@@ -3,9 +3,8 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { VenueRowWithSave } from '../../components/SaveVenueToggle';
-import { AllPlansRail } from '../../components/explore/AllPlansRail';
+import { EventCard } from '../../components/EventCard';
 import { PersonRow } from '../../components/PersonRow';
-import { SegmentedTabs } from '../../components/SegmentedTabs';
 import {
   Button,
   Chip,
@@ -30,6 +29,14 @@ import { openPlan } from '../../src/features/events/open-plan';
 const DEBOUNCE_MS = 300;
 
 const SUGGESTED_INTERESTS = 12;
+const TYPES: SearchType[] = ['all', 'events', 'people', 'venues', 'crews'];
+const TYPE_LABEL: Record<SearchType, string> = {
+  all: 'discover.resultsAll',
+  events: 'discover.resultsEvents',
+  people: 'discover.resultsPeople',
+  venues: 'discover.resultsPlaces',
+  crews: 'discover.resultsCrews',
+};
 
 /**
  * Search plans, people, places and crews (F-DSC-09). Results follow the same visibility rules as browsing.
@@ -133,8 +140,10 @@ export default function SearchScreen() {
     data.crews.length === 0;
   return (
     <Screen testID="search-screen">
+      {/* The screen is titled Search: the field needs no second visible "Search" (D-231). */}
       <TextField
         label={t('discover.search')}
+        hideLabel
         placeholder={t('discover.searchPlaceholder')}
         value={text}
         onChangeText={setText}
@@ -146,17 +155,25 @@ export default function SearchScreen() {
         }}
         testID="search-input"
       />
-      <SegmentedTabs
-        tabs={[
-          { key: 'all', label: t('discover.any') },
-          { key: 'events', label: t('discover.resultsEvents') },
-          { key: 'people', label: t('discover.resultsPeople') },
-          { key: 'venues', label: t('discover.resultsPlaces') },
-          { key: 'crews', label: t('discover.resultsCrews') },
-        ]}
-        value={type}
-        onChange={setType}
-      />
+      {/* What to look for: compact chips on one line, not a segmented track that truncates labels. */}
+      <View
+        style={styles.types}
+        accessibilityRole="radiogroup"
+        accessibilityLabel={t('discover.searchFor')}
+      >
+        {TYPES.map((k) => (
+          <Chip
+            key={k}
+            kind="radio"
+            label={t(TYPE_LABEL[k])}
+            selected={type === k}
+            onToggle={() => {
+              setType(k);
+            }}
+            testID={`search-type-${k}`}
+          />
+        ))}
+      </View>
       {query.trim().length < 2 ? (
         suggestions
       ) : q.isPending ? (
@@ -174,16 +191,21 @@ export default function SearchScreen() {
       ) : (
         <>
           {data && data.events.length > 0 ? (
-            <AllPlansRail
-              items={data.events}
-              gutter={20}
-              title={t('discover.resultsEvents')}
-              testID="search-plans"
-              onOpen={(e) => {
-                remember(query);
-                openPlan(router, e.id, data.events);
-              }}
-            />
+            <View style={styles.wrap} testID="search-plans">
+              <Text variant="heading" accessibilityRole="header" testID="search-plans-title">
+                {t('discover.resultsEvents')}
+              </Text>
+              {data.events.map((e) => (
+                <EventCard
+                  key={e.id}
+                  event={e}
+                  onOpen={() => {
+                    remember(query);
+                    openPlan(router, e.id, data.events);
+                  }}
+                />
+              ))}
+            </View>
           ) : null}
           {data && data.people.length > 0 ? (
             <Text variant="heading" accessibilityRole="header">
@@ -210,6 +232,7 @@ export default function SearchScreen() {
               <ListRow
                 label={v.name}
                 detail={[v.neighbourhoodName, v.address].filter(Boolean).join(' · ')}
+                stacked
                 testID={`venue-${v.id}`}
                 onPress={() => {
                   router.push({ pathname: '/plot', params: { venueId: v.id, venueName: v.name } });
@@ -243,5 +266,6 @@ const styles = StyleSheet.create({
   wrap: { gap: 12 },
   head: { flexDirection: 'row', alignItems: 'center' },
   grow: { flexGrow: 1, flexShrink: 1 },
-  ideas: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  ideas: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 },
+  types: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 6 },
 });

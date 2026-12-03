@@ -19,95 +19,87 @@ const plan = (n: number, over: Partial<FeedItem> = {}): FeedItem =>
 const ids = (items: FeedItem[]): string[] => items.map((i) => i.id.slice(-2));
 /** Every plan id shown anywhere on Explore, in order. */
 const shown = (s: ReturnType<typeof buildSections>): string[] => [
-  ...s.hero.map((i) => i.id),
   ...s.rails.flatMap((r) => r.items.map((i) => i.id)),
   ...s.rest.map((i) => i.id),
 ];
+const TONIGHT = '2026-11-04T14:00:00.000Z'; // 19:30 IST today
 
-describe('Explore sections (D-220)', () => {
-  it('with few plans, is one plain list: no carousel, no rows, nothing twice', () => {
+describe('Explore sections (D-220, D-231)', () => {
+  it('with few plans, is one plain list: no rows, nothing twice', () => {
     // The tester's case: two plans that are squad, solo and free all at once used to fill three rows.
     const items = [
       plan(1, { reasons: ['squad_going'], soloFriendly: true, pricePaise: 0 }),
       plan(2, { reasons: ['squad_going'], soloFriendly: true, pricePaise: 0 }),
     ];
-    const s = buildSections(items, now);
-    expect(s).toEqual({ quiet: true, hero: [], rails: [], rest: items });
-    // Six plans or fewer: one list. More than six: the carousel and rows come back.
-    const six = Array.from({ length: 6 }, (_, n) => plan(n + 1));
+    expect(buildSections(items, now)).toEqual({ quiet: true, rails: [], rest: items });
+    // Six plans or fewer: one list. More than six: rows can come back.
+    const six = Array.from({ length: 6 }, (_, n) => plan(n + 1, { reasons: ['squad_going'] }));
     expect(QUIET_BELOW).toBe(7);
     expect(buildSections(six, now).quiet).toBe(true);
-    const seven = [...six, plan(7)];
-    const full = buildSections(seven, now);
+    const full = buildSections([...six, plan(7)], now);
     expect(full.quiet).toBe(false);
-    expect(full.hero).toHaveLength(5);
+    expect(full.rails.map((r) => r.key)).toEqual(['squad']);
   });
 
   it('never shows a plan twice, and shows every plan once', () => {
-    // Twenty plans that each fit several themes.
     const items = Array.from({ length: 20 }, (_, n) =>
       plan(n + 1, {
         reasons: n % 2 === 0 ? ['squad_going', 'interests'] : ['nearby'],
-        soloFriendly: true,
-        pricePaise: 0,
-        smallGroup: n % 3 === 0,
-        distanceMeters: 500,
+        startsAt: n % 3 === 0 ? TONIGHT : '2026-11-10T12:00:00.000Z',
       }),
     );
-    const s = buildSections(items, now);
-    const all = shown(s);
+    const all = shown(buildSections(items, now));
     expect(new Set(all).size).toBe(all.length);
     expect([...all].sort()).toEqual(items.map((i) => i.id).sort());
   });
 
-  it('puts featured plans first in the carousel (up to five) and keeps them out of the rows', () => {
-    const items = Array.from({ length: 10 }, (_, n) =>
-      plan(n + 1, n === 3 ? { reasons: ['featured'] } : { reasons: ['squad_going'] }),
-    );
-    const s = buildSections(items, now);
-    expect(ids(s.hero)).toEqual(['04', '01', '02', '03', '05']);
-    expect(ids(s.rails.flatMap((r) => r.items))).not.toContain('04');
-  });
-
-  it('a plan goes to the first row it fits; a row needs three plans of its own', () => {
+  it('has at most two short rows, squad then tonight, each with three plans of its own', () => {
     const items = [
-      // Five for the carousel.
-      ...[1, 2, 3, 4, 5].map((n) => plan(n, { reasons: ['popular'] })),
-      // Squad plans that are also tonight and free: they belong to the squad row only.
-      plan(6, { reasons: ['squad_going'], startsAt: '2026-11-04T14:00:00.000Z', pricePaise: 0 }),
-      plan(7, { via: {} as FeedItem['via'], startsAt: '2026-11-04T15:00:00.000Z', pricePaise: 0 }),
-      plan(8, { reasons: ['squad_going'], pricePaise: 0 }),
-      // Two tonight plans only: not enough for a row, so they fall through to "free".
-      plan(9, { startsAt: '2026-11-04T17:00:00.000Z', pricePaise: 0 }), // 22:30 IST today
-      plan(10, { startsAt: '2026-11-04T16:00:00.000Z', pricePaise: 0 }),
-      plan(11, { pricePaise: 0 }),
-      // Past midnight IST is not tonight, and fits nothing else: "More plans".
-      plan(12, { startsAt: '2026-11-04T19:00:00.000Z' }),
+      // Squad plans that are also tonight: they belong to the squad row only.
+      plan(1, { reasons: ['squad_going'], startsAt: TONIGHT }),
+      plan(2, { via: {} as FeedItem['via'], startsAt: TONIGHT }),
+      plan(3, { reasons: ['squad_going'] }),
+      plan(4, { startsAt: TONIGHT }),
+      plan(5, { startsAt: '2026-11-04T16:00:00.000Z' }),
+      plan(6, { startsAt: '2026-11-04T17:00:00.000Z' }), // 22:30 IST today
+      // Past midnight IST is not tonight: the main list.
+      plan(7, { startsAt: '2026-11-04T19:00:00.000Z' }),
+      // Solo, small and free plans no longer get rows of their own.
+      plan(8, { soloFriendly: true, smallGroup: true, pricePaise: 0 }),
+      plan(9, { soloFriendly: true, smallGroup: true, pricePaise: 0 }),
+      plan(10, { soloFriendly: true, smallGroup: true, pricePaise: 0 }),
     ];
     const s = buildSections(items, now);
-    expect(s.quiet).toBe(false);
     expect(s.rails.map((r) => [r.key, ids(r.items)])).toEqual([
-      ['squad', ['06', '07', '08']],
-      ['free', ['09', '10', '11']],
+      ['squad', ['01', '02', '03']],
+      ['tonight', ['04', '05', '06']],
     ]);
-    expect(ids(s.rest)).toEqual(['12']);
+    expect(ids(s.rest)).toEqual(['07', '08', '09', '10']);
   });
 
-  it('shows at most five themed rows', () => {
-    const themed: Partial<FeedItem>[] = [
-      { reasons: ['squad_going'] },
-      { reasons: ['nearby'] },
-      { reasons: ['interests'] },
-      { soloFriendly: true },
-      { smallGroup: true },
-      { pricePaise: 0 },
-      { mystery: true },
-    ];
+  it('a row with fewer than three plans of its own stays in the list', () => {
     const items = [
-      ...[1, 2, 3, 4, 5].map((n) => plan(n)),
-      ...themed.flatMap((over, t) => [0, 1, 2].map((k) => plan(10 + t * 3 + k, over))),
+      plan(1, { reasons: ['squad_going'] }),
+      plan(2, { reasons: ['squad_going'] }),
+      ...[3, 4, 5, 6, 7].map((n) => plan(n)),
     ];
-    expect(buildSections(items, now).rails).toHaveLength(5);
+    const s = buildSections(items, now);
+    expect(s.rails).toEqual([]);
+    expect(s.rest).toEqual(items);
+  });
+
+  it('drops a row the filters already cover, and caps a row at eight', () => {
+    const items = Array.from({ length: 12 }, (_, n) =>
+      plan(n + 1, { reasons: ['squad_going'], startsAt: TONIGHT }),
+    );
+    const all = buildSections(items, now);
+    expect(all.rails.map((r) => [r.key, r.items.length])).toEqual([
+      ['squad', 8],
+      ['tonight', 4],
+    ]);
+    const tonightOnly = buildSections(items, now, ['squad']);
+    expect(tonightOnly.rails.map((r) => r.key)).toEqual(['tonight']);
+    expect(buildSections(items, now, ['squad', 'tonight']).rails).toEqual([]);
   });
 
   it('tags say what else makes a plan special, besides its own row', () => {
@@ -115,7 +107,7 @@ describe('Explore sections (D-220)', () => {
       reasons: ['squad_going'],
       soloFriendly: true,
       pricePaise: 0,
-      startsAt: '2026-11-04T14:00:00.000Z',
+      startsAt: TONIGHT,
     });
     expect(planTags(p, 'squad', now)).toEqual(['tonight', 'solo']);
     expect(planTags(p, null, now)).toEqual(['squad', 'tonight']);

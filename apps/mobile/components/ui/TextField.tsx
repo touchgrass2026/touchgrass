@@ -5,18 +5,29 @@ import { Text } from './Text';
 
 export interface TextFieldProps extends TextInputProps {
   label: string;
+  /** Keep the label for screen readers only, where the screen's title already says it (D-231). */
+  hideLabel?: boolean;
   hint?: string;
   error?: string | null;
 }
 
 /** Labelled input: visible label, hint and error, all exposed to screen readers. */
-export function TextField({ label, hint, error, style, ...rest }: TextFieldProps) {
+export function TextField({
+  label,
+  hideLabel = false,
+  hint,
+  error,
+  style,
+  ...rest
+}: TextFieldProps) {
   const theme = useTheme();
   return (
     <View style={styles.wrap}>
-      <Text variant="overline" tone="muted">
-        {label}
-      </Text>
+      {hideLabel ? null : (
+        <Text variant="overline" tone="muted">
+          {label}
+        </Text>
+      )}
       <TextInput
         accessibilityLabel={label}
         accessibilityHint={hint}

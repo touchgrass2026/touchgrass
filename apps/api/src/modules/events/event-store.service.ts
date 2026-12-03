@@ -26,6 +26,7 @@ export interface EventCore {
   title: string;
   description: string;
   coverMediaId: string | null;
+  coverPhoto: string | null;
   categoryInterestId: string | null;
   cityId: string;
   neighbourhoodId: string | null;
@@ -98,6 +99,7 @@ export class EventStore {
       title: events.title,
       description: events.description,
       coverMediaId: events.coverMediaId,
+      coverPhoto: events.coverPhoto,
       categoryInterestId: events.categoryInterestId,
       cityId: events.cityId,
       neighbourhoodId: events.neighbourhoodId,

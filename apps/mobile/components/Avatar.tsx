@@ -45,9 +45,7 @@ export function Avatar({
       accessible={false}
       importantForAccessibility="no-hide-descendants"
     >
-      <Text variant="heading" tone="primary">
-        {name.trim().charAt(0).toUpperCase() || '·'}
-      </Text>
+      <Text variant="heading">{name.trim().charAt(0).toUpperCase() || '·'}</Text>
     </View>
   );
 }

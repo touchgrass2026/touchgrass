@@ -1,6 +1,6 @@
 export { Button, type ButtonProps } from './Button';
 export { Card } from './Card';
-export { Chip, type ChipProps } from './Chip';
+export { Chip, CHIP_HEIGHT, type ChipProps } from './Chip';
 export { Icon, type GlyphIcon } from './Icon';
 export { IconButton } from './IconButton';
 export { IconText } from './IconText';

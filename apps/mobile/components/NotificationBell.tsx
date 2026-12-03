@@ -28,9 +28,10 @@ export function NotificationBell() {
           importantForAccessibility="no-hide-descendants"
           accessibilityElementsHidden
           pointerEvents="none"
-          style={[styles.badge, { backgroundColor: theme.colors.primary }]}
+          // A semantic red, not the brand lime (D-231).
+          style={[styles.badge, { backgroundColor: theme.colors.badge }]}
         >
-          <Text style={[styles.count, { color: theme.colors.onPrimary }]}>{String(unread)}</Text>
+          <Text style={[styles.count, { color: theme.colors.onBadge }]}>{String(unread)}</Text>
         </View>
       ) : null}
     </View>

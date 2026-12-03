@@ -197,6 +197,8 @@ export class EventsService {
         title: body.title,
         description: body.description,
         coverMediaId: body.coverMediaId,
+        // An uploaded cover wins over a stock photo (D-231).
+        coverPhoto: body.coverMediaId ? null : body.coverPhoto,
         categoryInterestId: body.categoryInterestId,
         cityId: where.cityId,
         neighbourhoodId: where.neighbourhoodId,
@@ -397,6 +399,13 @@ export class EventsService {
             title: body.title,
             description: body.description,
             coverMediaId: body.coverMediaId,
+            // Picking a stock photo or uploading a cover replaces the other (D-231).
+            coverPhoto:
+              body.coverPhoto !== undefined
+                ? body.coverPhoto
+                : body.coverMediaId
+                  ? null
+                  : undefined,
             categoryInterestId: body.categoryInterestId,
             ...(where
               ? {

@@ -1,5 +1,6 @@
 import {
   type CategoryLike,
+  categoryHue,
   STORY_GRADIENT_NAMES,
   STORY_SOLID_NAMES,
   storyGradients,
@@ -14,7 +15,6 @@ import { pickImage } from '../src/features/media/upload';
 import { errorMessage } from '../src/lib/errors';
 import { TOUCH_TARGET, useTheme } from '../src/theme/theme';
 import { Check, Photo } from './icons';
-import { PlanArt } from './PlanArt';
 import { type StoryBackground, storyBackgroundKey } from './StoryCard';
 import { Icon, Pressable, Text } from './ui';
 
@@ -84,7 +84,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /**
- * Backgrounds for a story card (D-212): the plan's cover and artwork, the member's own photo (cropped 9:16,
+ * Backgrounds for a story card (D-212): the plan's cover (or stock photo, D-231) and category colour, the member's own photo (cropped 9:16,
  * kept on the phone, never uploaded), gradients from the category hues and a row of solid colours.
  */
 export function StoryBackgroundPicker({
@@ -149,7 +149,9 @@ export function StoryBackgroundPicker({
           }}
           testID="story-bg-art"
         >
-          <PlanArt category={category} iconSize={18} />
+          <View
+            style={[StyleSheet.absoluteFill, { backgroundColor: categoryHue(category).soft }]}
+          />
         </Swatch>
         <Swatch
           label={t('share.bg.mine')}

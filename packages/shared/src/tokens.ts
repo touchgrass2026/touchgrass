@@ -48,6 +48,15 @@ export interface ColorScheme {
   info: string;
   focus: string;
   overlay: string;
+  /**
+   * Selected chips and segments (D-231): neutral ink, never the lime. The lime `primary` is kept for the one
+   * primary action on a surface.
+   */
+  selected: string;
+  onSelected: string;
+  /** Unread counts on the bell and tabs (D-231): a semantic red, not the brand lime. */
+  badge: string;
+  onBadge: string;
 }
 
 export const colors: Record<'light' | 'dark', ColorScheme> = {
@@ -70,6 +79,10 @@ export const colors: Record<'light' | 'dark', ColorScheme> = {
     info: palette.cyan700,
     focus: palette.lime800,
     overlay: 'rgba(11,19,14,0.55)',
+    selected: palette.forest950,
+    onSelected: palette.bone50,
+    badge: palette.red700,
+    onBadge: palette.white,
   },
   dark: {
     background: palette.forest950,
@@ -90,6 +103,10 @@ export const colors: Record<'light' | 'dark', ColorScheme> = {
     info: palette.cyan400,
     focus: palette.lime400,
     overlay: 'rgba(0,0,0,0.72)',
+    selected: palette.bone50,
+    onSelected: palette.forest950,
+    badge: palette.coral400,
+    onBadge: palette.forest950,
   },
 };
 
@@ -104,7 +121,11 @@ export const spacing = {
   xxl: 32,
   xxxl: 48,
 } as const;
-export const radii = { sm: 8, md: 14, lg: 22, pill: 999 } as const;
+/**
+ * Corner radii by role (D-231): not everything is a pill. Chips and small tags `chip`, inputs, search and
+ * buttons `md`, cards and photos `lg`, sheets `xl`; `pill` only for avatars, counters and the dock's Plot button.
+ */
+export const radii = { sm: 8, chip: 10, md: 12, lg: 16, xl: 22, pill: 999 } as const;
 export const typography = {
   // Compact, refined scale (D-153): modest sizes, tight tracking on titles, airy line height, tracked labels.
   display: { fontSize: 28, lineHeight: 34, fontWeight: '600', letterSpacing: -0.8 },

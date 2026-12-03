@@ -16,7 +16,7 @@ import {
 import { hidesSpot } from '../modules/events/event.policy.js';
 import { mysteryCenter } from '../modules/events/mystery.js';
 import { HYDERABAD_NEIGHBOURHOODS } from './hyderabad.js';
-import { seedPersona } from './taxonomy.js';
+import { INTERESTS, seedPersona } from './taxonomy.js';
 
 /** Dev-only key for seeded mystery offsets (production events use SIGNED_URL_SECRET). */
 export const SEED_MYSTERY_SECRET = 'touchgrass-dev-seed-mystery-offsets';
@@ -42,27 +42,28 @@ const VENUE_KINDS: {
   { name: 'Football Turf', indoor: false, stepFree: true, restroom: true, quiet: false },
 ];
 
-const PLAN_TITLES = [
-  'Sunrise walk + chai',
-  'Board games night',
-  'Pickleball for beginners',
-  'Sketching at the lake',
-  'Book swap & coffee',
-  'Turf football 5-a-side',
-  'Open mic warm-up',
-  'Biryani crawl',
-  'Bouldering intro',
-  'Sunset frisbee',
-  'Telugu movie night',
-  'Run club 5K',
-  'Pottery jam',
-  'Karaoke (no judgement)',
-  'Photo walk',
-  'Startup founders chai',
-  'Yoga in the park',
-  'Quiz night',
-  'Cycling loop',
-  'Language exchange: Hindi ↔ Telugu',
+/** Plan titles with the interest each is about (D-231), so a plan's category, photo and title agree. */
+const PLAN_TITLES: readonly (readonly [string, string])[] = [
+  ['Sunrise walk + chai', 'chai'],
+  ['Board games night', 'board-games'],
+  ['Pickleball for beginners', 'badminton'],
+  ['Sketching at the lake', 'art'],
+  ['Book swap & coffee', 'books'],
+  ['Turf football 5-a-side', 'football'],
+  ['Open mic warm-up', 'live-music'],
+  ['Biryani crawl', 'biryani'],
+  ['Bouldering intro', 'climbing'],
+  ['Sunset frisbee', 'running'],
+  ['Telugu movie night', 'movies'],
+  ['Run club 5K', 'running'],
+  ['Pottery jam', 'pottery'],
+  ['Karaoke (no judgement)', 'music-jams'],
+  ['Photo walk', 'photography'],
+  ['Startup founders chai', 'startups'],
+  ['Yoga in the park', 'yoga'],
+  ['Quiz night', 'quiz'],
+  ['Cycling loop', 'cycling'],
+  ['Language exchange: Hindi ↔ Telugu', 'languages'],
 ];
 
 export interface EventSeedContext {
@@ -193,6 +194,7 @@ export async function seedEvents(
     const smallGroup = n % 6 === 1;
     const capacity = smallGroup ? 4 + (n % 5) : curated ? 40 : 6 + (n % 15);
     const mystery = n % 10 === 9;
+    const plan = PLAN_TITLES[n % PLAN_TITLES.length] ?? ['Plan', ''];
     const id = uuidv7();
     const centroid = HYDERABAD_NEIGHBOURHOODS[venue.hood]?.centroid ?? null;
     await tx.insert(events).values({
@@ -200,11 +202,14 @@ export async function seedEvents(
       slug,
       type: curated ? 'curated' : 'plan',
       status: past ? 'completed' : cancelled ? 'cancelled' : 'published',
-      title: PLAN_TITLES[n % PLAN_TITLES.length] as string,
+      title: plan[0],
       description: curated
         ? 'Curated by Team TouchGrass. Come solo, leave with a squad.'
         : 'Low-key plan, come as you are.',
-      categoryInterestId: ctx.interestIds[n % ctx.interestIds.length] ?? null,
+      categoryInterestId:
+        ctx.interestIds[INTERESTS.findIndex((i) => i.slug === plan[1])] ??
+        ctx.interestIds[n % ctx.interestIds.length] ??
+        null,
       cityId: ctx.cityId,
       neighbourhoodId: ctx.hoodIds[venue.hood] ?? null,
       venueId: venue.id,

@@ -165,7 +165,8 @@ function PhotoPager({ photos }: { photos: MediaVariants[] }) {
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
   const w = width || FALLBACK_WIDTH;
-  const height = Math.round((w * 5) / 4);
+  // 4:3, not a tall 4:5 block: the photos lead without pushing the person's details off screen (D-231).
+  const height = Math.round((w * 3) / 4);
   return (
     <View
       style={[

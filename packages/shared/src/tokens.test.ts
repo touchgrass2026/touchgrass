@@ -36,6 +36,9 @@ describe('design tokens', () => {
       ['danger/surface', c.danger, c.surface],
       ['danger/background', c.danger, c.background],
       ['textMuted/surfaceAlt', c.textMuted, c.surfaceAlt],
+      // Selected chips and unread badges (D-231).
+      ['onSelected/selected', c.onSelected, c.selected],
+      ['onBadge/badge', c.onBadge, c.badge],
     ];
     // Non-text contrast (WCAG 1.4.11): focus rings and the borders that outline inputs.
     for (const [name, fg, bg] of [
@@ -43,6 +46,8 @@ describe('design tokens', () => {
       ['focus/surface', c.focus, c.surface],
       ['inputBorder/surface', c.inputBorder, c.surface],
       ['inputBorder/background', c.inputBorder, c.background],
+      ['selected/surface', c.selected, c.surface],
+      ['badge/background', c.badge, c.background],
     ] as const) {
       it(`${scheme}: ${name} meets 3:1 for UI components`, () => {
         expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(3);

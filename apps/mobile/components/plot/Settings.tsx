@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTheme } from '../../src/theme/theme';
 import { ChevronRight } from '../icons';
-import { Card, type GlyphIcon, Icon, Text } from '../ui';
+import { Card, Icon, Text } from '../ui';
 
 /**
  * One grouped card of setting rows (D-199): hairline dividers inset by the card's padding. The last row's
@@ -14,22 +14,6 @@ export function SettingsGroup({ children, testID }: { children: ReactNode; testI
     <Card style={styles.group} testID={testID}>
       <View style={styles.tuck}>{children}</View>
     </Card>
-  );
-}
-
-/** The rounded square an icon sits in at the start of a row. */
-export function RowIcon({ icon }: { icon: GlyphIcon }) {
-  const theme = useTheme();
-  return (
-    <View
-      style={[
-        styles.iconWrap,
-        { backgroundColor: theme.colors.surfaceAlt, borderRadius: theme.radii.sm },
-      ]}
-    >
-      {/* Ink-only icons: the accent is kept for the main action and selected states. */}
-      <Icon icon={icon} size={18} color={theme.colors.text} accent={theme.colors.text} />
-    </View>
   );
 }
 
@@ -50,7 +34,6 @@ export function RowError({ message, testID }: { message: string; testID?: string
 }
 
 export interface SettingRowProps {
-  icon: GlyphIcon;
   label: string;
   /** The current value; `placeholder` styles it as not set yet. */
   value: string;
@@ -68,11 +51,11 @@ export interface SettingRowProps {
 }
 
 /**
- * Icon, label, the current value in muted text and a chevron; the whole row opens a sheet to change it.
+ * Label, the current value in muted text and a chevron; the whole row opens a sheet to change it. No icon
+ * tile on every row (D-231): the labels say it, and a column of identical icon boxes read as a template.
  * Screen readers hear "label, value" (and the error, when there is one).
  */
 export function SettingRow({
-  icon,
   label,
   value,
   placeholder = false,
@@ -107,7 +90,6 @@ export function SettingRow({
       ]}
     >
       <View style={styles.line}>
-        <RowIcon icon={icon} />
         <Text style={styles.label}>{label}</Text>
         <Text
           tone={error ? 'danger' : 'muted'}
@@ -149,7 +131,6 @@ export function GroupNote({ children, testID }: { children: ReactNode; testID?: 
   );
 }
 
-const ICON = 32;
 const GAP = 12;
 
 const styles = StyleSheet.create({
@@ -162,9 +143,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   line: { flexDirection: 'row', alignItems: 'center', gap: GAP },
-  iconWrap: { width: ICON, height: ICON, alignItems: 'center', justifyContent: 'center' },
   label: { flexShrink: 1 },
   value: { flex: 1, textAlign: 'right' },
-  error: { paddingLeft: ICON + GAP },
+  error: { paddingLeft: 0 },
   note: { paddingHorizontal: 4, marginTop: -12 },
 });

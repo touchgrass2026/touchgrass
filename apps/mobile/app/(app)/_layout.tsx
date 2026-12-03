@@ -25,7 +25,9 @@ export default function AppLayout() {
       <TutorialGate />
       <Stack
         screenOptions={{
-          headerTintColor: theme.colors.primary,
+          // One header pattern app-wide (D-231): an ink back arrow, no divider line.
+          headerTintColor: theme.colors.text,
+          headerShadowVisible: false,
           headerStyle: { backgroundColor: theme.colors.background },
           headerTitleStyle: { color: theme.colors.text },
           contentStyle: { backgroundColor: theme.colors.background },

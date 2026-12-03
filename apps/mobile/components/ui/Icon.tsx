@@ -5,8 +5,8 @@ export type { GlyphIcon };
 
 /**
  * A TouchGrass icon (D-146). Decorative: the text or button next to it carries the meaning, so screen readers
- * skip it. Colour defaults to the body text colour; the lime signature dot takes the icon's own colour where it
- * would vanish (icons drawn on lime).
+ * skip it. Colour defaults to the body text colour. The glyphs' inner dot is drawn in the icon's own colour
+ * (D-231: no lime decoration); pass `accent` only where a dot really means something.
  */
 export function Icon({
   icon: Glyph,
@@ -27,7 +27,7 @@ export function Icon({
 }) {
   const theme = useTheme();
   const c = color ?? theme.colors.text;
-  const dot = accent ?? (c === theme.colors.onPrimary ? c : theme.colors.primary);
+  const dot = accent ?? c;
   return (
     <Glyph
       size={size}

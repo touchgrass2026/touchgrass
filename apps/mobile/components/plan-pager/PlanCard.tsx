@@ -1,5 +1,4 @@
 import { type EventDetail, media } from '@touchgrass/shared';
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type ReactNode, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +19,7 @@ import { CategoryPill } from '../CategoryPill';
 import { EventComments } from '../EventComments';
 import { EventDetailView } from '../EventDetailView';
 import { ChevronDown, ShareIcon, type GlyphIcon } from '../icons';
-import { PlanArt } from '../PlanArt';
+import { PlanCover } from '../PlanCover';
 import { Icon, Pressable, Skeleton, Text } from '../ui';
 
 /** Cover height as a share of the card's width: a tall photo, like a poster. */
@@ -61,25 +60,18 @@ function MediaButton({
   );
 }
 
-/** The cover (or the category artwork) full-bleed at the top of a card, with a scrim for the top bar. */
-function PlanMedia({ event }: { event: Pick<EventDetail, 'cover' | 'category'> }) {
+/** The cover (or the category's stock photo, D-231) full-bleed at the top of a card, with a scrim for the top bar. */
+function PlanMedia({
+  event,
+}: {
+  event: Pick<EventDetail, 'title' | 'cover' | 'coverPhoto' | 'mystery' | 'category'>;
+}) {
   return (
     <View style={styles.media}>
-      {event.cover ? (
-        <Image
-          source={{ uri: event.cover.lg }}
-          style={StyleSheet.absoluteFill}
-          contentFit="cover"
-          accessibilityIgnoresInvertColors
-          // Decorative: the sheet below reads the plan's title and details.
-          accessible={false}
-          importantForAccessibility="no"
-        />
-      ) : (
-        <View style={StyleSheet.absoluteFill} testID="event-art">
-          <PlanArt category={event.category} iconSize={56} />
-        </View>
-      )}
+      {/* Decorative: the sheet below reads the plan's title and details. */}
+      <View style={StyleSheet.absoluteFill} testID={event.cover ? undefined : 'event-art'}>
+        <PlanCover plan={event} size="lg" />
+      </View>
       <LinearGradient colors={[media.scrimTop, media.clear]} style={styles.topScrim} />
     </View>
   );
@@ -166,9 +158,9 @@ export function PlanCard({
                 styles.sheet,
                 {
                   backgroundColor: theme.colors.surface,
-                  borderTopLeftRadius: theme.radii.lg,
-                  borderTopRightRadius: theme.radii.lg,
-                  marginTop: -theme.radii.lg,
+                  borderTopLeftRadius: theme.radii.xl,
+                  borderTopRightRadius: theme.radii.xl,
+                  marginTop: -theme.radii.xl,
                   paddingHorizontal: theme.spacing.lg,
                   paddingBottom: theme.spacing.xl,
                 },
@@ -245,9 +237,9 @@ export function PlanCardPreview({
           styles.sheet,
           {
             backgroundColor: theme.colors.surface,
-            borderTopLeftRadius: theme.radii.lg,
-            borderTopRightRadius: theme.radii.lg,
-            marginTop: -theme.radii.lg,
+            borderTopLeftRadius: theme.radii.xl,
+            borderTopRightRadius: theme.radii.xl,
+            marginTop: -theme.radii.xl,
             paddingHorizontal: theme.spacing.lg,
           },
         ]}
@@ -256,9 +248,7 @@ export function PlanCardPreview({
         {event ? (
           <>
             <CategoryPill category={event.category} />
-            <Text variant="caption" tone="primary">
-              {formatWhen(event.startsAt, language, event.timezone)}
-            </Text>
+            <Text variant="label">{formatWhen(event.startsAt, language, event.timezone)}</Text>
             <Text variant="title" numberOfLines={2}>
               {event.title}
             </Text>

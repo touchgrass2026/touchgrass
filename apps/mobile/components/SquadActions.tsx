@@ -61,7 +61,8 @@ export function SquadActions({
     case 'none':
       return withError(
         <Button
-          label={t('squad.add')}
+          label={compact ? t('squad.addShort') : t('squad.add')}
+          accessibilityLabel={t('squad.add')}
           variant={variant}
           loading={action.isPending}
           onPress={() => {

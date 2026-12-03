@@ -117,11 +117,7 @@ function ProposalView({ p }: { p: ProposalDetail }) {
           </Text>
         </View>
         <View style={styles.row}>
-          <Pill
-            label={status}
-            tone={p.status === 'locked' ? 'primary' : 'glass'}
-            testID="proposal-status"
-          />
+          <Pill label={status} tone="glass" testID="proposal-status" />
           {votingOpen ? (
             <Text variant="caption" tone="muted">
               {t('proposals.closesAt', { time: deadline })}

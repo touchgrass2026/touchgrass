@@ -130,6 +130,12 @@ export const Feed = z.object({
   requestId: z.uuid(),
   center: GeoPoint,
   weather: WeatherNow.nullable(),
+  /**
+   * How many plans match these filters in this snapshot (D-231): the "Show 23 plans" count on the Filters
+   * sheet. Every plan in it already passed `canViewEvent`; a few may drop out if they change before they are
+   * shown. Null from older servers.
+   */
+  total: z.number().int().min(0).nullish(),
 });
 export type Feed = z.infer<typeof Feed>;
 

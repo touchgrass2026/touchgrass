@@ -87,6 +87,7 @@ function PollOptionRow({
   detail,
   share,
   leading,
+  tied,
   canVote,
   onToggle,
 }: {
@@ -95,6 +96,8 @@ function PollOptionRow({
   detail: string | null;
   share: number;
   leading: boolean;
+  /** Leading together with another option: says "Tied", not "Leading" (D-231). */
+  tied: boolean;
   canVote: boolean;
   onToggle: () => void;
 }) {
@@ -104,7 +107,7 @@ function PollOptionRow({
   const label = [
     text,
     t('proposals.votes', { count: option.votes }),
-    leading ? t('proposals.leading') : null,
+    leading ? t(tied ? 'proposals.tied' : 'proposals.leading') : null,
   ]
     .filter(Boolean)
     .join(', ');
@@ -126,14 +129,14 @@ function PollOptionRow({
           style={[
             styles.tick,
             {
-              borderColor: checked ? theme.colors.primary : theme.colors.textMuted,
-              backgroundColor: checked ? theme.colors.primary : 'transparent',
+              borderColor: checked ? theme.colors.selected : theme.colors.textMuted,
+              backgroundColor: checked ? theme.colors.selected : 'transparent',
               opacity: canVote || checked ? 1 : 0.5,
             },
           ]}
         >
           {checked ? (
-            <Icon icon={Check} size={14} color={theme.colors.onPrimary} strokeWidth={3} />
+            <Icon icon={Check} size={14} color={theme.colors.onSelected} strokeWidth={3} />
           ) : null}
         </View>
         <View style={styles.optionBody}>
@@ -142,7 +145,11 @@ function PollOptionRow({
               {text}
             </Text>
             {leading ? (
-              <Pill label={t('proposals.leading')} tone="primary" testID={`leading-${option.id}`} />
+              <Pill
+                label={t(tied ? 'proposals.tied' : 'proposals.leading')}
+                tone="glass"
+                testID={`leading-${option.id}`}
+              />
             ) : null}
           </View>
           {detail ? (
@@ -162,7 +169,8 @@ function PollOptionRow({
               styles.fill,
               {
                 width: `${String(Math.round(share * 100))}%`,
-                backgroundColor: leading ? theme.colors.primary : theme.colors.textMuted,
+                // Neutral bars; the leader is the ink one (D-231).
+                backgroundColor: leading ? theme.colors.text : theme.colors.inputBorder,
               },
             ]}
           />
@@ -213,6 +221,7 @@ export function PollSection({
           detail={kind === 'place' ? o.address : null}
           share={total === 0 ? 0 : o.votes / total}
           leading={leaders.has(o.id)}
+          tied={leaders.size > 1}
           canVote={canVote}
           onToggle={() => {
             onToggle(o);
@@ -227,10 +236,8 @@ export function PollSection({
           testID={`add-${kind}`}
           style={[styles.add, { minHeight: theme.minTouchTarget }]}
         >
-          <Icon icon={Plus} size={18} color={theme.colors.primary} />
-          <Text variant="label" tone="primary">
-            {addLabel}
-          </Text>
+          <Icon icon={Plus} size={18} color={theme.colors.text} />
+          <Text variant="label">{addLabel}</Text>
         </Pressable>
       ) : null}
     </Card>
@@ -266,10 +273,12 @@ export function WinnerRow({
       <View
         style={[
           styles.radio,
-          { borderColor: selected ? theme.colors.primary : theme.colors.textMuted },
+          { borderColor: selected ? theme.colors.selected : theme.colors.textMuted },
         ]}
       >
-        {selected ? <View style={[styles.dot, { backgroundColor: theme.colors.primary }]} /> : null}
+        {selected ? (
+          <View style={[styles.dot, { backgroundColor: theme.colors.selected }]} />
+        ) : null}
       </View>
       <Text style={styles.grow}>{label}</Text>
       {votes !== null ? (

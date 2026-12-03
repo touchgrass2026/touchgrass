@@ -11,9 +11,10 @@ export interface SegmentedTabsProps<K extends string> {
 }
 
 /**
- * A segmented control: one rounded track, equal-width segments, the selected one filled (D-197). Replaces the
- * loose pills that wrapped onto uneven lines. Labels shrink to fit one line, or take two at large text sizes;
- * counts sit in a small badge. Accessible as a tab list.
+ * A segmented control: one track, equal-width segments, the selected one filled (D-197). Replaces the loose
+ * pills that wrapped onto uneven lines. Since D-231 it is a 12 pt rounded rectangle with 8 pt segments, and the
+ * selected segment is neutral ink, not lime. Labels shrink to fit one line; counts sit in a small badge.
+ * Accessible as a tab list. Use it only for real views of one screen (tabs), not for filters.
  */
 export function SegmentedTabs<K extends string>({
   tabs,
@@ -30,7 +31,7 @@ export function SegmentedTabs<K extends string>({
         {
           backgroundColor: theme.colors.surfaceAlt,
           borderColor: theme.colors.border,
-          borderRadius: theme.radii.pill,
+          borderRadius: theme.radii.md,
         },
       ]}
     >
@@ -50,8 +51,8 @@ export function SegmentedTabs<K extends string>({
               styles.segment,
               {
                 minHeight: theme.minTouchTarget,
-                borderRadius: theme.radii.pill,
-                backgroundColor: selected ? theme.colors.primary : 'transparent',
+                borderRadius: theme.radii.sm,
+                backgroundColor: selected ? theme.colors.selected : 'transparent',
               },
             ]}
             testID={`${testIDPrefix}-${tab.key}`}
@@ -67,24 +68,19 @@ export function SegmentedTabs<K extends string>({
               style={[
                 styles.label,
                 {
-                  color: selected ? theme.colors.onPrimary : theme.colors.text,
-                  fontWeight: selected ? '700' : '500',
+                  color: selected ? theme.colors.onSelected : theme.colors.text,
+                  fontWeight: selected ? '600' : '500',
                 },
               ]}
             >
               {tab.label}
             </Text>
             {tab.badge ? (
-              <View
-                style={[
-                  styles.badge,
-                  { backgroundColor: selected ? theme.colors.onPrimary : theme.colors.primary },
-                ]}
-              >
+              <View style={[styles.badge, { backgroundColor: theme.colors.badge }]}>
                 <Text
                   variant="caption"
                   style={{
-                    color: selected ? theme.colors.primary : theme.colors.onPrimary,
+                    color: theme.colors.onBadge,
                     fontWeight: '700',
                   }}
                 >
@@ -101,13 +97,16 @@ export function SegmentedTabs<K extends string>({
 
 const styles = StyleSheet.create({
   track: { flexDirection: 'row', padding: 4, gap: 4, borderWidth: StyleSheet.hairlineWidth },
+  // Segments size to their label (a long "Requests" with its count gets the room), then share what is left.
   segment: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 'auto',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingHorizontal: 4,
+    paddingHorizontal: 8,
     paddingVertical: 6,
   },
   label: { textAlign: 'center', flexShrink: 1 },

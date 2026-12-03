@@ -19,14 +19,12 @@ name: Discover, filter, map and search
     id: 'dock-discover'
 - assertVisible:
     id: discover-screen
-# Explore leads with the featured carousel, then rows of plans and the rest as a list (each plan once, D-220).
-- assertVisible:
-    id: 'hero-seedev.*'
+# Explore is one list of photo cards with at most two short rows above it (each plan once, D-220, D-231).
 - scrollUntilVisible:
     element:
       id: '(tile-.*-seedev.*|event-seedev.*)'
     direction: DOWN
-# Back up to the filter row: Filters (first) opens a bottom sheet (D-198); the time chips scroll sideways.
+# Back up to the filter row: Filters (first) opens one chip-based sheet (D-198, D-231); the time chips scroll sideways.
 - scrollUntilVisible:
     element:
       id: discover-chips
@@ -38,7 +36,7 @@ name: Discover, filter, map and search
 - tapOn:
     id: toggle-soloFriendly
 - tapOn:
-    id: radius-25
+    id: radius-15
 - tapOn:
     id: clear-filters
 - tapOn:

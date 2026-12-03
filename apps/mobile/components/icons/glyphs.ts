@@ -1,7 +1,7 @@
 /**
- * The TouchGrass icon set (D-146): original line icons on a 24pt grid, 1.75pt round strokes, with a lime
- * "live dot" (ACCENT) on the icons people see most, taken from the logo. Each value is the inner SVG markup;
- * `CURRENT` is the icon colour and `ACCENT` the brand lime (or the icon colour on lime backgrounds).
+ * The TouchGrass icon set (D-146): original line icons on a 24pt grid, 1.75pt round strokes, with a small inner
+ * dot (ACCENT) on the icons people see most. Each value is the inner SVG markup; `CURRENT` is the icon colour and
+ * `ACCENT` the dot's, which is the icon colour too unless a caller passes one (D-231: no lime decoration).
  * The same strings render the app icons and the design preview, so they never drift apart.
  */
 export const GLYPHS = {
@@ -109,6 +109,12 @@ export const GLYPHS = {
   // Rows of a list, for the Explore list/map switch (D-206).
   list: '<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.75" cy="6.5" r="1.25" fill="ACCENT" stroke="none"/><circle cx="4.75" cy="12" r="1.25"/><circle cx="4.75" cy="17.5" r="1.25"/>',
   grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><circle cx="16.75" cy="16.75" r="3.25" fill="ACCENT" stroke="none"/>',
+  // Calls (D-231): contacts and emergency numbers.
+  phone:
+    '<path d="M6.6 3.5h2.6l1.3 4-2 1.3a12 12 0 0 0 6.7 6.7l1.3-2 4 1.3v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/>',
+  // Explore filters (D-231): two sliders.
+  sliders:
+    '<path d="M4 7.5h9M17.5 7.5H20M4 16.5h2.5M11 16.5h9"/><circle cx="15.25" cy="7.5" r="2.25"/><circle cx="8.75" cy="16.5" r="2.25"/>',
   // Chat polls: three answer bars, the leading one picked.
   poll: '<path d="M4 6h9M4 12h16M4 18h6"/><circle cx="19" cy="6" r="1.6" fill="ACCENT" stroke="none"/>',
   // Profile

@@ -1,6 +1,7 @@
 import type { EventLocationView } from '@touchgrass/shared';
 import { useTranslation } from 'react-i18next';
 import { openDirections } from '../src/features/events/directions';
+import { MapPin } from './icons';
 import { Button } from './ui';
 
 /**
@@ -9,11 +10,11 @@ import { Button } from './ui';
  */
 export function DirectionsButton({
   location,
-  variant = 'secondary',
+  variant = 'ghost',
   testID = 'event-directions',
 }: {
   location: EventLocationView;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'ghost';
   testID?: string;
 }) {
   const { t } = useTranslation();
@@ -23,6 +24,7 @@ export function DirectionsButton({
     <Button
       label={t('directions.button')}
       variant={variant}
+      icon={MapPin}
       accessibilityLabel={t('directions.to', { place })}
       accessibilityHint={t('directions.hint')}
       onPress={() => void openDirections(location.point, location.placeName)}

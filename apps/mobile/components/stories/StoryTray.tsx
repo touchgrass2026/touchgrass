@@ -36,8 +36,8 @@ export function StoryTray() {
     router.push('/stories/new');
   };
   const addBadge = (
-    <RingBadge color={theme.colors.primary} testID="story-add-badge">
-      <Icon icon={Plus} size={14} color={theme.colors.onPrimary} strokeWidth={2.8} />
+    <RingBadge color={theme.colors.selected} testID="story-add-badge">
+      <Icon icon={Plus} size={14} color={theme.colors.onSelected} strokeWidth={2.8} />
     </RingBadge>
   );
 

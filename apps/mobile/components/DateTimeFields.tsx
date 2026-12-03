@@ -123,7 +123,7 @@ export function FieldShell({
             minHeight: theme.minTouchTarget,
             backgroundColor: theme.colors.surfaceAlt,
             borderColor: error ? theme.colors.danger : theme.colors.inputBorder,
-            borderRadius: theme.radii.pill,
+            borderRadius: theme.radii.md,
           },
         ]}
       >
@@ -211,8 +211,8 @@ export function Sheet({
             {
               backgroundColor: theme.colors.surface,
               borderColor: theme.colors.border,
-              borderTopLeftRadius: theme.radii.lg,
-              borderTopRightRadius: theme.radii.lg,
+              borderTopLeftRadius: theme.radii.xl,
+              borderTopRightRadius: theme.radii.xl,
             },
           ]}
         >
@@ -397,7 +397,7 @@ export function DateField({ label, value, onChange, error, testID, now, variant 
                       {
                         minHeight: theme.minTouchTarget,
                         borderRadius: theme.radii.pill,
-                        backgroundColor: selected ? theme.colors.primary : 'transparent',
+                        backgroundColor: selected ? theme.colors.selected : 'transparent',
                         borderColor:
                           key === todayKey && !selected ? theme.colors.inputBorder : 'transparent',
                         opacity: past ? 0.35 : 1,
@@ -406,7 +406,7 @@ export function DateField({ label, value, onChange, error, testID, now, variant 
                   >
                     <Text
                       variant="label"
-                      style={{ color: selected ? theme.colors.onPrimary : theme.colors.text }}
+                      style={{ color: selected ? theme.colors.onSelected : theme.colors.text }}
                     >
                       {String(d)}
                     </Text>

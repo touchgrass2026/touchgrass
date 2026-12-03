@@ -25,7 +25,8 @@ export function EmptyState({
   actionLabel,
   onAction,
 }: {
-  title?: string;
+  /** `null` leaves the heading out: the body is the one sentence (D-231). */
+  title?: string | null;
   body?: string;
   actionLabel?: string;
   onAction?: () => void;
@@ -33,7 +34,7 @@ export function EmptyState({
   const { t } = useTranslation();
   return (
     <FadeIn style={styles.center} testID="state-empty">
-      <Text variant="heading">{title ?? t('states.emptyTitle')}</Text>
+      {title === null ? null : <Text variant="heading">{title ?? t('states.emptyTitle')}</Text>}
       <Text tone="muted" style={styles.centerText}>
         {body ?? t('states.emptyBody')}
       </Text>

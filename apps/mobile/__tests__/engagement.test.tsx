@@ -806,20 +806,21 @@ describe('collaborative plans (F-ENG-03)', () => {
     expect(screen.queryByTestId(`leading-${OPT(2)}`)).toBeNull();
 
     await fireEvent.press(kbr);
+    // A tie says so (D-231): "Tied", not two "Leading" tags.
     await waitFor(() =>
-      expect(screen.getByRole('checkbox', { name: 'KBR Park, 1 vote, Leading' })).toBeChecked(),
+      expect(screen.getByRole('checkbox', { name: 'KBR Park, 1 vote, Tied' })).toBeChecked(),
     );
     expect(api.callsTo('POST', `/v1/proposals/${PROP}/votes`)[0]?.body).toEqual({
       optionId: OPT(2),
       vote: true,
     });
-    // A tie: both places lead.
-    expect(screen.getByTestId(`leading-${OPT(2)}`)).toBeOnTheScreen();
-    expect(screen.getByTestId(`leading-${OPT(3)}`)).toBeOnTheScreen();
+    // A tie: both places lead, marked Tied.
+    expect(screen.getByTestId(`leading-${OPT(2)}`)).toHaveTextContent('Tied');
+    expect(screen.getByTestId(`leading-${OPT(3)}`)).toHaveTextContent('Tied');
     expect(screen.getByTestId('proposal-voted')).toHaveTextContent('2 of 2 have voted');
 
     // Tapping again takes the vote back.
-    await fireEvent.press(screen.getByRole('checkbox', { name: 'KBR Park, 1 vote, Leading' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'KBR Park, 1 vote, Tied' }));
     await waitFor(() =>
       expect(screen.getByRole('checkbox', { name: 'KBR Park, 0 votes' })).not.toBeChecked(),
     );

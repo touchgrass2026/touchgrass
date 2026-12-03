@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { Check, MapPin } from './icons';
+import { Check, MapPin, People, Photo, ShareIcon, Ticket } from './icons';
+import { ActionTiles } from './ActionTiles';
 import { type EventDetail, genderOnly, LIMITS } from '@touchgrass/shared';
-import { Image } from 'expo-image';
 import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -35,7 +35,7 @@ import { FriendsGoingRow } from './FriendsGoing';
 import { useTrack } from '../src/features/analytics/analytics';
 import { Button, FadeIn, IconText, Pill, Pop, Text, TextField } from './ui';
 import { CategoryPill } from './CategoryPill';
-import { PlanArt } from './PlanArt';
+import { PlanCover } from './PlanCover';
 import { MYSTERY_AREA, PlanMarker } from './PlanMarker';
 import { useFlag } from '../src/features/app-config/use-flag';
 import { loreCountdown } from '../src/features/after/lore-window';
@@ -317,27 +317,18 @@ export function EventDetailView({
           testID="event-hero"
         >
           {/* On a card the cover runs full-bleed above the sheet instead (D-219). */}
-          {card ? null : event.cover ? (
-            <Image
-              source={{ uri: event.cover.lg }}
-              style={[styles.cover, { borderRadius: theme.radii.lg }]}
-              accessibilityIgnoresInvertColors
-              // Decorative: the card / screen already reads the plan's title and details.
-              accessible={false}
-              importantForAccessibility="no"
-            />
-          ) : (
-            // No cover photo: the same artwork the cards show, so the plan never opens on a bare card.
+          {card ? null : (
+            // Its own cover, else its category's stock photo (D-231); decorative, the screen reads the details.
             <View
               style={[styles.cover, styles.coverArt, { borderRadius: theme.radii.lg }]}
               testID="event-art"
             >
-              <PlanArt category={event.category} iconSize={48} />
+              <PlanCover plan={event} size="lg" />
             </View>
           )}
           <CategoryPill category={event.category} testID="event-category" />
           {genderLabel ? <Pill label={genderLabel} testID="event-gender-only" /> : null}
-          <Text variant="caption" tone="primary">
+          <Text variant="label">
             {formatWhen(event.startsAt, i18n.language, event.timezone)} –{' '}
             {formatTime(event.endsAt, i18n.language, event.timezone)}
           </Text>
@@ -422,8 +413,8 @@ export function EventDetailView({
           {status ? (
             <Pop trigger={v.rsvp} style={styles.popStart}>
               <Text
-                variant="label"
-                tone="primary"
+                variant="heading"
+                tone="default"
                 testID="rsvp-status"
                 accessibilityLiveRegion="polite"
               >
@@ -558,7 +549,8 @@ export function EventDetailView({
             <>
               <Button
                 label={t('events.ticket')}
-                variant="secondary"
+                variant={v.canCheckIn ? 'secondary' : 'primary'}
+                icon={Ticket}
                 onPress={() => {
                   go('/events/[id]/ticket');
                 }}
@@ -599,8 +591,9 @@ export function EventDetailView({
           open ? (
             <Button
               label={t('events.cancelRsvp')}
-              variant="ghost"
+              variant="quiet"
               onPress={confirmLeave}
+              style={styles.start}
               testID="leave"
             />
           ) : null}
@@ -616,38 +609,49 @@ export function EventDetailView({
             </Text>
           ) : null}
 
-          <View style={styles.row}>
-            {card ? null : (
-              <Button
-                label={t('events.share')}
-                variant="secondary"
-                onPress={share}
-                style={styles.grow}
-                testID="share"
-              />
-            )}
-            {event.viewer.isHost || event.visibility !== 'invite_only' ? (
-              <Button
-                label={t('share.shareStory')}
-                variant="secondary"
-                onPress={() => {
-                  router.push({ pathname: '/events/[id]/story', params: { id: event.id } });
-                }}
-                testID="share-story"
-              />
-            ) : null}
-            {open && (v.isHost || holdsSeat) ? (
-              <Button
-                label={t('events.invite')}
-                variant="secondary"
-                onPress={() => {
-                  go('/events/[id]/invite');
-                }}
-                style={styles.grow}
-                testID="invite"
-              />
-            ) : null}
-          </View>
+          {/* Secondary actions, grouped as one quiet row of tiles (D-231). */}
+          <ActionTiles
+            testID="plan-actions"
+            actions={[
+              ...(card
+                ? []
+                : [
+                    {
+                      key: 'share',
+                      label: t('events.share'),
+                      icon: ShareIcon,
+                      onPress: share,
+                      testID: 'share',
+                    },
+                  ]),
+              ...(event.viewer.isHost || event.visibility !== 'invite_only'
+                ? [
+                    {
+                      key: 'story',
+                      label: t('share.shareStory'),
+                      icon: Photo,
+                      onPress: () => {
+                        router.push({ pathname: '/events/[id]/story', params: { id: event.id } });
+                      },
+                      testID: 'share-story',
+                    },
+                  ]
+                : []),
+              ...(open && (v.isHost || holdsSeat)
+                ? [
+                    {
+                      key: 'invite',
+                      label: t('events.invite'),
+                      icon: People,
+                      onPress: () => {
+                        go('/events/[id]/invite');
+                      },
+                      testID: 'invite',
+                    },
+                  ]
+                : []),
+            ]}
+          />
         </View>
       </FadeIn>
 
@@ -890,31 +894,37 @@ export function EventDetailView({
                   testID="join-requests"
                 />
               ) : null}
-              <Button
-                label={t('events.scan')}
-                variant="secondary"
-                onPress={() => {
-                  go('/events/[id]/scan');
-                }}
-                testID="scan"
-              />
-              {v.hostRole !== 'welcome_host' ? (
+              <View style={styles.row}>
                 <Button
-                  label={t('events.edit')}
+                  label={t('events.scan')}
                   variant="secondary"
                   onPress={() => {
-                    router.push({ pathname: '/plot', params: { id: event.id } });
+                    go('/events/[id]/scan');
                   }}
-                  testID="edit"
+                  style={styles.grow}
+                  testID="scan"
                 />
-              ) : null}
+                {v.hostRole !== 'welcome_host' ? (
+                  <Button
+                    label={t('events.edit')}
+                    variant="secondary"
+                    onPress={() => {
+                      router.push({ pathname: '/plot', params: { id: event.id } });
+                    }}
+                    style={styles.grow}
+                    testID="edit"
+                  />
+                ) : null}
+              </View>
               {isPrimaryHost ? (
+                // Opens the cancel screen, which asks again: a quiet link here, the red button there.
                 <Button
                   label={t('events.cancelEvent')}
-                  variant="danger"
+                  variant="quiet"
                   onPress={() => {
                     router.push({ pathname: '/events/[id]/cancel', params: { id: event.id } });
                   }}
+                  style={styles.start}
                   testID="cancel-event"
                 />
               ) : null}
@@ -923,7 +933,8 @@ export function EventDetailView({
           {!v.isHost ? (
             <Button
               label={t('report.title')}
-              variant="ghost"
+              variant="quiet"
+              style={styles.start}
               onPress={() => {
                 router.push({
                   pathname: '/report',
@@ -946,6 +957,7 @@ export function EventDetailView({
 
 const styles = StyleSheet.create({
   popStart: { alignSelf: 'flex-start' },
+  start: { alignSelf: 'flex-start' },
   wrap: { gap: 12 },
   cover: { width: '100%', aspectRatio: 1.6 },
   coverArt: { overflow: 'hidden' },

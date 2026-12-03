@@ -1,7 +1,8 @@
 import type { EventSummary } from '@touchgrass/shared';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Plus, Poll } from '../../../components/icons';
 import { EventCard } from '../../../components/EventCard';
 import { PlanRail } from '../../../components/explore/PlanRail';
 import {
@@ -9,6 +10,8 @@ import {
   EmptyState,
   ErrorState,
   FadeIn,
+  Icon,
+  IconButton,
   OfflineState,
   Screen,
   Text,
@@ -72,7 +75,7 @@ export default function PlansScreen() {
       <>
         {next[0] ? (
           <FadeIn>
-            <View testID="plans-next">
+            <View testID="plans-next" style={styles.next}>
               <Text variant="heading" accessibilityRole="header">
                 {t('events.nextUp')}
               </Text>
@@ -105,25 +108,36 @@ export default function PlansScreen() {
 
   return (
     <Screen testID="plans-screen" onRefresh={refresh}>
-      <Text variant="title" accessibilityRole="header">
-        {t('events.title')}
-      </Text>
-      <Button
-        label={t('events.plot')}
-        testID="plot-cta"
-        onPress={() => {
-          router.push('/plot');
-        }}
-      />
-      <Button
-        label={t('proposals.list')}
-        variant="secondary"
-        testID="open-proposals"
-        onPress={() => {
-          router.push('/proposals');
-        }}
-      />
+      {/* A light header (D-231): the dock's lime + is the one big Plot; votes and Plot are small actions here. */}
+      <View style={styles.header}>
+        <Text variant="title" accessibilityRole="header" style={styles.grow}>
+          {t('events.title')}
+        </Text>
+        <Button
+          label={t('proposals.list')}
+          variant="ghost"
+          icon={Poll}
+          testID="open-proposals"
+          onPress={() => {
+            router.push('/proposals');
+          }}
+        />
+        <IconButton
+          icon={<Icon icon={Plus} size={20} />}
+          label={t('events.plot')}
+          testID="plot-cta"
+          onPress={() => {
+            router.push('/plot');
+          }}
+        />
+      </View>
       {body}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  grow: { flex: 1 },
+  next: { gap: 10 },
+});

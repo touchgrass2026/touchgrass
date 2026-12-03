@@ -128,11 +128,11 @@ export default function ChatsScreen() {
                     <View
                       style={[
                         styles.kindTag,
-                        { borderColor: theme.colors.primary, borderRadius: theme.radii.pill },
+                        { borderColor: theme.colors.border, borderRadius: theme.radii.chip },
                       ]}
                       testID={`conv-kind-${c.id}`}
                     >
-                      <Text variant="caption" tone="primary" style={styles.kindText}>
+                      <Text variant="caption" tone="muted" style={styles.kindText}>
                         {c.kind === 'crew' ? t('chat.kindCrew') : t('chat.kindPlan')}
                       </Text>
                     </View>
@@ -148,8 +148,12 @@ export default function ChatsScreen() {
                     </Text>
                   ) : null}
                   {c.unreadCount > 0 ? (
-                    <View style={[styles.badge, { backgroundColor: theme.colors.primary }]}>
-                      <Text variant="caption" tone="onPrimary">
+                    // Unread counts use the semantic badge colour, not the lime (D-231).
+                    <View style={[styles.badge, { backgroundColor: theme.colors.badge }]}>
+                      <Text
+                        variant="caption"
+                        style={{ color: theme.colors.onBadge, fontWeight: '700' }}
+                      >
                         {c.unreadCount}
                       </Text>
                     </View>

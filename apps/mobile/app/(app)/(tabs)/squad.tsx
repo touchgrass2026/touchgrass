@@ -7,6 +7,7 @@ import { CrewsList } from '../../../components/CrewsList';
 import { PersonRow } from '../../../components/PersonRow';
 import { SegmentedTabs } from '../../../components/SegmentedTabs';
 import { SquadActions } from '../../../components/SquadActions';
+import { Phone } from '../../../components/icons';
 import { SuggestionStrip } from '../../../components/SuggestionStrip';
 import {
   Button,
@@ -259,7 +260,7 @@ export default function SquadScreen() {
         </Text>
         <Button
           label={t('squad.tabActivity')}
-          variant={section === 'activity' ? 'primary' : 'secondary'}
+          variant={section === 'activity' ? 'ghost' : 'secondary'}
           selected={section === 'activity'}
           onPress={() => {
             setQuery('');
@@ -298,9 +299,12 @@ export default function SquadScreen() {
         />
       )}
       {squadIsEmpty || searching || section === 'crews' ? null : (
+        // A quiet link, not another full-width pill (D-231).
         <Button
           label={t('squad.findContacts')}
-          variant="secondary"
+          variant="quiet"
+          icon={Phone}
+          style={styles.start}
           onPress={() => {
             router.push('/contacts');
           }}
@@ -315,4 +319,5 @@ export default function SquadScreen() {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   grow: { flex: 1 },
+  start: { alignSelf: 'flex-start' },
 });

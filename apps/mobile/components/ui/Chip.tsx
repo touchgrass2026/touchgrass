@@ -1,7 +1,8 @@
-import { StyleSheet } from 'react-native';
-import { Pressable } from './Pressable';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../src/theme/theme';
+import { Icon, type GlyphIcon } from './Icon';
+import { Pressable } from './Pressable';
 import { Text } from './Text';
 
 export interface ChipProps {
@@ -11,20 +12,32 @@ export interface ChipProps {
   disabled?: boolean;
   /** "radio" for single choice groups, "checkbox" for multi-select. */
   kind?: 'checkbox' | 'radio';
+  /** A small leading glyph (categories). */
+  icon?: GlyphIcon;
   testID?: string;
 }
 
-/** Selectable chip for interests, vibes and single-choice lists. */
+/** How tall the chip looks; the pressable around it still meets the platform touch target. */
+export const CHIP_HEIGHT = 34;
+
+/**
+ * Selectable chip for interests, vibes, quick filters and single-choice lists (D-231): compact, one line, a
+ * 10 pt corner (not a pill, so it never reads as a button). Selected is neutral ink, never the lime, which is
+ * kept for each screen's one primary action. The visible chip is 34 pt tall; its pressable keeps the 44/48 pt
+ * target around it.
+ */
 export function Chip({
   label,
   selected,
   onToggle,
   disabled = false,
   kind = 'checkbox',
+  icon,
   testID,
 }: ChipProps) {
   const theme = useTheme();
   const { t } = useTranslation();
+  const fg = selected ? theme.colors.onSelected : theme.colors.text;
   return (
     <Pressable
       testID={testID}
@@ -34,31 +47,41 @@ export function Chip({
       accessibilityState={{ checked: selected, disabled }}
       disabled={disabled}
       onPress={onToggle}
-      style={[
-        styles.chip,
-        {
-          minHeight: theme.minTouchTarget,
-          borderRadius: theme.radii.pill,
-          backgroundColor: selected ? theme.colors.primary : theme.colors.surface,
-          borderColor: selected ? theme.colors.primary : theme.colors.border,
-          opacity: disabled && !selected ? 0.5 : 1,
-        },
-      ]}
+      style={[styles.target, { minHeight: theme.minTouchTarget }]}
     >
-      <Text
-        variant="label"
-        numberOfLines={1}
-        style={{
-          color: selected ? theme.colors.onPrimary : theme.colors.text,
-          fontWeight: selected ? '700' : '500',
-        }}
+      <View
+        style={[
+          styles.chip,
+          {
+            minHeight: CHIP_HEIGHT,
+            borderRadius: theme.radii.chip,
+            backgroundColor: selected ? theme.colors.selected : theme.colors.surface,
+            borderColor: selected ? theme.colors.selected : theme.colors.inputBorder,
+            opacity: disabled && !selected ? 0.5 : 1,
+          },
+        ]}
       >
-        {label}
-      </Text>
+        {icon ? <Icon icon={icon} size={15} color={fg} /> : null}
+        <Text
+          variant="label"
+          numberOfLines={1}
+          style={{ color: fg, fontWeight: selected ? '600' : '500' }}
+        >
+          {label}
+        </Text>
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  chip: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center' },
+  target: { justifyContent: 'center' },
+  chip: {
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
 });

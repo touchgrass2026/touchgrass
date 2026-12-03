@@ -12,7 +12,7 @@ export function IconText({
 }: { icon: GlyphIcon } & TextProps) {
   const theme = useTheme();
   const color = {
-    default: theme.colors.primary,
+    default: theme.colors.textMuted,
     muted: theme.colors.textMuted,
     primary: theme.colors.primary,
     danger: theme.colors.danger,

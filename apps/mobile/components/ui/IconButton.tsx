@@ -10,11 +10,14 @@ export function IconButton({
   label,
   onPress,
   testID,
+  bare = false,
 }: {
   icon: ReactNode;
   label: string;
   onPress: () => void;
   testID?: string;
+  /** No circle: a plain icon in a 44 pt target, like the navigation header's back arrow (D-231). */
+  bare?: boolean;
 }) {
   const theme = useTheme();
   const press = usePressScale(0.9);
@@ -33,8 +36,8 @@ export function IconButton({
           width: theme.minTouchTarget,
           height: theme.minTouchTarget,
           borderRadius: theme.minTouchTarget / 2,
-          backgroundColor: theme.colors.surfaceAlt,
-          borderColor: theme.colors.border,
+          backgroundColor: bare ? 'transparent' : theme.colors.surfaceAlt,
+          borderColor: bare ? 'transparent' : theme.colors.border,
         },
         press.scaleStyle,
       ]}

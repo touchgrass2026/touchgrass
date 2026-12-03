@@ -1,10 +1,11 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Chip } from './ui';
+import { Chip, type GlyphIcon } from './ui';
 
 export interface ChipOption {
   id: string;
   label: string;
   disabled?: boolean;
+  icon?: GlyphIcon;
 }
 
 export interface ChipGroupProps {
@@ -43,6 +44,7 @@ export function ChipGroup({
           <Chip
             key={o.id}
             label={o.label}
+            icon={o.icon}
             kind={mode === 'single' ? 'radio' : 'checkbox'}
             selected={isSelected}
             disabled={o.disabled === true || (!isSelected && mode === 'multi' && atMax)}
@@ -66,7 +68,8 @@ export function ChipGroup({
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  // Chips carry their own touch-target padding, so wrapped lines need no extra gap between them.
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 },
   row: { flexDirection: 'row', gap: 8, paddingRight: 8 },
   scroller: { flexGrow: 0 },
 });

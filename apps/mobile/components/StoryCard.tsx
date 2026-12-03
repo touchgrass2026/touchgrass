@@ -1,5 +1,6 @@
 import {
   type CategoryLike,
+  categoryHue,
   media,
   type StoryGradientName,
   type StorySolidName,
@@ -11,14 +12,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { forwardRef, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, type TextStyle, View } from 'react-native';
-import { PlanArt } from './PlanArt';
 import { Text } from './ui';
 
 export type StoryCardRef = ComponentRef<typeof View>;
 
 /**
  * What goes behind a story card (D-212): a gradient or solid colour from the tokens, the plan's category
- * artwork, or a photo (the plan's cover, or one the member picked, which never leaves the phone).
+ * colour (flat since D-231), or a photo (the plan's cover, or one the member picked, which never leaves the phone).
  */
 export type StoryBackground =
   | { kind: 'gradient'; name: StoryGradientName }
@@ -72,9 +72,13 @@ function Backdrop({ background }: { background: StoryBackground }) {
       );
     case 'art':
       return (
-        <View style={StyleSheet.absoluteFill} testID={testID}>
-          <PlanArt category={background.category} iconSize={96} />
-        </View>
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: categoryHue(background.category).soft },
+          ]}
+          testID={testID}
+        />
       );
     case 'photo':
       return (

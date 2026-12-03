@@ -147,6 +147,7 @@ export class DiscoveryService {
       requestId,
       center: snapshot.center,
       weather: snapshot.weather,
+      total: snapshot.entries.length,
     };
   }
 

@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import * as Linking from 'expo-linking';
 import { StyleSheet, View } from 'react-native';
 import { SosButton } from '../../../components/SosButton';
-import { Button, Screen, SwitchRow, Text } from '../../../components/ui';
+import { Phone } from '../../../components/icons';
+import { Button, Icon, Pressable, Screen, SwitchRow, Text } from '../../../components/ui';
 import { useMe } from '../../../src/features/me/api';
 import {
   useLiveShare,
@@ -42,17 +43,31 @@ export default function SafetyCentreScreen() {
         {t('safety.emergencyTitle')}
       </Text>
       <SosButton testID="safety-sos" />
-      <View style={box}>
-        {LIMITS.safety.helplines.map((h) => (
-          <Button
+      {/* Emergency numbers as a plain list with a call icon (D-231), not a box of identical pills. */}
+      <View
+        style={[styles.list, { borderColor: theme.colors.border, borderRadius: theme.radii.md }]}
+      >
+        {LIMITS.safety.helplines.map((h, i) => (
+          <Pressable
             key={h.key}
-            label={`${t(`safety.helplines.${h.key}`)} · ${h.number}`}
-            variant="ghost"
+            accessibilityRole="button"
             accessibilityLabel={`${t(`safety.helplines.${h.key}`)}: ${t('safety.call', { number: h.number })}`}
             accessibilityHint={t('safety.callHint')}
             onPress={() => void Linking.openURL(`tel:${h.number}`)}
             testID={`helpline-${h.key}`}
-          />
+            style={[
+              styles.line,
+              {
+                minHeight: theme.minTouchTarget + 8,
+                borderTopColor: theme.colors.border,
+                borderTopWidth: i === 0 ? 0 : StyleSheet.hairlineWidth,
+              },
+            ]}
+          >
+            <Text style={styles.grow}>{t(`safety.helplines.${h.key}`)}</Text>
+            <Text variant="label">{h.number}</Text>
+            <Icon icon={Phone} size={18} color={theme.colors.text} />
+          </Pressable>
         ))}
       </View>
 
@@ -152,5 +167,8 @@ export default function SafetyCentreScreen() {
 }
 
 const styles = StyleSheet.create({
+  list: { borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  grow: { flex: 1 },
   box: { padding: 12, gap: 6 },
 });
