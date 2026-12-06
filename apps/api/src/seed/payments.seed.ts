@@ -3,6 +3,7 @@ import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { uuidv7 } from 'uuidv7';
 import { mysteryCenter } from '../modules/events/mystery.js';
 import { SEED_MYSTERY_SECRET } from './events.seed.js';
+import { seedInterestId } from './taxonomy.js';
 import { pepperedHash, randomToken } from '../common/auth/hashing.js';
 import type { Tx } from '../infra/database/database.module.js';
 import {
@@ -61,13 +62,17 @@ const PERKS = [
   },
 ];
 
-const PAID_TITLES = [
-  'Pottery wheel night',
-  'Sunrise trek to Ananthagiri',
-  'Stand-up open mic',
-  'Biryani trail walk',
-  'Salsa beginners social',
-  'Board game tournament',
+/**
+ * Paid plans with their interest and the partner venue kind they are held at (D-232), so title, photo and place
+ * agree. Partner venues are the coffee shops, badminton courts and rooftop studios (`isPartner` in the events seed).
+ */
+const PAID_PLANS: readonly (readonly [title: string, interest: string, venue: string])[] = [
+  ['Pottery wheel night', 'pottery', 'Rooftop Studio'],
+  ['Coffee tasting morning', 'cafes', 'Third Wave Coffee'],
+  ['Stand-up comedy night', 'standup', 'Rooftop Studio'],
+  ['Badminton doubles clinic', 'badminton', 'Badminton Courts'],
+  ['Salsa beginners social', 'dance', 'Rooftop Studio'],
+  ['Board game tournament', 'board-games', 'Third Wave Coffee'],
 ];
 
 /**
@@ -169,9 +174,17 @@ export async function seedPayments(
               venues.id,
               partners.map((p) => p.id),
             ),
-          );
+          )
+          .orderBy(venues.name);
+  /** The nth partner venue of a kind ("Rooftop Studio Gachibowli", ...), so the place fits the plan (D-232). */
+  const venueOfKind = (kind: string, n: number): (typeof venueRows)[number] | undefined => {
+    const ofKind = venueRows.filter((v) => v.name.startsWith(`${kind} `));
+    return ofKind[n % Math.max(1, ofKind.length)];
+  };
   const attendeesPool = ctx.memberIds.filter((id) => !hosts.includes(id));
-  for (let n = 0; n < PAID_TITLES.length && hosts.length > 0 && venueRows.length > 0; n += 1) {
+  for (let n = 0; n < PAID_PLANS.length && hosts.length > 0 && venueRows.length > 0; n += 1) {
+    const plan = PAID_PLANS[n];
+    if (!plan) continue;
     const slug = `seedpd${String(n).padStart(3, '0')}`;
     const [exists] = await tx
       .select({ id: events.id })
@@ -180,7 +193,7 @@ export async function seedPayments(
       .limit(1);
     if (exists) continue;
     const hostId = hosts[n % hosts.length] as string;
-    const venue = venueRows[n % venueRows.length];
+    const venue = venueOfKind(plan[2], n);
     if (!venue) continue;
     const completed = n >= 4;
     const startsAt = completed
@@ -195,9 +208,9 @@ export async function seedPayments(
       slug,
       type: 'plan',
       status: completed ? 'completed' : 'published',
-      title: PAID_TITLES[n] as string,
+      title: plan[0],
       description: 'Ticket covers materials and a drink. Refunds per the policy below.',
-      categoryInterestId: ctx.interestIds[n % ctx.interestIds.length] ?? null,
+      categoryInterestId: seedInterestId(ctx.interestIds, plan[1]),
       cityId: ctx.cityId,
       neighbourhoodId: venue.hoodId,
       venueId: venue.id,
@@ -306,7 +319,7 @@ export async function seedPayments(
   // Escrow review (D-229): a finished paid plan whose payout waits on a buyer's dispute. Two buyers checked in;
   // the third never did and says they were not let in. Its own slug, long past, so no other seed reads it.
   const holdHost = hosts[0];
-  const holdVenue = venueRows[0];
+  const holdVenue = venueOfKind('Rooftop Studio', 0);
   const holdBuyers = attendeesPool.slice(60, 63);
   const [holdExists] = await tx
     .select({ id: events.id })
@@ -326,7 +339,7 @@ export async function seedPayments(
       status: 'completed',
       title: HELD_TITLE,
       description: 'Ticket covers clay, glazes and firing.',
-      categoryInterestId: ctx.interestIds[0] ?? null,
+      categoryInterestId: seedInterestId(ctx.interestIds, 'pottery'),
       cityId: ctx.cityId,
       neighbourhoodId: holdVenue.hoodId,
       venueId: holdVenue.id,

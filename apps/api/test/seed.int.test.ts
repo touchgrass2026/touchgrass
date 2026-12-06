@@ -95,6 +95,30 @@ describe('seed', () => {
     );
     expect(categories.length).toBeGreaterThan(5);
     for (const c of categories) expect([c.slug, coverPhotoFor(c)]).not.toEqual([c.slug, null]);
+    // Title, category and place agree on every seeded plan, paid ones and crews too (D-232).
+    const { rows: plans } = await pool.query<{ title: string; slug: string; place: string }>(
+      `SELECT e.title, i.slug, e.place_name AS place FROM events e
+         JOIN interests i ON i.id = e.category_interest_id
+        WHERE e.slug LIKE 'seedev%' OR e.slug LIKE 'seedpd%' OR e.slug = 'seedhold001'`,
+    );
+    const byTitle = new Map(plans.map((p) => [p.title, p]));
+    expect(byTitle.get('Pottery wheel night')).toMatchObject({ slug: 'pottery' });
+    expect(byTitle.get('Pottery wheel night')?.place).toMatch(/^Rooftop Studio /);
+    expect(byTitle.get('Pottery masterclass')).toMatchObject({ slug: 'pottery' });
+    expect(byTitle.get('Karaoke (no judgement)')?.place).toMatch(/^Rooftop Studio /);
+    expect(byTitle.get('Turf football 5-a-side')).toMatchObject({ slug: 'football' });
+    expect(byTitle.get('Turf football 5-a-side')?.place).toMatch(/^Football Turf /);
+    for (const p of plans) expect([p.title, coverPhotoFor(p.slug)]).not.toEqual([p.title, null]);
+    const { rows: crewRows } = await pool.query<{ name: string; slug: string }>(
+      `SELECT c.name, i.slug FROM crews c JOIN interests i ON i.id = c.interest_id
+        WHERE c.name IN ('Sunday Run Club', 'Board Game Nights', 'Telugu Book Circle', 'Sketch Walks')`,
+    );
+    expect(Object.fromEntries(crewRows.map((c) => [c.name, c.slug]))).toEqual({
+      'Sunday Run Club': 'running',
+      'Board Game Nights': 'board-games',
+      'Telugu Book Circle': 'books',
+      'Sketch Walks': 'art',
+    });
     const { rows: photo } = await pool.query<{ k: { lg: string } }>(
       `SELECT m.variant_keys AS k FROM profile_photos p JOIN media_assets m ON m.id = p.media_asset_id
          JOIN users u ON u.id = p.user_id

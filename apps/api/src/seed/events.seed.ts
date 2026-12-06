@@ -16,7 +16,7 @@ import {
 import { hidesSpot } from '../modules/events/event.policy.js';
 import { mysteryCenter } from '../modules/events/mystery.js';
 import { HYDERABAD_NEIGHBOURHOODS } from './hyderabad.js';
-import { INTERESTS, seedPersona } from './taxonomy.js';
+import { seedInterestId, seedPersona } from './taxonomy.js';
 
 /** Dev-only key for seeded mystery offsets (production events use SIGNED_URL_SECRET). */
 export const SEED_MYSTERY_SECRET = 'touchgrass-dev-seed-mystery-offsets';
@@ -34,7 +34,7 @@ const VENUE_KINDS: {
   { name: 'Board Game Cafe', indoor: true, stepFree: true, restroom: true, quiet: true },
   { name: 'Lake Promenade', indoor: false, stepFree: true, restroom: false, quiet: false },
   { name: 'Community Park', indoor: false, stepFree: true, restroom: true, quiet: true },
-  { name: 'Pickleball Courts', indoor: false, stepFree: true, restroom: true, quiet: false },
+  { name: 'Badminton Courts', indoor: false, stepFree: true, restroom: true, quiet: false },
   { name: 'Climbing Wall', indoor: true, stepFree: false, restroom: true, quiet: false },
   { name: 'Irani Chai Spot', indoor: false, stepFree: false, restroom: false, quiet: false },
   { name: 'Bookstore Lounge', indoor: true, stepFree: true, restroom: true, quiet: true },
@@ -42,28 +42,38 @@ const VENUE_KINDS: {
   { name: 'Football Turf', indoor: false, stepFree: true, restroom: true, quiet: false },
 ];
 
-/** Plan titles with the interest each is about (D-231), so a plan's category, photo and title agree. */
-const PLAN_TITLES: readonly (readonly [string, string])[] = [
-  ['Sunrise walk + chai', 'chai'],
-  ['Board games night', 'board-games'],
-  ['Pickleball for beginners', 'badminton'],
-  ['Sketching at the lake', 'art'],
-  ['Book swap & coffee', 'books'],
-  ['Turf football 5-a-side', 'football'],
-  ['Open mic warm-up', 'live-music'],
-  ['Biryani crawl', 'biryani'],
-  ['Bouldering intro', 'climbing'],
-  ['Sunset frisbee', 'running'],
-  ['Telugu movie night', 'movies'],
-  ['Run club 5K', 'running'],
-  ['Pottery jam', 'pottery'],
-  ['Karaoke (no judgement)', 'music-jams'],
-  ['Photo walk', 'photography'],
-  ['Startup founders chai', 'startups'],
-  ['Yoga in the park', 'yoga'],
-  ['Quiz night', 'quiz'],
-  ['Cycling loop', 'cycling'],
-  ['Language exchange: Hindi ↔ Telugu', 'languages'],
+/** Index into VENUE_KINDS by name, so a plan names the kind of place it happens at. */
+export function venueKind(name: string): number {
+  const k = VENUE_KINDS.findIndex((v) => v.name === name);
+  if (k < 0) throw new Error(`Unknown seed venue kind ${name}`);
+  return k;
+}
+
+/**
+ * Plan titles with the interest each is about (D-231) and the kind of venue it is held at (D-232), so a plan's
+ * title, category (and so its photo) and place all agree: no karaoke on a football turf.
+ */
+export const PLAN_TITLES: readonly (readonly [title: string, interest: string, venue: string])[] = [
+  ['Sunrise walk + chai', 'chai', 'Irani Chai Spot'],
+  ['Board games night', 'board-games', 'Board Game Cafe'],
+  ['Badminton for beginners', 'badminton', 'Badminton Courts'],
+  ['Sketching at the lake', 'art', 'Lake Promenade'],
+  ['Book swap & coffee', 'books', 'Bookstore Lounge'],
+  ['Turf football 5-a-side', 'football', 'Football Turf'],
+  ['Stand-up open mic', 'standup', 'Rooftop Studio'],
+  ['Biryani crawl', 'biryani', 'Irani Chai Spot'],
+  ['Bouldering intro', 'climbing', 'Climbing Wall'],
+  ['Old City heritage walk', 'heritage-walks', 'Irani Chai Spot'],
+  ['Telugu movie night', 'movies', 'Rooftop Studio'],
+  ['Run club 5K', 'running', 'Lake Promenade'],
+  ['Pottery jam', 'pottery', 'Rooftop Studio'],
+  ['Karaoke (no judgement)', 'music-jams', 'Rooftop Studio'],
+  ['Photo walk', 'photography', 'Community Park'],
+  ['Startup founders coffee', 'startups', 'Third Wave Coffee'],
+  ['Yoga in the park', 'yoga', 'Community Park'],
+  ['Quiz night', 'quiz', 'Board Game Cafe'],
+  ['Cycling loop', 'cycling', 'Lake Promenade'],
+  ['Language exchange: Hindi ↔ Telugu', 'languages', 'Third Wave Coffee'],
 ];
 
 export interface EventSeedContext {
@@ -184,7 +194,11 @@ export async function seedEvents(
         ? (verifiedWomen[n % verifiedWomen.length] as number)
         : (verifiedIdx[(n * 5) % verifiedIdx.length] as number);
     const hostId = hostK === null ? ctx.adminId : persona(ctx, hostK).id;
-    const venue = venueRows[(n * 3) % venueRows.length];
+    const plan = PLAN_TITLES[n % PLAN_TITLES.length] ?? PLAN_TITLES[0];
+    if (!plan) continue;
+    // Spread over the neighbourhoods as before, at the kind of place the plan is about (D-232).
+    const hood = Math.floor(((n * 3) % venueRows.length) / VENUE_KINDS.length);
+    const venue = venueRows[hood * VENUE_KINDS.length + venueKind(plan[2])];
     if (!venue) continue;
     const past = n % 5 === 0;
     const cancelled = !past && n % 19 === 2;
@@ -194,7 +208,6 @@ export async function seedEvents(
     const smallGroup = n % 6 === 1;
     const capacity = smallGroup ? 4 + (n % 5) : curated ? 40 : 6 + (n % 15);
     const mystery = n % 10 === 9;
-    const plan = PLAN_TITLES[n % PLAN_TITLES.length] ?? ['Plan', ''];
     const id = uuidv7();
     const centroid = HYDERABAD_NEIGHBOURHOODS[venue.hood]?.centroid ?? null;
     await tx.insert(events).values({
@@ -206,10 +219,7 @@ export async function seedEvents(
       description: curated
         ? 'Curated by Team TouchGrass. Come solo, leave with a squad.'
         : 'Low-key plan, come as you are.',
-      categoryInterestId:
-        ctx.interestIds[INTERESTS.findIndex((i) => i.slug === plan[1])] ??
-        ctx.interestIds[n % ctx.interestIds.length] ??
-        null,
+      categoryInterestId: seedInterestId(ctx.interestIds, plan[1]),
       cityId: ctx.cityId,
       neighbourhoodId: ctx.hoodIds[venue.hood] ?? null,
       venueId: venue.id,

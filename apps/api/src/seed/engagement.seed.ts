@@ -27,6 +27,7 @@ import {
   streaks,
   userBadges,
 } from '../infra/database/schema/index.js';
+import { seedInterestId } from './taxonomy.js';
 
 export interface EngagementSeedSummary {
   crews: number;
@@ -69,15 +70,24 @@ export async function seedEngagement(
     if (!id) throw new Error(`Seed member #${String(n)} missing`);
     return id;
   };
-  const interest = (i: number): string => ctx.interestIds[i % ctx.interestIds.length] ?? '';
   const venues = await tx.execute<{ id: string; name: string }>(
     sql`SELECT id, name FROM venues WHERE city_id = ${ctx.cityId} ORDER BY name LIMIT 4`,
   );
+  /** The first seeded venue of a kind ("Lake Promenade ..."), so a crew meets where its activity happens (D-232). */
+  const placeOfKind = async (kind: string): Promise<{ id: string; name: string } | undefined> => {
+    const rows = await tx.execute<{ id: string; name: string }>(
+      sql`SELECT id, name FROM venues WHERE city_id = ${ctx.cityId} AND name LIKE ${`${kind} %`}
+          ORDER BY name LIMIT 1`,
+    );
+    return rows.rows[0] ?? venues.rows[0];
+  };
 
   // ---------- crews ----------
   const crewDefs = [
     {
       name: 'Sunday Run Club',
+      interest: 'running',
+      place: 'Lake Promenade',
       admin: 3,
       policy: 'request' as const,
       members: [1, 2, 4, 5, 7, 8],
@@ -88,6 +98,8 @@ export async function seedEngagement(
     },
     {
       name: 'Board Game Nights',
+      interest: 'board-games',
+      place: 'Board Game Cafe',
       admin: 6,
       policy: 'request' as const,
       members: [2, 4, 10, 11],
@@ -98,6 +110,8 @@ export async function seedEngagement(
     },
     {
       name: 'Telugu Book Circle',
+      interest: 'books',
+      place: 'Bookstore Lounge',
       admin: 9,
       policy: 'invite_only' as const,
       members: [1, 13, 14],
@@ -108,6 +122,8 @@ export async function seedEngagement(
     },
     {
       name: 'Sketch Walks',
+      interest: 'art',
+      place: 'Community Park',
       admin: 12,
       policy: 'request' as const,
       members: [15, 16],
@@ -130,7 +146,7 @@ export async function seedEngagement(
       cityId: ctx.cityId,
       name: c.name,
       description: `${c.name}: the same people, on a regular rhythm. New faces welcome.`,
-      interestId: interest(i),
+      interestId: seedInterestId(ctx.interestIds, c.interest),
       joinPolicy: c.policy,
       createdBy: adminId,
     });
@@ -152,7 +168,7 @@ export async function seedEngagement(
         .insert(crewMembers)
         .values({ crewId: id, userId: m(2), role: 'member', status: 'invited', invitedBy: adminId })
         .onConflictDoNothing();
-    const venue = venues.rows[i % Math.max(1, venues.rows.length)];
+    const venue = await placeOfKind(c.place);
     if (venue) {
       const [hh, mm] = c.at as [number, number];
       await tx.insert(crewRecurrence).values({
@@ -186,8 +202,13 @@ export async function seedEngagement(
 
   // ---------- plan votes ----------
   const proposalDefs = [
-    { title: 'Board games this weekend?', creator: 4, invitees: [5, 6, 7] },
-    { title: 'Biryani crawl', creator: 2, invitees: [3, 4, 5] },
+    {
+      title: 'Board games this weekend?',
+      interest: 'board-games',
+      creator: 4,
+      invitees: [5, 6, 7],
+    },
+    { title: 'Biryani crawl', interest: 'biryani', creator: 2, invitees: [3, 4, 5] },
   ];
   for (const [i, p] of proposalDefs.entries()) {
     const creatorId = m(p.creator);
@@ -207,7 +228,7 @@ export async function seedEngagement(
       creatorId,
       cityId: ctx.cityId,
       title: p.title,
-      categoryInterestId: interest(i + 1),
+      categoryInterestId: seedInterestId(ctx.interestIds, p.interest),
       deadline: new Date(now.getTime() + DAY),
       capacity: 8,
     });

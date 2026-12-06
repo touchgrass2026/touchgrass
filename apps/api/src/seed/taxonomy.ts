@@ -231,6 +231,16 @@ export const INTERESTS: {
   },
 ];
 
+/**
+ * The id of a seeded interest by slug (`interestIds` is in `INTERESTS` order), so seeded plans, crews and votes
+ * name their category instead of taking whichever interest an index lands on (D-232).
+ */
+export function seedInterestId(interestIds: readonly string[], slug: string): string {
+  const id = interestIds[INTERESTS.findIndex((i) => i.slug === slug)];
+  if (!id) throw new Error(`Seed interest ${slug} missing`);
+  return id;
+}
+
 export const VIBE_TAGS: { slug: string; emoji: string; en: string; te: string; hi: string }[] = [
   { slug: 'chill', emoji: '😌', en: 'Chill', te: 'చిల్', hi: 'चिल' },
   { slug: 'loud', emoji: '🔊', en: 'Loud', te: 'హుషారు', hi: 'धमाकेदार' },
