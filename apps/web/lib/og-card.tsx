@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BRAND, categoryHues, type CategoryHue, colors, media, palette } from '@touchgrass/shared';
 import { ImageResponse } from 'next/og';
+import sharp from 'sharp';
 
 /** Link previews (WhatsApp, Instagram DMs, iMessage) want 1200×630 with large, short text (F-GRW-02). */
 export const OG_SIZE = { width: 1200, height: 630 };
@@ -10,28 +11,31 @@ export const OG_SIZE = { width: 1200, height: 630 };
 const COVER_TIMEOUT_MS = 2500;
 
 /**
- * A plan's picture for the card, as bytes (the renderer refuses local addresses, and bytes also work in dev):
- * its uploaded cover, else its stock photo from /covers. Null when there is none or it can't be read.
+ * A plan's picture for the card, as JPEG bytes (the renderer refuses local addresses and can't decode WebP, which
+ * is what uploads and stock covers are): its uploaded cover, else its stock photo from /covers. Null when there
+ * is none or it can't be read.
  */
 export async function coverBytes(e: {
   cover: { md: string } | null;
   coverPhoto?: string | null;
 }): Promise<ArrayBuffer | null> {
   try {
+    let source: Buffer | null = null;
     if (e.cover) {
       const res = await fetch(e.cover.md, { signal: AbortSignal.timeout(COVER_TIMEOUT_MS) });
-      return res.ok ? await res.arrayBuffer() : null;
+      source = res.ok ? Buffer.from(await res.arrayBuffer()) : null;
+    } else if (e.coverPhoto && /^[a-z0-9-]+$/.test(e.coverPhoto)) {
+      source = await readFile(path.join(process.cwd(), 'public', 'covers', `${e.coverPhoto}.webp`));
     }
-    if (e.coverPhoto && /^[a-z0-9-]+$/.test(e.coverPhoto)) {
-      const file = await readFile(
-        path.join(process.cwd(), 'public', 'covers', `${e.coverPhoto}.webp`),
-      );
-      return file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength);
-    }
+    if (!source) return null;
+    const jpeg = await sharp(source)
+      .resize(OG_SIZE.width, OG_SIZE.height, { fit: 'cover' })
+      .jpeg({ quality: 82 })
+      .toBuffer();
+    return jpeg.buffer.slice(jpeg.byteOffset, jpeg.byteOffset + jpeg.byteLength);
   } catch {
     return null;
   }
-  return null;
 }
 
 /**

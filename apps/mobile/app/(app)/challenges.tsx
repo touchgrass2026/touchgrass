@@ -118,7 +118,7 @@ function ChallengeCard({ c }: { c: ChallengeView }) {
               <Button
                 key={crew.id}
                 label={t('challenges.joinWithCrew', { crew: crew.name })}
-                variant="secondary"
+                variant="tertiary"
                 onPress={() => void go(crew.id)}
                 testID={`join-${c.id}-${crew.id}`}
               />
