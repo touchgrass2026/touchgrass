@@ -176,7 +176,7 @@ export default function ChatsScreen() {
 
   return (
     <Screen testID="chats-screen" onRefresh={refresh}>
-      <Text variant="title" accessibilityRole="header">
+      <Text variant="display" accessibilityRole="header">
         {t('chat.title')}
       </Text>
       <SegmentedTabs

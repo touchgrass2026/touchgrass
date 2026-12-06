@@ -65,7 +65,7 @@ export default function PlusOneScreen() {
       {genderOnly(event.data.visibility) === null ? (
         <Button
           label={t('events.plusOneGuest')}
-          variant="secondary"
+          variant="tertiary"
           loading={rsvp.isPending}
           onPress={() => void bring({ guest: true })}
           testID="plus-one-guest"
@@ -80,7 +80,7 @@ export default function PlusOneScreen() {
           actions={
             <Button
               label={t('events.bring')}
-              variant="secondary"
+              variant="tertiary"
               onPress={() => void bring({ userId: p.id })}
             />
           }

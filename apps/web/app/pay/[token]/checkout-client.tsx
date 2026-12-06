@@ -67,7 +67,7 @@ export function CheckoutClient({
   };
 
   const button =
-    'min-h-11 rounded-control bg-primary px-6 font-bold text-on-primary disabled:opacity-50';
+    'min-h-11 rounded-control bg-primary px-6 font-semibold text-on-primary disabled:opacity-50';
   const ghost = 'min-h-11 rounded-chip border border-border px-6 font-semibold';
   return (
     <div className="flex flex-col gap-4" lang={language}>

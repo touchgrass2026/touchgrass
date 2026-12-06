@@ -172,7 +172,7 @@ export default async function ModerationItemPage({
           ) : null}
           <button
             type="submit"
-            className="min-h-11 self-start rounded-control bg-primary px-6 font-bold text-on-primary"
+            className="min-h-11 self-start rounded-control bg-primary px-6 font-semibold text-on-primary"
           >
             {t.resolve}
           </button>

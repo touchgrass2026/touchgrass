@@ -31,20 +31,23 @@ export const RecapCard = forwardRef<RecapCardRef, { recap: Recap }>(function Rec
   const s = recap.stats;
   const stat = (value: string | number, label: string) => (
     <View style={styles.stat} accessible accessibilityLabel={`${String(value)} ${label}`}>
-      <Text variant="display" tone="onPrimary">
+      <Text variant="display" tone="default">
         {value}
       </Text>
-      <Text tone="onPrimary">{label}</Text>
+      <Text tone="default">{label}</Text>
     </View>
   );
   return (
     <View
       ref={ref}
       collapsable={false}
-      style={[styles.card, { backgroundColor: theme.colors.primary }]}
+      style={[
+        styles.card,
+        { backgroundColor: theme.colors.surfaceRaised, borderColor: theme.colors.hairline },
+      ]}
       testID="recap-card"
     >
-      <Text variant="title" tone="onPrimary" accessibilityRole="header">
+      <Text variant="title" tone="default" accessibilityRole="header">
         {recapTitle(t, recap, i18n.language)}
       </Text>
       {stat(s.eventsAttended, t('recap.eventsAttended'))}
@@ -52,30 +55,30 @@ export const RecapCard = forwardRef<RecapCardRef, { recap: Recap }>(function Rec
       {stat(s.peopleMet, t('recap.peopleMet'))}
       {stat(s.neighbourhoods.length, t('recap.neighbourhoods'))}
       {s.neighbourhoods.length > 0 ? (
-        <IconText icon={MapPin} tone="onPrimary">
+        <IconText icon={MapPin} tone="default">
           {s.neighbourhoods.join(' · ')}
         </IconText>
       ) : null}
       {s.topVibe ? (
-        <Text tone="onPrimary">
+        <Text tone="default">
           {t('recap.topVibe')}: {localized(s.topVibe, i18n.language)}
         </Text>
       ) : null}
       {stat(s.longestStreak, t('recap.longestStreak'))}
       {s.badges.length > 0 ? (
         <Text
-          tone="onPrimary"
+          tone="default"
           accessibilityLabel={`${String(s.badges.length)} ${t('recap.badges')}: ${s.badges.map((b) => localized(b.name, i18n.language)).join(', ')}`}
         >
           {`${String(s.badges.length)} ${t('recap.badges')}`}
         </Text>
       ) : null}
       {s.topPeople.length > 0 ? (
-        <Text tone="onPrimary">
+        <Text tone="default">
           {t('recap.topPeople')}: {s.topPeople.map((p) => p.displayName).join(', ')}
         </Text>
       ) : null}
-      <Text variant="label" tone="onPrimary" style={styles.tagline}>
+      <Text variant="label" tone="default" style={styles.tagline}>
         TouchGrass · {t('recap.tagline')}
       </Text>
     </View>
@@ -83,7 +86,14 @@ export const RecapCard = forwardRef<RecapCardRef, { recap: Recap }>(function Rec
 });
 
 const styles = StyleSheet.create({
-  card: { aspectRatio: 9 / 16, padding: 24, gap: 10, borderRadius: 16, justifyContent: 'center' },
+  card: {
+    aspectRatio: 9 / 16,
+    padding: 24,
+    gap: 10,
+    borderRadius: 16,
+    borderWidth: 1,
+    justifyContent: 'center',
+  },
   stat: { gap: 0 },
   tagline: { marginTop: 'auto' },
 });

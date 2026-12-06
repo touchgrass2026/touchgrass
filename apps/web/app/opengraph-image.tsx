@@ -15,13 +15,16 @@ export default function OpengraphImage(): ImageResponse {
         flexDirection: 'column',
         justifyContent: 'center',
         padding: 80,
-        background: colors.light.primary,
-        color: colors.light.onPrimary,
+        // Night Out (D-233): the dark page, chalk type, the lime only in the wordmark.
+        background: colors.dark.background,
+        color: colors.dark.text,
       }}
     >
-      <div style={{ fontSize: 48, fontWeight: 800, opacity: 0.85 }}>{BRAND.name}</div>
-      <div style={{ fontSize: 110, fontWeight: 800, lineHeight: 1.05 }}>{BRAND.tagline}</div>
-      <div style={{ fontSize: 40, marginTop: 24, color: colors.light.accent }}>
+      <div style={{ fontSize: 44, fontWeight: 700, color: colors.dark.primary }}>{BRAND.name}</div>
+      <div style={{ fontSize: 110, fontWeight: 700, lineHeight: 1.05, letterSpacing: -2 }}>
+        {BRAND.tagline}
+      </div>
+      <div style={{ fontSize: 40, marginTop: 24, color: colors.dark.textMuted }}>
         {BRAND.storeSubtitle}
       </div>
     </div>,

@@ -74,7 +74,7 @@ test('dark mode uses dark tokens', async ({ browser }) => {
   const bg = await page.evaluate(() =>
     getComputedStyle(document.documentElement).getPropertyValue('--tg-background').trim(),
   );
-  expect(bg).toBe('#0B130E');
+  expect(bg).toBe('#0E0F0E');
   await context.close();
 });
 

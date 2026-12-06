@@ -57,7 +57,7 @@ export default function TutorialScreen() {
         ]}
         testID={`tutorial-card-${card.key}`}
       >
-        <Icon icon={card.icon} size={48} color={theme.colors.primary} strokeWidth={1.6} />
+        <Icon icon={card.icon} size={64} color={theme.colors.text} strokeWidth={1.5} />
         <Text variant="title">{t(`tutorial.${card.key}Title`)}</Text>
         <Text>{t(`tutorial.${card.key}Body`)}</Text>
       </View>

@@ -79,8 +79,8 @@ export function PollCard({
                   styles.tick,
                   {
                     borderRadius: poll.multi ? 6 : 11,
-                    borderColor: selected ? theme.colors.primary : theme.colors.textMuted,
-                    backgroundColor: selected ? theme.colors.primary : 'transparent',
+                    borderColor: selected ? theme.colors.selected : theme.colors.textMuted,
+                    backgroundColor: selected ? theme.colors.selected : 'transparent',
                   },
                 ]}
               >
@@ -99,7 +99,7 @@ export function PollCard({
                   styles.fill,
                   {
                     width: `${String(Math.round((o.votes / total) * 100))}%`,
-                    backgroundColor: theme.colors.primary,
+                    backgroundColor: theme.colors.text,
                   },
                 ]}
               />
@@ -213,7 +213,7 @@ export function MessageBubble({
         style={[
           styles.bubble,
           {
-            backgroundColor: mine ? theme.colors.primary : theme.colors.surface,
+            backgroundColor: mine ? theme.colors.secondaryFill : theme.colors.surfaceRaised,
             borderColor: theme.colors.border,
             borderRadius: theme.radii.lg,
             opacity: pending ? 0.7 : 1,
@@ -229,7 +229,7 @@ export function MessageBubble({
           <View
             style={[
               styles.reply,
-              { borderLeftColor: mine ? theme.colors.onPrimary : theme.colors.primary },
+              { borderLeftColor: mine ? theme.colors.onSecondary : theme.colors.textMuted },
             ]}
           >
             <Text variant="caption" tone={mine ? 'onPrimary' : 'muted'} numberOfLines={2}>

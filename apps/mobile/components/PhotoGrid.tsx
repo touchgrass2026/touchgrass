@@ -55,7 +55,7 @@ export function PhotoGrid({ photos, max, canAdd, adding, onAdd, onRemove }: Phot
           ) : null}
           {p.status === 'processing' ? (
             <View style={styles.center}>
-              <ActivityIndicator color={theme.colors.primary} />
+              <ActivityIndicator color={theme.colors.textMuted} />
               <Text variant="caption">{t('onboarding.photoProcessing')}</Text>
             </View>
           ) : null}
@@ -100,7 +100,7 @@ export function PhotoGrid({ photos, max, canAdd, adding, onAdd, onRemove }: Phot
           testID="add-photo"
         >
           {adding ? (
-            <ActivityIndicator color={theme.colors.primary} />
+            <ActivityIndicator color={theme.colors.textMuted} />
           ) : (
             <Text variant="title">＋</Text>
           )}

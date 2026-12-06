@@ -12,7 +12,7 @@ import {
 const inputClass =
   'min-h-11 rounded-control border-2 border-input bg-surface px-3 text-2xl tracking-widest text-text';
 const buttonClass =
-  'min-h-11 self-start rounded-control bg-primary px-6 font-bold text-on-primary disabled:opacity-50';
+  'min-h-11 self-start rounded-control bg-primary px-6 font-semibold text-on-primary disabled:opacity-50';
 
 function messageFor(t: Translation, key: string | null): string | null {
   if (!key) return null;

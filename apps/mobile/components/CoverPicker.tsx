@@ -123,7 +123,7 @@ export function CoverPicker({
       ]}
     >
       <Icon icon={icon} size={16} color={ON_SCRIM} />
-      <Text variant="label" style={{ color: ON_SCRIM }}>
+      <Text variant="overline" style={{ color: ON_SCRIM }}>
         {label}
       </Text>
     </Pressable>

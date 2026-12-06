@@ -147,7 +147,7 @@ export default function ShareLocationScreen() {
         )}
         <Button
           label={t('safety.sendWhatsApp')}
-          variant="secondary"
+          variant="tertiary"
           onPress={() => {
             void Linking.openURL(`whatsapp://send?text=${encodeURIComponent(message)}`).catch(() =>
               Share.share({ message }),
@@ -157,7 +157,7 @@ export default function ShareLocationScreen() {
         />
         <Button
           label={t('safety.stop')}
-          variant="secondary"
+          variant="tertiary"
           loading={stop.isPending}
           onPress={() => {
             stop.mutate();

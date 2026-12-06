@@ -51,7 +51,7 @@ export default function TicketScreen() {
           accessibilityLiveRegion="polite"
           testID="ticket-checked-in"
         >
-          <View style={[styles.tick, { backgroundColor: theme.colors.primary }]}>
+          <View style={[styles.tick, { backgroundColor: theme.colors.success }]}>
             <Icon icon={Check} size={36} color={theme.colors.onPrimary} strokeWidth={3} />
           </View>
           <Text variant="title">{t('events.checkedInTitle')}</Text>

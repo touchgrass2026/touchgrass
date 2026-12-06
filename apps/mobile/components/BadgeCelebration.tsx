@@ -136,15 +136,10 @@ function Celebration({ badge, onClose }: { badge: BadgeView; onClose: () => void
           <Animated.View
             style={[
               styles.medal,
-              { backgroundColor: theme.colors.primary, transform: [{ scale: pop }] },
+              { backgroundColor: theme.colors.surfaceHigh, transform: [{ scale: pop }] },
             ]}
           >
-            <Icon
-              icon={badgeIcon(badge.key)}
-              size={44}
-              color={theme.colors.onPrimary}
-              strokeWidth={2}
-            />
+            <Icon icon={badgeIcon(badge.key)} size={44} color={theme.colors.text} strokeWidth={2} />
           </Animated.View>
           <Text tone="muted">{t('badges.unlocked')}</Text>
           <Text variant="title" style={styles.centre}>
@@ -180,7 +175,7 @@ function Confetti() {
   const fall = useRef(new Animated.Value(0)).current;
   const pieces = useMemo(() => {
     const colours = [
-      theme.colors.primary,
+      theme.colors.warning,
       theme.colors.accent,
       theme.colors.info,
       theme.colors.success,
@@ -194,7 +189,7 @@ function Confetti() {
         drift: ((i % 5) - 2) * 18,
         delay: (i % 4) * 0.08,
         spin: i % 2 === 0 ? 1 : -1,
-        colour: colours[i % colours.length] ?? theme.colors.primary,
+        colour: colours[i % colours.length] ?? theme.colors.text,
         size: 6 + (i % 3) * 3,
       };
     });

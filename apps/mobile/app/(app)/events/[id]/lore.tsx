@@ -260,7 +260,7 @@ export default function LoreScreen() {
           </Text>
           <Button
             label={t('lore.openSettings')}
-            variant="secondary"
+            variant="tertiary"
             onPress={() => void Linking.openSettings()}
             testID="lore-open-settings"
           />
@@ -317,7 +317,7 @@ export default function LoreScreen() {
           {canSave ? (
             <Button
               label={t('lore.saveAll')}
-              variant="secondary"
+              variant="tertiary"
               loading={download.isPending}
               onPress={() => void saveAll()}
               testID="lore-download"
@@ -371,7 +371,7 @@ export default function LoreScreen() {
               {canSave ? (
                 <Button
                   label={t('lore.saveOne')}
-                  variant="secondary"
+                  variant="tertiary"
                   onPress={() => {
                     // Closed first, so the confirmation (or the Settings link) shows on the album.
                     const photo = { id: open.id, url: open.image.lg };

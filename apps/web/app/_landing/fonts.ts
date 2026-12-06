@@ -1,13 +1,13 @@
-import { Anek_Devanagari, Anek_Telugu, Hepta_Slab, Inter } from 'next/font/google';
+import { Anek_Devanagari, Anek_Telugu, Inter, Inter_Tight } from 'next/font/google';
 
 /**
- * Landing page faces (D-225), self-hosted by next/font so the strict CSP (`font-src 'self'`) holds.
- * Hepta Slab carries the headings, Inter (the app's face) the text; Anek Telugu and Anek Devanagari
+ * Landing page faces (D-225, D-233), self-hosted by next/font so the strict CSP (`font-src 'self'`) holds.
+ * Inter Tight (the app's display cut) carries the headings, Inter (the app's face) the text; Anek Telugu and Anek Devanagari
  * cover the te/hi scripts and only download when a page uses those glyphs.
  */
-export const display = Hepta_Slab({
+export const display = Inter_Tight({
   subsets: ['latin'],
-  weight: '800',
+  weight: '700',
   display: 'swap',
   variable: '--font-lp-display',
 });

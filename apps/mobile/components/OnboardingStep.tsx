@@ -61,7 +61,7 @@ export function OnboardingStep(props: OnboardingStepProps) {
             styles.fill,
             {
               width: `${(index / ONBOARDING_STEPS.length) * 100}%`,
-              backgroundColor: theme.colors.primary,
+              backgroundColor: theme.colors.text,
               borderRadius: theme.radii.pill,
             },
           ]}

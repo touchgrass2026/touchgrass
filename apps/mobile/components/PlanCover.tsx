@@ -13,7 +13,8 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { coverUri } from '../src/features/events/cover';
 import { useTheme } from '../src/theme/theme';
-import { Text } from './ui';
+import { Lock } from './icons';
+import { Icon, Text } from './ui';
 
 /**
  * A plan's picture (D-231, D-233), the same way everywhere: its own uploaded cover, else a real stock photo for
@@ -30,6 +31,7 @@ export function PlanCover({
   plan,
   size = 'md',
   showTitle = false,
+  mysteryNote,
   testID,
 }: {
   plan: {
@@ -41,6 +43,8 @@ export function PlanCover({
   };
   size?: 'sm' | 'md' | 'lg';
   showTitle?: boolean;
+  /** For a mystery plan: the area and when the spot is revealed; defaults to the general explanation. */
+  mysteryNote?: string | null;
   testID?: string;
 }) {
   const { t } = useTranslation();
@@ -79,12 +83,18 @@ export function PlanCover({
       />
       {plan.mystery ? (
         // A mystery plan has no photo (it would give the activity away): a typographic poster says what it is.
-        <View style={styles.mystery}>
-          <Text variant={size === 'sm' ? 'label' : 'display'} style={{ color: media.text }}>
-            {t('events.mysteryCover')}
-          </Text>
+        // Calm and small (D-233): a lock, the words at title size, then where and when it is revealed.
+        <View style={[styles.mystery, size === 'sm' ? styles.mysterySmall : null]}>
+          <Icon icon={Lock} size={size === 'sm' ? 22 : 20} color={media.textMuted} />
+          {size === 'sm' ? null : (
+            <Text variant="title" style={{ color: media.text }}>
+              {t('events.mysteryCover')}
+            </Text>
+          )}
           {size !== 'sm' ? (
-            <Text style={{ color: media.textMuted }}>{t('events.mysteryCoverHint')}</Text>
+            <Text variant="overline" style={styles.mysteryNote}>
+              {mysteryNote ?? t('events.mysteryCoverHint')}
+            </Text>
           ) : null}
         </View>
       ) : showTitle ? (
@@ -103,6 +113,8 @@ export function PlanCover({
 const styles = StyleSheet.create({
   flat: { justifyContent: 'flex-end', padding: 16 },
   title: { fontWeight: '700' },
-  // Centred near the top: on the plan screen the sheet covers the lower part of the picture.
-  mystery: { flex: 1, justifyContent: 'center', gap: 6, paddingBottom: '30%' },
+  // In the upper part: cards write their title over the bottom, and the plan screen's sheet covers it.
+  mystery: { flex: 1, justifyContent: 'flex-start', gap: 6, paddingTop: '22%', maxWidth: 300 },
+  mysterySmall: { paddingTop: 0, justifyContent: 'center', alignItems: 'center' },
+  mysteryNote: { color: media.textMuted, fontWeight: '400' },
 });

@@ -96,7 +96,7 @@ export default function UserProfileScreen() {
         {p.relationship !== 'self' ? (
           <Button
             label={t('chat.message')}
-            variant="secondary"
+            variant="tertiary"
             loading={startDirect.isPending}
             onPress={() => {
               setMessageError(null);
@@ -121,7 +121,7 @@ export default function UserProfileScreen() {
       <View style={styles.actions}>
         <Button
           label={t('share.shareProfile')}
-          variant="secondary"
+          variant="tertiary"
           onPress={() =>
             void shareText(t('share.profileMessage', { url: shareLinks.profile(p.id) }))
           }

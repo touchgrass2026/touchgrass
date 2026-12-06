@@ -4,6 +4,16 @@
   --color-bg: var(--tg-background);
   --color-surface: var(--tg-surface);
   --color-surface-alt: var(--tg-surface-alt);
+  /* Night Out (D-233): the raised steps, hairlines, faint text and the neutral secondary button. */
+  --color-surface-raised: var(--tg-surface-raised);
+  --color-surface-high: var(--tg-surface-high);
+  --color-hairline: var(--tg-hairline);
+  --color-faint: var(--tg-text-faint);
+  --color-secondary: var(--tg-secondary-fill);
+  --color-on-secondary: var(--tg-on-secondary);
+  --color-success: var(--tg-success);
+  --color-warning: var(--tg-warning);
+  --color-danger: var(--tg-danger);
   --color-border: var(--tg-border);
   --color-input: var(--tg-input-border);
   --color-text: var(--tg-text);
@@ -85,10 +95,9 @@ body {
 .admin-main thead th {
   background: var(--tg-surface-alt);
   color: var(--tg-text-muted);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  /* Sentence case at normal tracking (D-233: no tracked all-caps). */
+  font-size: 0.8125rem;
+  font-weight: 600;
   white-space: nowrap;
 }
 .admin-main th,

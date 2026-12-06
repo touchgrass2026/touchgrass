@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import type { EventDetail } from '@touchgrass/shared';
 import { ImageManipulator } from 'expo-image-manipulator';
+import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { Platform, Share } from 'react-native';
@@ -380,6 +381,8 @@ describe('Event detail', () => {
     expect(call?.body).toEqual({ status: 'going', plusOne: null });
     expect(call?.headers['idempotency-key']).toMatch(/^rsvp-/);
     expect(await screen.findByTestId('rsvp-status')).toHaveTextContent("You're pulling up");
+    // A seat confirmed is one of the few moments that buzz (D-233).
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
   });
 
   it('offers a +1 only while pulling up, never on a seat you already hold', async () => {

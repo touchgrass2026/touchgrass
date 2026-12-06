@@ -81,14 +81,18 @@ describe('seed', () => {
     expect(summary.adminConsole.analyticsDays).toBe(30);
     // Phase 13: squad stories for member #2 (three from the squad, one friend of a friend).
     expect(summary.stories.live).toBeGreaterThanOrEqual(4);
-    // Pictures: every seeded person has a profile picture, as a real file. Plans and crews get no drawn cover
-    // (D-231): each seeded plan's category has a stock photo, which the app shows instead.
-    const { rows: missing } = await pool.query<{ people: number }>(
+    // Pictures, photo or initials (D-233): members #1 to #8 have a real portrait; everyone else has no photo and
+    // shows their initials, as a real member without one does. Plans and crews get no drawn cover (D-231): each
+    // seeded plan's category has a stock photo, which the app shows instead.
+    const { rows: withPhotos } = await pool.query<{ phone: string }>(
       // Only the demo data: other test files share this database and create rows of their own.
-      `SELECT (SELECT count(*)::int FROM users u WHERE u.phone_e164 LIKE '+9190000%' AND NOT EXISTS
-                 (SELECT 1 FROM profile_photos p WHERE p.user_id = u.id)) AS people`,
+      `SELECT DISTINCT u.phone_e164 AS phone FROM profile_photos p JOIN users u ON u.id = p.user_id
+        WHERE u.phone_e164 = ANY($1) ORDER BY 1`,
+      [Array.from({ length: 20 }, (_, i) => `+9190000${String(10001 + i)}`)],
     );
-    expect(missing[0]).toEqual({ people: 0 });
+    expect(withPhotos.map((r) => r.phone)).toEqual(
+      Array.from({ length: 8 }, (_, i) => `+9190000${String(10001 + i)}`),
+    );
     const { rows: categories } = await pool.query<{ slug: string; category: string }>(
       `SELECT DISTINCT i.slug, i.category FROM events e JOIN interests i ON i.id = e.category_interest_id
         WHERE e.slug LIKE 'seedev%'`,

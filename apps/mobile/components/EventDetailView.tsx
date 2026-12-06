@@ -34,7 +34,7 @@ import { PersonRow } from './PersonRow';
 import { FriendsGoingRow } from './FriendsGoing';
 import { useTrack } from '../src/features/analytics/analytics';
 import { haptics } from '../src/lib/haptics';
-import { Button, FadeIn, IconText, Pill, Pop, Text, TextField } from './ui';
+import { Button, Card, FadeIn, IconText, Pill, Pop, Text, TextField } from './ui';
 import { CategoryPill } from './CategoryPill';
 import { PlanCover } from './PlanCover';
 import { MYSTERY_AREA, PlanMarker } from './PlanMarker';
@@ -294,7 +294,7 @@ export function EventDetailView({
         {closedFor === 'VERIFICATION_REQUIRED' ? (
           <Button
             label={t('events.getVerifiedToJoin')}
-            variant="secondary"
+            variant="tertiary"
             onPress={() => {
               router.push('/verification');
             }}
@@ -396,8 +396,8 @@ export function EventDetailView({
                 styles.banner,
                 {
                   backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.primary,
-                  borderRadius: theme.radii.md,
+                  borderColor: theme.colors.hairline,
+                  borderRadius: theme.radii.lg,
                 },
               ]}
             >
@@ -439,7 +439,7 @@ export function EventDetailView({
           {open && v.rsvp === 'waitlisted' && (rewards.data?.balance.priorityPasses ?? 0) > 0 ? (
             <Button
               label={t('referrals.usePass')}
-              variant="secondary"
+              variant="tertiary"
               loading={pass.isPending}
               onPress={() => {
                 setError(null);
@@ -527,7 +527,7 @@ export function EventDetailView({
           {open && event.allowPlusOnes && v.canRsvp && !v.isHost ? (
             <Button
               label={t('events.plusOneLabel')}
-              variant="secondary"
+              variant="tertiary"
               onPress={() => {
                 go('/events/[id]/plus-one');
               }}
@@ -690,7 +690,7 @@ export function EventDetailView({
           {liveLocation && (holdsSeat || v.isHost) && canShareFor(event, Date.now()) ? (
             <Button
               label={t('safety.shareTitle')}
-              variant="secondary"
+              variant="tertiary"
               onPress={() => {
                 router.push({ pathname: '/safety/share', params: { eventId: event.id } });
               }}
@@ -700,7 +700,7 @@ export function EventDetailView({
           {holdsSeat ? <GotHomeSection event={event} now={Date.now()} /> : null}
           {/* SOS from the plan (D-180): for people going and hosts, until the plan is over. */}
           {(holdsSeat || v.isHost) && event.status === 'published' ? (
-            <View style={styles.wrap} testID="event-sos">
+            <Card testID="event-sos">
               <Text variant="heading" accessibilityRole="header">
                 {t('safety.sosPlanTitle')}
               </Text>
@@ -724,7 +724,7 @@ export function EventDetailView({
                   </Text>
                   <Button
                     label={t('safety.sosAddContacts')}
-                    variant="secondary"
+                    variant="tertiary"
                     onPress={() => {
                       router.push('/safety/contacts');
                     }}
@@ -732,7 +732,7 @@ export function EventDetailView({
                   />
                 </>
               ) : null}
-            </View>
+            </Card>
           ) : null}
           <MapView
             style={[styles.map, { borderRadius: theme.radii.md }]}
@@ -802,7 +802,7 @@ export function EventDetailView({
                   {p.canRedeem ? (
                     <Button
                       label={t('perks.redeem')}
-                      variant="secondary"
+                      variant="tertiary"
                       onPress={() => {
                         router.push({
                           pathname: '/events/[id]/perk',
@@ -848,7 +848,7 @@ export function EventDetailView({
                   ? t('after.seeLore', { count: event.lore.count })
                   : t('lore.title')
               }
-              variant="secondary"
+              variant="tertiary"
               onPress={() => {
                 router.push({ pathname: '/events/[id]/lore', params: { id: event.id } });
               }}
@@ -863,7 +863,7 @@ export function EventDetailView({
           {event.status === 'completed' && v.rsvp === 'checked_in' && !v.isHost ? (
             <Button
               label={t('after.title')}
-              variant="secondary"
+              variant="tertiary"
               onPress={() => {
                 router.push({ pathname: '/after/[id]', params: { id: event.id } });
               }}
@@ -873,7 +873,7 @@ export function EventDetailView({
           {event.status === 'completed' && v.isHost ? (
             <Button
               label={t('after.feedbackTitle')}
-              variant="secondary"
+              variant="tertiary"
               onPress={() => {
                 router.push({ pathname: '/events/[id]/feedback', params: { id: event.id } });
               }}
@@ -898,7 +898,7 @@ export function EventDetailView({
               {event.visibility === 'approval' && v.hostRole !== 'welcome_host' ? (
                 <Button
                   label={t('events.joinRequests', { count: pendingRequests })}
-                  variant={pendingRequests > 0 ? 'primary' : 'secondary'}
+                  variant={pendingRequests > 0 ? 'primary' : 'tertiary'}
                   onPress={() => {
                     go('/events/[id]/requests');
                   }}
@@ -908,7 +908,7 @@ export function EventDetailView({
               <View style={styles.row}>
                 <Button
                   label={t('events.scan')}
-                  variant="secondary"
+                  variant="tertiary"
                   onPress={() => {
                     go('/events/[id]/scan');
                   }}
@@ -918,7 +918,7 @@ export function EventDetailView({
                 {v.hostRole !== 'welcome_host' ? (
                   <Button
                     label={t('events.edit')}
-                    variant="secondary"
+                    variant="tertiary"
                     onPress={() => {
                       router.push({ pathname: '/plot', params: { id: event.id } });
                     }}

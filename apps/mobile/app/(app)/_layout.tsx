@@ -29,7 +29,11 @@ export default function AppLayout() {
           headerTintColor: theme.colors.text,
           headerShadowVisible: false,
           headerStyle: { backgroundColor: theme.colors.background },
-          headerTitleStyle: { color: theme.colors.text },
+          headerTitleStyle: {
+            color: theme.colors.text,
+            fontFamily: 'InterTight_600SemiBold',
+            fontSize: 18,
+          },
           contentStyle: { backgroundColor: theme.colors.background },
         }}
       >

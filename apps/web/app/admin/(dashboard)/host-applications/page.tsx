@@ -105,7 +105,7 @@ export default async function HostApplicationsPage({
                     type="submit"
                     name="decision"
                     value="approved"
-                    className="min-h-11 rounded-control bg-primary px-6 font-bold text-on-primary"
+                    className="min-h-11 rounded-control bg-primary px-6 font-semibold text-on-primary"
                     aria-label={`${t.approve}: ${a.applicant.displayName}`}
                   >
                     {t.approve}

@@ -187,7 +187,7 @@ export function DockGuide() {
           ring,
           {
             borderRadius: Math.min(ring.width, ring.height) / 2,
-            borderColor: theme.colors.primary,
+            borderColor: theme.colors.selected,
           },
         ]}
       />

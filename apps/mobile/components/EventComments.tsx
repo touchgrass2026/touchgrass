@@ -119,7 +119,7 @@ function CommentRow({ eventId, comment }: { eventId: string; comment: EventComme
           <Text variant="label" numberOfLines={1}>
             {comment.author.displayName}
           </Text>
-          {comment.fromHost ? <Pill label={t('comments.host')} tone="primary" /> : null}
+          {comment.fromHost ? <Pill label={t('comments.host')} /> : null}
           <Text variant="caption" tone="muted">
             {formatWhen(comment.createdAt, i18n.language)}
           </Text>

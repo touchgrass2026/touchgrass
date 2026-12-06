@@ -244,7 +244,7 @@ function AfterEventView({ card }: { card: PostEventCard }) {
           label={
             card.loreCount > 0 ? t('after.seeLore', { count: card.loreCount }) : t('after.addLore')
           }
-          variant="secondary"
+          variant="tertiary"
           disabled={card.loreCount === 0 && !card.canAddLore}
           onPress={() => {
             router.push({ pathname: '/events/[id]/lore', params: { id: eventId } });
@@ -348,7 +348,7 @@ function PullButton({
       return (
         <Button
           label={t('after.pull')}
-          variant="secondary"
+          variant="tertiary"
           loading={busy}
           onPress={onPull}
           accessibilityHint={t('after.pullHint')}

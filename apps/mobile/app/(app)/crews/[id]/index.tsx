@@ -213,7 +213,7 @@ function CrewView({ crew }: { crew: CrewDetail }) {
             )}
           </View>
         ) : null}
-        <Text variant="title" accessibilityRole="header">
+        <Text variant="display" accessibilityRole="header">
           {crew.name}
         </Text>
         {crew.description ? (

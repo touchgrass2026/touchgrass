@@ -84,7 +84,7 @@ export default function IcebreakersScreen() {
           styles.card,
           {
             backgroundColor: theme.colors.surface,
-            borderColor: theme.colors.primary,
+            borderColor: theme.colors.selected,
             borderRadius: theme.radii.lg,
           },
         ]}

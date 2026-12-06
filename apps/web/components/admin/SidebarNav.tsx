@@ -19,7 +19,7 @@ export function SidebarNav({ label, groups }: { label: string; groups: SidebarGr
     <nav aria-label={label} className="flex flex-col gap-5">
       {groups.map((g) => (
         <div key={g.title} className="flex flex-col gap-1">
-          <p className="px-3 text-xs font-bold tracking-wider text-muted uppercase">{g.title}</p>
+          <p className="px-3 text-[13px] font-semibold text-muted">{g.title}</p>
           <ul className="flex flex-col gap-0.5">
             {g.items.map((n) => {
               const current = isCurrent(n.href);

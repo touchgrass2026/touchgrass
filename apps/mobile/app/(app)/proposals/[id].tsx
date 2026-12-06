@@ -107,7 +107,7 @@ function ProposalView({ p }: { p: ProposalDetail }) {
   return (
     <Screen testID="proposal-screen">
       <Card testID="proposal-header">
-        <Text variant="title" accessibilityRole="header">
+        <Text variant="display" accessibilityRole="header">
           {p.title}
         </Text>
         <View style={styles.row}>
@@ -475,7 +475,7 @@ function ConfirmedCard({ eventId }: { eventId: string | null }) {
   const theme = useTheme();
   const router = useRouter();
   return (
-    <Card testID="proposal-confirmed" style={{ borderColor: theme.colors.primary }}>
+    <Card testID="proposal-confirmed" style={{ borderColor: theme.colors.success }}>
       <IconText icon={Check} variant="heading" accessibilityRole="header">
         {t('proposals.confirmedTitle')}
       </IconText>

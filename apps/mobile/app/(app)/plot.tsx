@@ -749,7 +749,7 @@ function PlotForm({
 
   return (
     <Screen testID="plot-screen" scrollRef={scrollRef} footer={footer}>
-      <Text variant="title" accessibilityRole="header">
+      <Text variant="display" accessibilityRole="header">
         {existing ? t('events.edit') : t('events.plotTitle')}
       </Text>
 

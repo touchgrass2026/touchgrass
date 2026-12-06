@@ -115,6 +115,19 @@ describe('OfflineBanner', () => {
   });
 });
 
+describe('EmptyState (D-233)', () => {
+  it('leads with a large line glyph, then one sentence and one action', async () => {
+    const onAction = jest.fn();
+    await renderWithProviders(
+      <EmptyState title={null} body="No plans yet." actionLabel="Plot" onAction={onAction} />,
+    );
+    expect(screen.getByTestId('state-empty')).toBeOnTheScreen();
+    expect(screen.getByText('No plans yet.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Plot' }));
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('Pressable (D-202, D-233)', () => {
   const styleOf = (id: string) =>
     StyleSheet.flatten(screen.getByTestId(id).props.style) as {

@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { rememberScrollOffset, useKeyboardLift } from '../../src/hooks/use-keyboard-lift';
+import { haptics } from '../../src/lib/haptics';
 import { useDockInset } from '../../src/theme/dock';
 import { useTheme } from '../../src/theme/theme';
 import { OfflineBanner } from './OfflineBanner';
@@ -51,6 +52,7 @@ export function Screen({
   const [refreshing, setRefreshing] = useState(false);
   const refresh = (): void => {
     if (!onRefresh) return;
+    haptics.refresh();
     setRefreshing(true);
     void onRefresh()
       .catch(() => undefined)
@@ -105,8 +107,8 @@ export function Screen({
                 <RefreshControl
                   refreshing={refreshing}
                   onRefresh={refresh}
-                  tintColor={theme.colors.primary}
-                  colors={[theme.colors.primary]}
+                  tintColor={theme.colors.textMuted}
+                  colors={[theme.colors.text]}
                   progressBackgroundColor={theme.colors.surface}
                 />
               ) : undefined

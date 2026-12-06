@@ -245,7 +245,7 @@ export default function ThreadScreen() {
           />
           <Button
             label={t('chat.decline')}
-            variant="secondary"
+            variant="tertiary"
             loading={respond.isPending}
             onPress={() => {
               setError(null);
@@ -420,7 +420,7 @@ export default function ThreadScreen() {
                 ]}
               >
                 {uploading ? (
-                  <ActivityIndicator color={theme.colors.primary} />
+                  <ActivityIndicator color={theme.colors.textMuted} />
                 ) : (
                   <Icon icon={Photo} size={22} color={theme.colors.text} />
                 )}
@@ -520,7 +520,7 @@ export default function ThreadScreen() {
               {canWrite ? (
                 <Button
                   label={t('chat.reply')}
-                  variant="secondary"
+                  variant="tertiary"
                   onPress={() => {
                     setReplyTo(selected);
                     setSelected(null);
@@ -530,7 +530,7 @@ export default function ThreadScreen() {
               ) : null}
               <Button
                 label={t('chat.deleteForMe')}
-                variant="secondary"
+                variant="tertiary"
                 onPress={() => {
                   if (selected)
                     del.mutate({ messageId: selected.id, scope: 'me' }, { onError: fail });
@@ -599,7 +599,7 @@ export default function ThreadScreen() {
                 <Button
                   key={d}
                   label={t(`chat.mute_${d}`)}
-                  variant="secondary"
+                  variant="tertiary"
                   onPress={() => {
                     mute.mutateAsync(d).catch(fail);
                     setMuteOpen(false);

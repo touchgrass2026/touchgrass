@@ -28,7 +28,7 @@ export function StreakCard() {
       ) : (
         <>
           <View style={styles.current}>
-            <Icon icon={Flame} size={24} color={theme.colors.primary} />
+            <Icon icon={Flame} size={24} color={theme.colors.warning} />
             <Text variant="title" testID="streak-current">
               {t('streak.weeks', { count: s.current })}
             </Text>
@@ -59,9 +59,9 @@ export function StreakCard() {
               {
                 backgroundColor:
                   w.state === 'out'
-                    ? theme.colors.primary
+                    ? theme.colors.text
                     : w.state === 'freeze'
-                      ? theme.colors.accent
+                      ? theme.colors.info
                       : theme.colors.border,
               },
             ]}

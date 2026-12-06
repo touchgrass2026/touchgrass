@@ -159,7 +159,7 @@ export function LoginForm({ firebase }: { firebase: FirebaseWebConfig | null }) 
         <button
           type="submit"
           disabled={busy}
-          className="min-h-11 rounded-control bg-primary px-6 font-bold text-on-primary disabled:opacity-50"
+          className="min-h-11 rounded-control bg-primary px-6 font-semibold text-on-primary disabled:opacity-50"
         >
           {sent ? t.verify : t.sendCode}
         </button>

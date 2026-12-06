@@ -29,7 +29,7 @@ function Breakdown({
             </span>
             <span aria-hidden="true" className="h-2 rounded-full bg-surface-alt">
               <span
-                className="block h-2 rounded-full bg-primary"
+                className="block h-2 rounded-full bg-text"
                 style={{ width: `${String(Math.round((r.count / top) * 100))}%` }}
               />
             </span>

@@ -51,7 +51,7 @@ export default function BadgesScreen() {
               <Icon
                 icon={badgeIcon(b.key)}
                 size={32}
-                color={b.earnedAt ? theme.colors.primary : theme.colors.textMuted}
+                color={b.earnedAt ? theme.colors.text : theme.colors.textFaint}
                 strokeWidth={1.8}
               />
               <Text variant="label">{name}</Text>

@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import type { FeedItem } from '@touchgrass/shared';
 import * as Location from 'expo-location';
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { BackHandler, ScrollView } from 'react-native';
+import { BackHandler, ScrollView, StyleSheet } from 'react-native';
 import DiscoverScreen from '../app/(app)/(tabs)/discover';
 import { DockTabBar } from '../components/DockTabBar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -836,6 +836,22 @@ describe('friends going and top hosts (D-210)', () => {
     expect(
       screen.getByTestId('top-host-Slug0007', { includeHiddenElements: true }),
     ).toHaveTextContent('Top host');
+  });
+
+  it('the row layout (D-233): a square photo beside when, title, place and count, one button', async () => {
+    const plain = item(9);
+    await renderWithProviders(
+      <EventCard event={plain} feed={plain} onOpen={jest.fn()} layout="row" />,
+    );
+    const card = screen.getByTestId('event-Slug0009');
+    expect(card).toHaveProp('accessibilityRole', 'button');
+    expect(card.props.accessibilityLabel).toEqual(expect.stringContaining(plain.title));
+    const hidden = { includeHiddenElements: true };
+    const cover =
+      screen.queryByTestId('cover-Slug0009-photo', hidden) ??
+      screen.getByTestId('cover-Slug0009-flat', hidden);
+    const thumb = StyleSheet.flatten(cover.parent?.props.style) as { width?: number };
+    expect(thumb.width).toBe(96);
   });
 
   it('without friends going the card keeps who is pulling up and shows no badge', async () => {

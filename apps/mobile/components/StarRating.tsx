@@ -49,7 +49,7 @@ export function StarRating({ label, value, onChange, testID }: StarRatingProps) 
                 icon={Star}
                 size={30}
                 filled={filled}
-                color={filled ? theme.colors.primary : theme.colors.inputBorder}
+                color={filled ? theme.colors.warning : theme.colors.inputBorder}
                 strokeWidth={1.8}
               />
             </Pressable>

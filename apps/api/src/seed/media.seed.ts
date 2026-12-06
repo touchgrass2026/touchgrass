@@ -1,12 +1,11 @@
 import { LIMITS } from '@touchgrass/shared';
+import { readFile } from 'node:fs/promises';
 import { inArray } from 'drizzle-orm';
-import sharp from 'sharp';
 import { uuidv7 } from 'uuidv7';
 import type { ObjectStorage } from '../adapters/storage/storage.port.js';
 import type { Tx } from '../infra/database/database.module.js';
 import { mediaAssets, profilePhotos, type VariantKeys } from '../infra/database/schema/index.js';
 import { renderVariant } from '../modules/media/media.processor.js';
-import { avatarSvg, hashText } from './art.js';
 
 export interface MediaSeedSummary {
   profilePhotos: number;
@@ -20,25 +19,23 @@ interface Rendered {
   height: number;
 }
 
-/** Renders art into the three webp sizes once per design; people share a pool of designs. */
-async function render(
-  cache: Map<string, Promise<Rendered | null>>,
-  key: string,
-  svg: () => Buffer,
-) {
-  let hit = cache.get(key);
-  if (!hit) {
-    hit = (async () => {
-      const image = await sharp(svg()).jpeg({ quality: 88 }).toBuffer();
-      const [sm, md, lg] = await Promise.all(
-        LIMITS.imageSizes.map((size) => renderVariant(image, size)),
-      );
-      if (!sm || !md || !lg) return null;
-      return { sm: sm.buffer, md: md.buffer, lg: lg.buffer, width: lg.width, height: lg.height };
-    })();
-    cache.set(key, hit);
+/** How many seed members have a portrait (`faces/1.webp` … `faces/8.webp`, D-233). */
+export const SEED_FACES = 8;
+
+/** Renders a seed portrait into the three webp sizes, or null when its file is missing. */
+async function renderFace(face: number): Promise<Rendered | null> {
+  let image: Buffer;
+  try {
+    // Read from the source tree in both `src` (tests) and `dist` (the built seed CLI).
+    image = await readFile(new URL(`../../src/seed/faces/${String(face)}.webp`, import.meta.url));
+  } catch {
+    return null;
   }
-  return hit;
+  const [sm, md, lg] = await Promise.all(
+    LIMITS.imageSizes.map((size) => renderVariant(image, size)),
+  );
+  if (!sm || !md || !lg) return null;
+  return { sm: sm.buffer, md: md.buffer, lg: lg.buffer, width: lg.width, height: lg.height };
 }
 
 /** Stores rendered art as its own ready asset (own files), like an upload after processing. */
@@ -78,44 +75,42 @@ async function storeArt(
   return id;
 }
 
-/** 24 profile pictures: varied enough on screen, fast to seed. */
-const AVATAR_LOOKS = 24;
-
 /**
- * Pictures for the demo data: a profile picture for every seeded person without one. Plans and crews get no
- * drawn cover (D-231): without an upload they show their category's stock photo, as real plans do. Idempotent
- * (only fills what is missing); skipped when no storage is configured.
+ * Pictures for the demo data (D-233): seed members #1 to #8 get a real portrait (licensed, see
+ * `faces/CREDITS.md`); everyone else has no photo and shows two initials on a tint, as a real member without one
+ * does. Plans and crews get no drawn cover (D-231): without an upload they show their category's stock photo.
+ * Idempotent (only fills what is missing); skipped when no storage is configured.
  */
 export async function seedMedia(
   tx: Tx,
-  opts: { storage?: ObjectStorage; userIds: string[] },
+  opts: { storage?: ObjectStorage; faces: { userId: string; face: number }[] },
 ): Promise<MediaSeedSummary> {
   const summary: MediaSeedSummary = { profilePhotos: 0 };
   const { storage } = opts;
-  if (!storage) return summary;
+  if (!storage || opts.faces.length === 0) return summary;
   const now = new Date();
-  const cache = new Map<string, Promise<Rendered | null>>();
-
-  if (opts.userIds.length > 0) {
-    const withPhoto = new Set(
-      (
-        await tx
-          .select({ userId: profilePhotos.userId })
-          .from(profilePhotos)
-          .where(inArray(profilePhotos.userId, opts.userIds))
-      ).map((r) => r.userId),
-    );
-    for (const userId of opts.userIds) {
-      if (withPhoto.has(userId)) continue;
-      const look = hashText(userId) % AVATAR_LOOKS;
-      const art = await render(cache, `avatar:${String(look)}`, () => avatarSvg(look * 977 + 5));
-      if (!art) continue;
-      const mediaId = await storeArt(tx, storage, art, 'profile_photo', userId, now);
+  const withPhoto = new Set(
+    (
       await tx
-        .insert(profilePhotos)
-        .values({ id: uuidv7(), userId, mediaAssetId: mediaId, position: 0 }); // only people without a photo get here
-      summary.profilePhotos += 1;
-    }
+        .select({ userId: profilePhotos.userId })
+        .from(profilePhotos)
+        .where(
+          inArray(
+            profilePhotos.userId,
+            opts.faces.map((f) => f.userId),
+          ),
+        )
+    ).map((r) => r.userId),
+  );
+  for (const { userId, face } of opts.faces) {
+    if (withPhoto.has(userId)) continue;
+    const art = await renderFace(face);
+    if (!art) continue;
+    const mediaId = await storeArt(tx, storage, art, 'profile_photo', userId, now);
+    await tx
+      .insert(profilePhotos)
+      .values({ id: uuidv7(), userId, mediaAssetId: mediaId, position: 0 }); // only people without a photo get here
+    summary.profilePhotos += 1;
   }
   return summary;
 }

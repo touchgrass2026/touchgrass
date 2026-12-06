@@ -475,7 +475,7 @@ function PersonStoriesViewer({
                       icon={Heart}
                       size={24}
                       filled={story.liked}
-                      color={story.liked ? theme.colors.primary : media.text}
+                      color={story.liked ? theme.colors.danger : media.text}
                     />
                   </Pop>
                 </MediaButton>
@@ -533,7 +533,7 @@ function PersonStoriesViewer({
             />
             <Button
               label={t('common.cancel')}
-              variant="secondary"
+              variant="tertiary"
               onPress={() => {
                 setOptionsOpen(false);
               }}
@@ -691,7 +691,7 @@ function ViewersSheet({
                   </Text>
                 </View>
                 {v.liked ? (
-                  <Icon icon={Heart} size={20} filled color={theme.colors.primary} />
+                  <Icon icon={Heart} size={20} filled color={theme.colors.danger} />
                 ) : null}
               </View>
             );
@@ -709,7 +709,7 @@ function ViewersSheet({
           }
         />
       )}
-      <Button label={t('common.done')} variant="secondary" onPress={onClose} />
+      <Button label={t('common.done')} variant="tertiary" onPress={onClose} />
     </Sheet>
   );
 }

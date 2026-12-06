@@ -8,7 +8,7 @@ import { BackHandler, ScrollView, type ScrollViewInstance, StyleSheet, View } fr
 import { Avatar } from '../../../components/Avatar';
 import { BrandLogo } from '../../../components/BrandLogo';
 import { DiscoverMap } from '../../../components/DiscoverMap';
-import { EventCard } from '../../../components/EventCard';
+import { EventCard, type EventCardLayout } from '../../../components/EventCard';
 import { FeedSkeleton } from '../../../components/FeedSkeleton';
 import { NotificationBell } from '../../../components/NotificationBell';
 import { FreeNowStrip } from '../../../components/engagement/FreeNowStrip';
@@ -55,6 +55,9 @@ import { useTabPress } from '../../../src/lib/tab-press';
 import { useTheme } from '../../../src/theme/theme';
 
 const WHENS: FeedWhen[] = ['any', 'tonight', 'tomorrow', 'weekend'];
+/** How many of the main list's plans show as 4:5 posters before the calmer cards (D-233). */
+const POSTERS = 2;
+const LIST_LAYOUT: EventCardLayout = 'row';
 
 /**
  * Explore / Discover (F-DSC-01..08), calmer since D-231: a plain header with the date and weather, search and
@@ -226,11 +229,13 @@ export default function DiscoverScreen() {
                   ? t('explore.plansNear')
                   : t('explore.allPlans')}
             </Text>
-            {sections.rest.map((item) => (
+            {sections.rest.map((item, i) => (
               <EventCard
                 key={item.id}
                 event={item}
                 feed={item}
+                // The first plans as posters, then a calmer, shorter card (D-233).
+                layout={i < POSTERS ? 'poster' : LIST_LAYOUT}
                 onOpen={() => {
                   openEvent(item.id, feedPositionOf(item.id), sections.rest);
                 }}
@@ -241,7 +246,7 @@ export default function DiscoverScreen() {
         {feed.hasNextPage ? (
           <Button
             label={t('explore.showMorePlans')}
-            variant="secondary"
+            variant="tertiary"
             loading={feed.isFetchingNextPage}
             onPress={() => void feed.fetchNextPage()}
             testID="load-more-plans"
@@ -463,7 +468,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderWidth: 1,
   },
-  list: { gap: 28 },
+  list: { gap: 24 },
   search: {
     flexGrow: 1,
     flexShrink: 1,

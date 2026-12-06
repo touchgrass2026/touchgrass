@@ -48,7 +48,7 @@ export default async function UserDetailPage({
       {show360 ? (
         <Link
           href={`/admin/customers/${u.id}`}
-          className="flex min-h-11 items-center self-start rounded-control bg-primary px-6 font-bold text-on-primary"
+          className="flex min-h-11 items-center self-start rounded-control bg-primary px-6 font-semibold text-on-primary"
           data-testid="open-customer-360"
         >
           {t.customer.open}
@@ -222,7 +222,7 @@ export default async function UserDetailPage({
         />
         <button
           type="submit"
-          className="min-h-11 self-start rounded-control bg-primary px-6 font-bold text-on-primary"
+          className="min-h-11 self-start rounded-control bg-primary px-6 font-semibold text-on-primary"
         >
           {t.applySanction}
         </button>

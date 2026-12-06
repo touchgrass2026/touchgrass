@@ -9,6 +9,7 @@ import {
   capacityLabel,
   formatWhen,
   friendsGoingText,
+  hiddenSpotNote,
   locationLabel,
   rsvpLabel,
 } from '../src/features/events/format';
@@ -28,14 +29,22 @@ type FeedExtras = Pick<FeedItem, 'preview' | 'via' | 'reasons' | 'distanceMeters
  * no border on the photo, no lime: a list of cards is not a list of primary actions. The whole card is one
  * button whose label reads every fact, so the pills and faces inside are hidden from screen readers.
  */
+export type EventCardLayout = 'poster' | 'wide' | 'row';
+
 export function EventCard({
   event,
   onOpen,
   feed,
+  layout = 'poster',
 }: {
   event: EventSummary;
   onOpen: () => void;
   feed?: FeedExtras;
+  /**
+   * `poster` (default): the 4:5 photo with the text on it. `wide`: the same at 16:10, for the calmer part of a
+   * long list. `row`: a square thumbnail beside the text, the densest (D-233).
+   */
+  layout?: EventCardLayout;
 }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
@@ -108,6 +117,49 @@ export function EventCard({
   const status1 = status && !isGoing ? status : null;
   const facts = [going, status1 ?? topHost].filter((x): x is string => x !== null);
   const tone = event.status === 'cancelled' ? 'danger' : 'muted';
+  if (layout === 'row')
+    return (
+      <AnimatedPressable
+        accessibilityRole="button"
+        accessibilityLabel={summary}
+        accessibilityHint={t('a11y.opensScreen', { screen: event.title })}
+        onPress={onOpen}
+        testID={`event-${event.slug}`}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
+        style={[styles.rowCard, press.scaleStyle]}
+      >
+        <View
+          style={[
+            styles.thumb,
+            { borderRadius: theme.radii.md, backgroundColor: theme.colors.surfaceRaised },
+          ]}
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+        >
+          <PlanCover plan={event} size="sm" testID={`cover-${event.slug}`} />
+        </View>
+        <View
+          style={styles.rowText}
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+        >
+          <Text variant="overline" numberOfLines={1} style={styles.when}>
+            {when}
+          </Text>
+          <Text variant="heading" numberOfLines={2}>
+            {event.title}
+          </Text>
+          <Text variant="overline" tone="muted" numberOfLines={1} style={styles.regular}>
+            {place}
+          </Text>
+          <Text variant="overline" tone={tone} numberOfLines={1} style={styles.regular}>
+            {isGoing ? `${t('events.youreGoing')} · ` : ''}
+            {friendsLine ?? facts.join(' · ')}
+          </Text>
+        </View>
+      </AnimatedPressable>
+    );
   return (
     <AnimatedPressable
       accessibilityRole="button"
@@ -122,12 +174,22 @@ export function EventCard({
       <View
         style={[
           styles.photo,
+          layout === 'wide' ? styles.photoWide : null,
           { borderRadius: theme.radii.lg, backgroundColor: theme.colors.surfaceRaised },
         ]}
         importantForAccessibility="no-hide-descendants"
         accessibilityElementsHidden
       >
-        <PlanCover plan={event} size="md" testID={`cover-${event.slug}`} />
+        <PlanCover
+          plan={event}
+          size="md"
+          mysteryNote={
+            event.mystery
+              ? hiddenSpotNote(t, event.location, (iso) => formatWhen(iso, i18n.language))
+              : null
+          }
+          testID={`cover-${event.slug}`}
+        />
         <LinearGradient
           // Text sits on the lower part of the photo, always on the scrim (D-233: clear to 65 % black over the
           // lower 45 %, nothing over the top half).
@@ -142,7 +204,11 @@ export function EventCard({
           )}
         </View>
         <View style={styles.photoText}>
-          <Text variant="title" numberOfLines={2} style={styles.onPhoto}>
+          <Text
+            variant={layout === 'wide' ? 'heading' : 'title'}
+            numberOfLines={2}
+            style={styles.onPhoto}
+          >
             {event.title}
           </Text>
           <Text variant="overline" numberOfLines={1} style={styles.onPhotoWhen}>
@@ -256,6 +322,8 @@ function feedDetails(
 
 /** Explore's plan photos are portrait, like a poster (D-233). */
 const PHOTO_RATIO = 4 / 5;
+/** The calmer list card (D-233). */
+const WIDE_RATIO = 16 / 10;
 
 const styles = StyleSheet.create({
   card: { gap: 10 },
@@ -266,7 +334,12 @@ const styles = StyleSheet.create({
     padding: 14,
     overflow: 'hidden',
   },
+  photoWide: { aspectRatio: WIDE_RATIO, padding: 12 },
   scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%' },
+  rowCard: { flexDirection: 'row', gap: 14, alignItems: 'center' },
+  thumb: { width: 96, height: 96, overflow: 'hidden' },
+  rowText: { flex: 1, gap: 2 },
+  when: { fontWeight: '500' },
   topRow: { flexDirection: 'row', justifyContent: 'flex-start', gap: 8 },
   photoText: { gap: 2 },
   onPhoto: { color: media.text, marginBottom: 4 },

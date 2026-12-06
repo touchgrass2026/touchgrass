@@ -76,12 +76,12 @@ export function ProfileCard(p: ProfileCardProps) {
       {p.photos.length > 0 ? <PhotoPager photos={p.photos} /> : null}
       <View style={styles.identity}>
         <View style={styles.titleRow}>
-          <Text variant="title" style={styles.shrink}>
+          <Text variant="display" style={styles.shrink}>
             {p.displayName}
           </Text>
           {p.age !== undefined && p.age !== null ? (
             <Text
-              variant="title"
+              variant="display"
               tone="muted"
               accessibilityRole="text"
               style={styles.age}
@@ -247,7 +247,7 @@ function TagSection({
               {
                 borderRadius: theme.radii.sm,
                 backgroundColor: theme.colors.surface,
-                borderColor: tag.highlight ? theme.colors.primary : theme.colors.border,
+                borderColor: tag.highlight ? theme.colors.selected : theme.colors.hairline,
               },
             ]}
           >

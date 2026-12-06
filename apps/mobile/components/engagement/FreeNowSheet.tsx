@@ -1,4 +1,4 @@
-import type { FreeNowItem } from '@touchgrass/shared';
+import { categoryHues, type FreeNowItem } from '@touchgrass/shared';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -59,7 +59,7 @@ export function FreeNowSheet({ item, onClose }: { item: FreeNowItem | null; onCl
             photo={person.photo}
             name={person.displayName}
             size={56}
-            ring={theme.colors.primary}
+            ring={categoryHues.amber.solid}
           />
           <View style={styles.grow}>
             <Text variant="heading" accessibilityRole="header">
@@ -104,7 +104,7 @@ export function FreeNowSheet({ item, onClose }: { item: FreeNowItem | null; onCl
         <View style={styles.row}>
           <Button
             label={t('free.message')}
-            variant="secondary"
+            variant="tertiary"
             loading={startDirect.isPending}
             style={styles.grow}
             onPress={() => {
@@ -122,7 +122,7 @@ export function FreeNowSheet({ item, onClose }: { item: FreeNowItem | null; onCl
           />
           <Button
             label={t('free.planTogether')}
-            variant="secondary"
+            variant="tertiary"
             style={styles.grow}
             onPress={() => {
               close();

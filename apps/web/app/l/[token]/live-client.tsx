@@ -88,7 +88,7 @@ export function LiveClient({
           <p>{t.sosBody}</p>
           <a
             href={`tel:${emergency}`}
-            className="flex min-h-11 items-center self-start rounded-control bg-primary px-6 font-bold text-on-primary"
+            className="flex min-h-11 items-center self-start rounded-control bg-primary px-6 font-semibold text-on-primary"
           >
             {t.call112}
           </a>
@@ -115,7 +115,7 @@ export function LiveClient({
             href={`https://www.google.com/maps/search/?api=1&query=${p.lat.toFixed(6)},${p.lng.toFixed(6)}`}
             rel="noopener noreferrer"
             target="_blank"
-            className="flex min-h-11 items-center self-start rounded-control bg-primary px-6 font-bold text-on-primary"
+            className="flex min-h-11 items-center self-start rounded-control bg-primary px-6 font-semibold text-on-primary"
           >
             {t.openMaps}
           </a>

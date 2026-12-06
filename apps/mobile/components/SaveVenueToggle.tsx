@@ -19,7 +19,7 @@ export function SaveVenueToggle({ venueId, name }: { venueId: string; name: stri
         <Icon
           icon={Heart}
           size={18}
-          color={isSaved ? theme.colors.primary : theme.colors.textMuted}
+          color={isSaved ? theme.colors.text : theme.colors.textMuted}
           filled={isSaved}
         />
       }

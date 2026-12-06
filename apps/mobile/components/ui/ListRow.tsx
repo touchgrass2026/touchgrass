@@ -109,7 +109,7 @@ export function SwitchRow({
         value={value}
         disabled={disabled}
         onValueChange={onChange}
-        trackColor={{ true: theme.colors.primary, false: theme.colors.border }}
+        trackColor={{ true: theme.colors.success, false: theme.colors.surfaceHigh }}
       />
     </View>
   );

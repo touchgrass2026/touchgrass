@@ -42,7 +42,7 @@ export default async function UsersPage({
         />
         <button
           type="submit"
-          className="min-h-11 rounded-control bg-primary px-6 font-bold text-on-primary"
+          className="min-h-11 rounded-control bg-primary px-6 font-semibold text-on-primary"
         >
           {t.search}
         </button>

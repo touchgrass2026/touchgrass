@@ -16,6 +16,7 @@ import {
   LoadingState,
   OfflineState,
   Screen,
+  SCREEN_GUTTER,
   Text,
   TextField,
 } from '../../../components/ui';
@@ -255,12 +256,12 @@ export default function SquadScreen() {
     <Screen testID="squad-screen" onRefresh={refresh}>
       {/* Title with Activity as a compact header action; Crews has its own tab (D-230). */}
       <View style={styles.header}>
-        <Text variant="title" accessibilityRole="header" style={styles.grow}>
+        <Text variant="display" accessibilityRole="header" style={styles.grow}>
           {t('squad.title')}
         </Text>
         <Button
           label={t('squad.tabActivity')}
-          variant={section === 'activity' ? 'ghost' : 'secondary'}
+          variant="tertiary"
           selected={section === 'activity'}
           onPress={() => {
             setQuery('');
@@ -272,7 +273,7 @@ export default function SquadScreen() {
       {!searching && section !== 'suggestions' && (suggestions.data?.items.length ?? 0) > 0 ? (
         <SuggestionStrip
           items={suggestions.data?.items.slice(0, 10) ?? []}
-          gutter={20}
+          gutter={SCREEN_GUTTER}
           onOpen={open}
         />
       ) : null}

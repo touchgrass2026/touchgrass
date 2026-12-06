@@ -137,7 +137,7 @@ export function ChallengeForm({
       <button
         type="submit"
         disabled={pending}
-        className="min-h-11 self-start rounded-control bg-primary px-6 font-bold text-on-primary disabled:opacity-50"
+        className="min-h-11 self-start rounded-control bg-primary px-6 font-semibold text-on-primary disabled:opacity-50"
       >
         {t.save}
       </button>

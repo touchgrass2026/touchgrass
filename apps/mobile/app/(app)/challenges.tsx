@@ -88,7 +88,7 @@ function ChallengeCard({ c }: { c: ChallengeView }) {
                 styles.fill,
                 {
                   width: `${Math.round((c.progress / c.target) * 100)}%`,
-                  backgroundColor: theme.colors.primary,
+                  backgroundColor: theme.colors.text,
                 },
               ]}
             />

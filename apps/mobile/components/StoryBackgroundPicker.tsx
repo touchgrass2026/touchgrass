@@ -50,7 +50,7 @@ function Swatch({
         styles.swatch,
         {
           borderRadius: theme.radii.sm,
-          borderColor: selected ? theme.colors.primary : theme.colors.border,
+          borderColor: selected ? theme.colors.selected : theme.colors.hairline,
           borderWidth: selected ? 3 : 1,
         },
       ]}
@@ -58,7 +58,7 @@ function Swatch({
       <View style={[StyleSheet.absoluteFill, styles.inner]}>{children}</View>
       {/* Not by colour alone: the chosen one also carries a check. */}
       {selected ? (
-        <View style={[styles.check, { backgroundColor: theme.colors.primary }]}>
+        <View style={[styles.check, { backgroundColor: theme.colors.selected }]}>
           <Icon icon={Check} size={14} color={theme.colors.onPrimary} />
         </View>
       ) : null}

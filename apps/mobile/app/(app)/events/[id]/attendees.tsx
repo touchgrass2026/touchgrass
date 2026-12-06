@@ -112,14 +112,14 @@ export default function AttendeesScreen() {
                   <>
                     <Button
                       label={t('events.addCohost')}
-                      variant="secondary"
+                      variant="tertiary"
                       onPress={() => {
                         run({ action: 'add', userId: a.person.id, role: 'co_host' });
                       }}
                     />
                     <Button
                       label={t('events.addWelcomeHost')}
-                      variant="secondary"
+                      variant="tertiary"
                       onPress={() => {
                         run({ action: 'add', userId: a.person.id, role: 'welcome_host' });
                       }}

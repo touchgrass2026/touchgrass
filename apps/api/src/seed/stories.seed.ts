@@ -1,5 +1,6 @@
 import { LIMITS } from '@touchgrass/shared';
 import { and, eq, gt, inArray, sql } from 'drizzle-orm';
+import { readFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import { uuidv7 } from 'uuidv7';
 import type { ObjectStorage } from '../adapters/storage/storage.port.js';
@@ -13,8 +14,27 @@ export interface StoriesSeedSummary {
 }
 
 const HOUR_MS = 3_600_000;
-const COLOURS = ['#2F5D3A', '#C9F24D', '#1A5FD0', '#E8710A', '#7B3FD1'];
+const COLOURS = ['#2F5D3A', '#1F211F', '#183A55', '#4C3914', '#33285A'];
 const CAPTIONS = ['Sunset at Durgam Cheruvu', 'Irani chai stop', '', 'Morning run done', ''];
+/** A real photo per story (D-233): the web app's licensed stock covers, matched to the caption. */
+const PHOTOS = ['photography', 'chai', 'cafe', 'run', 'street-food'];
+
+/** The story's picture: a stock cover photo, else (no web app checkout) a quiet flat colour. */
+async function storyImage(i: number): Promise<Buffer> {
+  try {
+    const name = PHOTOS[i % PHOTOS.length] ?? 'cafe';
+    return await readFile(new URL(`../../../web/public/covers/${name}.webp`, import.meta.url));
+  } catch {
+    const colour = COLOURS[i % COLOURS.length] ?? '#1F211F';
+    return sharp(
+      Buffer.from(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350"><rect width="100%" height="100%" fill="${colour}"/></svg>`,
+      ),
+    )
+      .jpeg()
+      .toBuffer();
+  }
+}
 
 /**
  * Phase 13 seed: squad stories for member #2 to open — three of their squad posted in the last few hours
@@ -61,11 +81,7 @@ export async function seedStories(
       .limit(1);
     if (live.length === 0 && authors.length > 0) {
       for (const [i, author] of authors.entries()) {
-        const colour = COLOURS[i % COLOURS.length] as string;
-        const svg = Buffer.from(
-          `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350"><rect width="100%" height="100%" fill="${colour}"/><circle cx="540" cy="${String(500 + i * 80)}" r="260" fill="#ffffff" fill-opacity="0.22"/></svg>`,
-        );
-        const image = await sharp(svg).jpeg().toBuffer();
+        const image = await storyImage(i);
         const mediaId = uuidv7();
         const [sm, md, lg] = await Promise.all(
           LIMITS.imageSizes.map((s) => renderVariant(image, s)),

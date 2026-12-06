@@ -8,7 +8,7 @@ export function AppLinks({ deepLink, t }: { deepLink: string; t: Translation['sh
     <div className="flex flex-col gap-3">
       <a
         href={deepLink}
-        className="min-h-11 rounded-control bg-primary px-6 py-3 text-center font-bold text-on-primary"
+        className="min-h-11 rounded-control bg-primary px-6 py-3 text-center font-semibold text-on-primary"
       >
         {t.openInApp}
       </a>

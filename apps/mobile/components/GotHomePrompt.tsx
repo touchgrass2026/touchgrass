@@ -48,7 +48,7 @@ export function GotHomePrompt({ status, testID }: { status: GotHomeStatus; testI
       </Text>
       <Button
         label={t('safety.gotHome.addContact')}
-        variant="secondary"
+        variant="tertiary"
         onPress={() => {
           router.push('/safety/contacts');
         }}
@@ -70,7 +70,7 @@ export function GotHomePrompt({ status, testID }: { status: GotHomeStatus; testI
           {phones.length > 0 ? (
             <Button
               label={t('safety.gotHome.textAgain')}
-              variant="secondary"
+              variant="tertiary"
               accessibilityHint={t('safety.gotHome.homeHint')}
               onPress={() => void textContacts().catch(() => undefined)}
               testID={`${testID}-text-again`}
@@ -94,7 +94,7 @@ export function GotHomePrompt({ status, testID }: { status: GotHomeStatus; testI
           {status.canSnooze ? (
             <Button
               label={t('safety.gotHome.notYet')}
-              variant="secondary"
+              variant="tertiary"
               accessibilityHint={t('safety.gotHome.notYetHint')}
               loading={snooze.isPending}
               onPress={() => {

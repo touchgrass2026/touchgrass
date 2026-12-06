@@ -182,6 +182,11 @@ describe('design tokens', () => {
         for (const stop of g.colors) expect(contrastRatio(g.ink, stop)).toBeGreaterThanOrEqual(4.5);
       });
     }
+    it('every gradient is dark and photo-adjacent, never a bright UI gradient (D-233)', () => {
+      for (const name of STORY_GRADIENT_NAMES)
+        for (const stop of storyGradients[name].colors)
+          expect(relativeLuminance(stop)).toBeLessThan(0.1);
+    });
     for (const name of STORY_SOLID_NAMES) {
       it(`${name}: the card's text reads on the solid (4.5:1)`, () => {
         const s = storySolids[name];

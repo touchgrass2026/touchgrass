@@ -104,7 +104,8 @@ describe('avatar initials (D-233)', () => {
 });
 
 describe('haptics (D-233)', () => {
-  it('buzzes for a seat, a check-in and a destructive confirm only', () => {
+  it('buzzes for a seat, a check-in, a destructive confirm and a refresh only', () => {
+    haptics.refresh();
     haptics.pulledUp();
     haptics.checkedIn();
     haptics.destructive();

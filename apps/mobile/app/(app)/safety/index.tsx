@@ -91,7 +91,7 @@ export default function SafetyCentreScreen() {
       />
       <Button
         label={t('safety.manageContacts')}
-        variant="secondary"
+        variant="tertiary"
         onPress={() => {
           router.push('/safety/contacts');
         }}
@@ -131,7 +131,7 @@ export default function SafetyCentreScreen() {
       {me.data && !me.data.verified ? (
         <Button
           label={t('safety.verifyCta')}
-          variant="secondary"
+          variant="tertiary"
           onPress={() => {
             router.push('/verification');
           }}
@@ -154,7 +154,7 @@ export default function SafetyCentreScreen() {
       <Text>{t('safety.reportBody')}</Text>
       <Button
         label={t('safety.reportCta')}
-        variant="secondary"
+        variant="tertiary"
         onPress={() =>
           void Linking.openURL(
             `mailto:${SAFETY_EMAIL}?subject=${encodeURIComponent(t('safety.reportSubject'))}`,

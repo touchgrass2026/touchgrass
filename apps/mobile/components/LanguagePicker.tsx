@@ -25,7 +25,7 @@ export function LanguagePicker() {
           <Button
             key={code}
             label={t(`settings.languageNames.${code}`)}
-            variant={code === current ? 'primary' : 'ghost'}
+            variant={code === current ? 'secondary' : 'tertiary'}
             selected={code === current}
             accessibilityRole="radio"
             accessibilityHint={t('a11y.languageHint')}

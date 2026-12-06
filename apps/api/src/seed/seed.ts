@@ -20,7 +20,7 @@ import { type EngagementSeedSummary, seedEngagement } from './engagement.seed.js
 import { type SafetySeedSummary, seedSafety } from './safety.seed.js';
 import { type NotificationsSeedSummary, seedNotifications } from './notifications.seed.js';
 import { type AdminConsoleSeedSummary, seedAdminConsole } from './admin-console.seed.js';
-import { type MediaSeedSummary, seedMedia } from './media.seed.js';
+import { type MediaSeedSummary, SEED_FACES, seedMedia } from './media.seed.js';
 import { type StoriesSeedSummary, seedStories } from './stories.seed.js';
 import type { ObjectStorage } from '../adapters/storage/storage.port.js';
 import { seedReference } from './reference.js';
@@ -211,10 +211,10 @@ export async function seed(
     const notificationsSummary = await seedNotifications(tx, { memberIds });
     const adminConsoleSummary = await seedAdminConsole(tx, { cityId: city.id, memberIds, adminId });
     const storiesSummary = await seedStories(tx, { memberIds, storage: opts.storage });
-    // Last, so everyone created above gets a profile picture.
+    // Portraits for members #1 to #8 (D-233); everyone else shows their initials.
     const mediaSummary = await seedMedia(tx, {
       storage: opts.storage,
-      userIds: [adminId, ...memberIds],
+      faces: memberIds.slice(0, SEED_FACES).map((userId, i) => ({ userId, face: i + 1 })),
     });
 
     const count = async (table: string): Promise<number> => {

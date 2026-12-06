@@ -21,7 +21,7 @@ export default function SettingsScreen() {
     <Screen testID="settings-screen">
       <View style={styles.header}>
         <BackButton testID="settings-back" />
-        <Text variant="title" accessibilityRole="header">
+        <Text variant="display" accessibilityRole="header">
           {t('settings.title')}
         </Text>
       </View>

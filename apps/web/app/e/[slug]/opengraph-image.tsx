@@ -1,12 +1,15 @@
 import { strings } from '../../../lib/i18n';
-import { OG_SIZE, ogCard } from '../../../lib/og-card';
+import { coverBytes, OG_SIZE, ogCard } from '../../../lib/og-card';
 import { fill, formatWhen, publicEvent } from '../../../lib/public-api';
 
 export const size = OG_SIZE;
 export const contentType = 'image/png';
 export const alt = 'TouchGrass plan';
 
-/** A readable card for plans without a cover (and the teaser for invite-only ones), never the exact spot. */
+/**
+ * The plan's share card (D-233): its cover (or stock photo; none for mystery plans) under a scrim, the title,
+ * the date and the area; the teaser for invite-only ones. Never the exact spot.
+ */
 export default async function PlanOgImage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const e = await publicEvent(slug);
@@ -15,8 +18,10 @@ export default async function PlanOgImage({ params }: { params: Promise<{ slug: 
   if (e.access === 'teaser')
     return ogCard(fill(t.privateTitle, { name: e.hostName }), formatWhen(e.startsAt, 'en'));
   const area = e.areaName ?? 'Hyderabad';
+  const photo = e.mystery ? null : await coverBytes(e);
   return ogCard(
     e.title,
     `${formatWhen(e.startsAt, 'en')} · ${e.mystery ? fill(t.mysteryArea, { area }) : area}`,
+    { photo },
   );
 }

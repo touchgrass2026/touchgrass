@@ -52,7 +52,7 @@ export function InviteButton({
             className={
               again
                 ? 'min-h-11 rounded-control border border-input px-4 font-bold disabled:opacity-50'
-                : 'min-h-11 rounded-control bg-primary px-4 font-bold text-on-primary disabled:opacity-50'
+                : 'min-h-11 rounded-control bg-primary px-4 font-semibold text-on-primary disabled:opacity-50'
             }
             aria-label={(again ? t.inviteAgainName : t.inviteName).replace('{{name}}', name)}
           >

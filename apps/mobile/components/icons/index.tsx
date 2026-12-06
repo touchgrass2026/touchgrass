@@ -20,7 +20,7 @@ export type GlyphIcon = ComponentType<GlyphProps>;
 function glyph(name: GlyphName): GlyphIcon {
   function TouchGrassIcon({
     size = 24,
-    color = '#F4F5F0',
+    color = '#ECECE6',
     strokeWidth = 1.75,
     fill = 'none',
     accent,

@@ -107,13 +107,11 @@ export default function PlansScreen() {
   return (
     <Screen testID="plans-screen" onRefresh={refresh}>
       {/* A light header (D-231): the dock's lime + is the one big Plot; votes and Plot are small actions here. */}
+      {/* Large title (D-233): the small actions sit on their own row above it, so it never wraps. */}
       <View style={styles.header}>
-        <Text variant="title" accessibilityRole="header" style={styles.grow}>
-          {t('events.title')}
-        </Text>
         <Button
           label={t('proposals.list')}
-          variant="ghost"
+          variant="tertiary"
           icon={Poll}
           testID="open-proposals"
           onPress={() => {
@@ -129,13 +127,16 @@ export default function PlansScreen() {
           }}
         />
       </View>
+      <Text variant="display" accessibilityRole="header" style={styles.largeTitle}>
+        {t('events.title')}
+      </Text>
       {body}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  grow: { flex: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 },
+  largeTitle: { marginTop: -16 },
   next: { gap: 10 },
 });

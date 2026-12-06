@@ -82,15 +82,15 @@ export function UpdateCard({ onRestart, onLater }: { onRestart: () => void; onLa
         style={[
           styles.card,
           {
-            backgroundColor: theme.colors.surface,
-            borderColor: theme.colors.border,
+            backgroundColor: theme.colors.surfaceRaised,
+            borderColor: theme.colors.hairline,
             borderRadius: theme.radii.lg,
           },
         ]}
       >
         <View style={styles.row}>
-          <View style={[styles.icon, { backgroundColor: theme.colors.primary }]}>
-            <Icon icon={Download} size={18} color={theme.colors.onPrimary} />
+          <View style={[styles.icon, { backgroundColor: theme.colors.surfaceHigh }]}>
+            <Icon icon={Download} size={18} color={theme.colors.text} />
           </View>
           <View style={styles.text}>
             <Text variant="heading">{t('update.title')}</Text>
@@ -116,11 +116,8 @@ const styles = StyleSheet.create({
   card: {
     padding: 14,
     gap: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    shadowColor: '#000',
-    shadowOpacity: 0.25,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
+    // Floating chrome on dark: a raised surface and a hairline, no drop shadow (D-233).
+    borderWidth: 1,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   icon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },

@@ -48,7 +48,7 @@ export default async function FeatureFlagsPage() {
               <input type="hidden" name="enabled" value={String(!f.enabled)} />
               <button
                 type="submit"
-                className="min-h-11 rounded-control bg-primary px-4 font-bold text-on-primary"
+                className="min-h-11 rounded-control bg-primary px-4 font-semibold text-on-primary"
                 aria-label={`${f.key}: ${t.toggle.replace('{{state}}', f.enabled ? t.disabled : t.enabled)}`}
               >
                 {t.toggle.replace('{{state}}', f.enabled ? t.disabled : t.enabled)}

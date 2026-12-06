@@ -290,8 +290,8 @@ export const categoryHues: Record<CategoryHueName, CategoryHue> = {
   },
 };
 /**
- * Story card backgrounds (D-212): gradients drawn from the category hues plus the brand's own matcha, and a row
- * of solid colours. Each carries the ink its text is set in; tokens.test.ts checks it against every stop. Photo
+ * Story card backgrounds (D-212, D-233): dark gradients drawn from the category art plus the brand's own matcha,
+ * and a row of solid colours. Each carries the ink its text is set in; tokens.test.ts checks it against every stop. Photo
  * backgrounds (a plan's cover, or the member's own picture) use `media.text` on the `media` scrims instead.
  */
 export interface StoryFill {
@@ -307,29 +307,32 @@ export const STORY_GRADIENT_NAMES = [
   'night',
 ] as const;
 export type StoryGradientName = (typeof STORY_GRADIENT_NAMES)[number];
+// Since D-233 every story fill is dark and photo-adjacent (the category art's lower stops), with chalk text: no
+// bright UI gradients. The names are kept so stories already posted keep a background.
 export const storyGradients: Record<StoryGradientName, StoryFill> = {
-  // amber to coral
-  sunset: { colors: [categoryHues.amber.solid, categoryHues.coral.solid], ink: palette.ink950 },
-  // violet to sky
-  dusk: { colors: [categoryHues.violet.solid, categoryHues.sky.solid], ink: palette.ink950 },
-  // teal to green
-  lagoon: { colors: [categoryHues.teal.solid, categoryHues.green.solid], ink: palette.ink950 },
-  // rose to violet
-  bloom: { colors: [categoryHues.rose.solid, categoryHues.violet.solid], ink: palette.ink950 },
+  // amber dusk into coral night
+  sunset: { colors: [categoryHues.amber.art[1], categoryHues.coral.art[2]], ink: palette.chalk100 },
+  // violet into night sky
+  dusk: { colors: [categoryHues.violet.art[1], categoryHues.sky.art[2]], ink: palette.chalk100 },
+  // deep teal into green night
+  lagoon: { colors: [categoryHues.teal.art[1], categoryHues.green.art[2]], ink: palette.chalk100 },
+  // rose into violet night
+  bloom: { colors: [categoryHues.rose.art[1], categoryHues.violet.art[2]], ink: palette.chalk100 },
   // dark matcha
-  matcha: { colors: [categoryHues.green.art[1], palette.ink950], ink: palette.bone50 },
+  matcha: { colors: [categoryHues.green.art[1], palette.ink950], ink: palette.chalk100 },
   // deep sky to night violet
-  night: { colors: [categoryHues.sky.art[1], categoryHues.violet.art[2]], ink: palette.bone50 },
+  night: { colors: [categoryHues.sky.art[1], categoryHues.violet.art[2]], ink: palette.chalk100 },
 };
 export const STORY_SOLID_NAMES = ['lime', 'forest', 'bone', 'coral', 'sky', 'violet'] as const;
 export type StorySolidName = (typeof STORY_SOLID_NAMES)[number];
+/** Solid story backgrounds: the brand lime, ink, chalk, and three deep hues (D-233: no bright fills). */
 export const storySolids: Record<StorySolidName, { color: string; ink: string }> = {
   lime: { color: palette.lime400, ink: palette.ink950 },
-  forest: { color: palette.ink950, ink: palette.bone50 },
-  bone: { color: palette.bone50, ink: palette.ink950 },
-  coral: { color: categoryHues.coral.solid, ink: palette.ink950 },
-  sky: { color: categoryHues.sky.solid, ink: palette.ink950 },
-  violet: { color: categoryHues.violet.solid, ink: palette.ink950 },
+  forest: { color: palette.ink950, ink: palette.chalk100 },
+  bone: { color: palette.chalk100, ink: palette.ink950 },
+  coral: { color: categoryHues.coral.art[1], ink: palette.chalk100 },
+  sky: { color: categoryHues.sky.art[1], ink: palette.chalk100 },
+  violet: { color: categoryHues.violet.art[1], ink: palette.chalk100 },
 };
 /**
  * Durations in ms (D-233): press feedback 110, screens and sheets 240, nothing over 400 except a shared cover
