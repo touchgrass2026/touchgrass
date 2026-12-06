@@ -38,7 +38,7 @@ export default async function FeatureFlagsPage() {
         {flags.items.map((f) => (
           <li
             key={f.key}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-border px-4 py-2"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-control border-2 border-border px-4 py-2"
             data-testid={`flag-${f.key}`}
           >
             <span className="font-mono font-semibold">{f.key}</span>
@@ -48,7 +48,7 @@ export default async function FeatureFlagsPage() {
               <input type="hidden" name="enabled" value={String(!f.enabled)} />
               <button
                 type="submit"
-                className="min-h-11 rounded-full bg-primary px-4 font-bold text-on-primary"
+                className="min-h-11 rounded-control bg-primary px-4 font-bold text-on-primary"
                 aria-label={`${f.key}: ${t.toggle.replace('{{state}}', f.enabled ? t.disabled : t.enabled)}`}
               >
                 {t.toggle.replace('{{state}}', f.enabled ? t.disabled : t.enabled)}

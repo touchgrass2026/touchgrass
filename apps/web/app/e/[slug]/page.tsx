@@ -61,7 +61,7 @@ export default async function EventSharePage({ params, searchParams }: Props) {
 
   return (
     <main lang={language} className="mx-auto flex min-h-dvh max-w-xl flex-col gap-8 px-4 py-8">
-      <Link href="/" className="text-xl font-extrabold tracking-tight text-primary">
+      <Link href="/" className="text-xl font-extrabold tracking-tight text-text">
         {BRAND.name}
       </Link>
       {e.access === 'teaser' ? (
@@ -84,17 +84,17 @@ export default async function EventSharePage({ params, searchParams }: Props) {
             <img
               src={e.cover ? e.cover.md : `/covers/${e.coverPhoto ?? ''}.webp`}
               alt=""
-              className="aspect-square w-full rounded-2xl object-cover"
+              className="aspect-[4/3] w-full rounded-card object-cover"
             />
           ) : null}
           {e.type === 'curated' ? (
-            <p className="self-start rounded-full bg-primary px-3 py-1 font-bold text-on-primary">
+            <p className="self-start rounded-chip bg-surface-alt px-3 py-1 text-sm font-semibold text-text">
               {t.share.curated}
             </p>
           ) : null}
           {e.onlyFor ? (
             <div className="flex flex-col gap-1" data-testid="share-only-for">
-              <p className="self-start rounded-full border-2 border-border px-3 py-1 font-bold">
+              <p className="self-start rounded-chip border border-border px-3 py-1 font-bold">
                 {e.onlyFor === 'man' ? t.share.menOnly : t.share.womenOnly}
               </p>
               <p className="text-base text-muted">
@@ -104,11 +104,11 @@ export default async function EventSharePage({ params, searchParams }: Props) {
           ) : null}
           <h1 className="text-4xl font-extrabold leading-tight">{e.title}</h1>
           {e.status === 'cancelled' ? (
-            <p role="status" className="rounded-xl border-2 border-border px-4 py-3 font-bold">
+            <p role="status" className="rounded-control border border-border px-4 py-3 font-bold">
               {t.share.cancelled}
             </p>
           ) : e.status === 'completed' ? (
-            <p role="status" className="rounded-xl border-2 border-border px-4 py-3 font-bold">
+            <p role="status" className="rounded-control border border-border px-4 py-3 font-bold">
               {t.share.ended}
             </p>
           ) : null}
@@ -135,13 +135,13 @@ export default async function EventSharePage({ params, searchParams }: Props) {
           </dl>
           <p className="text-lg">{fill(t.share.hostedBy, { name: e.hostName })}</p>
           <ul className="flex flex-wrap gap-2 font-semibold">
-            <li className="rounded-full border-2 border-border px-3 py-1">
+            <li className="rounded-chip border border-border px-3 py-1">
               {fill(t.share.going, { count: e.goingCount })}
             </li>
-            <li className="rounded-full border-2 border-border px-3 py-1">
+            <li className="rounded-chip border border-border px-3 py-1">
               {fillCount(t.share, 'spotsLeft', e.spotsLeft)}
             </li>
-            <li className="rounded-full border-2 border-border px-3 py-1">
+            <li className="rounded-chip border border-border px-3 py-1">
               {e.pricePaise === 0 ? t.share.free : formatPaise(e.pricePaise, language)}
             </li>
           </ul>

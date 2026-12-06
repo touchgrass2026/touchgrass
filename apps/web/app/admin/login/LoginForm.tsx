@@ -130,7 +130,7 @@ export function LoginForm({ firebase }: { firebase: FirebaseWebConfig | null }) 
             onChange={(e) => {
               setPhone(e.target.value);
             }}
-            className="min-h-11 rounded-xl border-2 border-input bg-surface px-3 text-text"
+            className="min-h-11 rounded-control border-2 border-input bg-surface px-3 text-text"
           />
         </label>
         {sent ? (
@@ -147,7 +147,7 @@ export function LoginForm({ firebase }: { firebase: FirebaseWebConfig | null }) 
               onChange={(e) => {
                 setCode(e.target.value.replace(/\D/g, '').slice(0, 6));
               }}
-              className="min-h-11 rounded-xl border-2 border-input bg-surface px-3 text-text"
+              className="min-h-11 rounded-control border-2 border-input bg-surface px-3 text-text"
             />
           </label>
         ) : null}
@@ -159,7 +159,7 @@ export function LoginForm({ firebase }: { firebase: FirebaseWebConfig | null }) 
         <button
           type="submit"
           disabled={busy}
-          className="min-h-11 rounded-full bg-primary px-6 font-bold text-on-primary disabled:opacity-50"
+          className="min-h-11 rounded-control bg-primary px-6 font-bold text-on-primary disabled:opacity-50"
         >
           {sent ? t.verify : t.sendCode}
         </button>

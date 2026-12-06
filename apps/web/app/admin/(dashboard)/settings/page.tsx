@@ -53,12 +53,12 @@ export default async function SettingsPage() {
               min={0}
               max={1000}
               defaultValue={s.value}
-              className="min-h-11 rounded-xl border-2 border-input bg-surface px-3 text-text"
+              className="min-h-11 rounded-control border-2 border-input bg-surface px-3 text-text"
             />
           </label>
           <button
             type="submit"
-            className="min-h-11 rounded-full bg-primary px-6 font-bold text-on-primary"
+            className="min-h-11 rounded-control bg-primary px-6 font-bold text-on-primary"
           >
             {t.save}
           </button>

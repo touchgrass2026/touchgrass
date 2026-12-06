@@ -26,7 +26,7 @@ export function AdminNotice() {
       role={failed ? 'alert' : 'status'}
       data-testid={failed ? 'admin-failed' : 'admin-saved'}
       className={`admin-card flex items-start justify-between gap-3 ${
-        failed ? 'border-[color:var(--tg-danger)]' : 'border-primary'
+        failed ? 'border-[color:var(--tg-danger)]' : 'border-selected'
       }`}
     >
       <div className="flex flex-col gap-1">

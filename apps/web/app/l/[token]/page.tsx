@@ -27,7 +27,7 @@ export default async function LiveLocationPage({ params, searchParams }: Props) 
   const view = await liveView(token);
   return (
     <main lang={language} className="mx-auto flex min-h-dvh max-w-xl flex-col gap-5 px-4 py-8">
-      <span className="text-xl font-extrabold tracking-tight text-primary">{BRAND.name}</span>
+      <span className="text-xl font-extrabold tracking-tight text-text">{BRAND.name}</span>
       {view ? (
         <LiveClient token={token} initial={view} t={t.safety.viewer} language={language} />
       ) : (

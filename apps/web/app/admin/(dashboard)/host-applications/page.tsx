@@ -39,7 +39,7 @@ export default async function HostApplicationsPage({
             key={s}
             href={`/admin/host-applications?status=${s}`}
             aria-current={s === status ? 'page' : undefined}
-            className={`flex min-h-11 items-center rounded-full border-2 px-4 font-semibold ${s === status ? 'border-primary text-primary' : 'border-border'}`}
+            className={`flex min-h-11 items-center rounded-chip border border-border px-4 font-semibold ${s === status ? 'border-selected bg-selected text-on-selected' : 'border-border'}`}
           >
             {s}
           </Link>
@@ -52,7 +52,7 @@ export default async function HostApplicationsPage({
           {page.items.map((a) => (
             <li
               key={a.id}
-              className="flex flex-col gap-2 rounded-2xl border-2 border-border p-4"
+              className="flex flex-col gap-2 rounded-card border-2 border-border p-4"
               data-testid={`application-${a.applicant.displayName}`}
             >
               <h2 className="text-xl font-bold">
@@ -98,14 +98,14 @@ export default async function HostApplicationsPage({
                       id={`note-${a.id}`}
                       name="note"
                       maxLength={500}
-                      className="min-h-11 rounded-xl border-2 border-input bg-surface px-3 text-text"
+                      className="min-h-11 rounded-control border-2 border-input bg-surface px-3 text-text"
                     />
                   </label>
                   <button
                     type="submit"
                     name="decision"
                     value="approved"
-                    className="min-h-11 rounded-full bg-primary px-6 font-bold text-on-primary"
+                    className="min-h-11 rounded-control bg-primary px-6 font-bold text-on-primary"
                     aria-label={`${t.approve}: ${a.applicant.displayName}`}
                   >
                     {t.approve}
@@ -114,7 +114,7 @@ export default async function HostApplicationsPage({
                     type="submit"
                     name="decision"
                     value="rejected"
-                    className="min-h-11 rounded-full border-2 border-border px-6 font-semibold"
+                    className="min-h-11 rounded-chip border border-border px-6 font-semibold"
                     aria-label={`${t.reject}: ${a.applicant.displayName}`}
                   >
                     {t.reject}

@@ -29,7 +29,7 @@ export default async function TemplatesPage() {
         {data.items.map((tpl) => (
           <li
             key={tpl.kind}
-            className="rounded-2xl border-2 border-border bg-surface p-4"
+            className="rounded-card border-2 border-border bg-surface p-4"
             data-testid={`template-${tpl.kind}`}
           >
             <details>

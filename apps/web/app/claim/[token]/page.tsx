@@ -21,7 +21,7 @@ export default async function ClaimPage({ params, searchParams }: Props) {
   const preview = await plusOnePreview(token);
   return (
     <main lang={language} className="mx-auto flex min-h-dvh max-w-xl flex-col gap-8 px-4 py-8">
-      <Link href="/" className="text-xl font-extrabold tracking-tight text-primary">
+      <Link href="/" className="text-xl font-extrabold tracking-tight text-text">
         {BRAND.name}
       </Link>
       {preview ? (

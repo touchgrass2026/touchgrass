@@ -67,7 +67,7 @@ export default async function IcebreakersPage() {
                       <input type="hidden" name="active" value={c.active ? 'false' : 'true'} />
                       <button
                         type="submit"
-                        className="min-h-11 rounded-full border-2 border-border px-4 font-semibold"
+                        className="min-h-11 rounded-chip border border-border px-4 font-semibold"
                         aria-label={`${c.active ? t.deactivate : t.activate}: ${c.prompt.en}`}
                       >
                         {c.active ? t.deactivate : t.activate}

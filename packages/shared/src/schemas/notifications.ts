@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LIMITS } from '../constants';
+import { COVER_PHOTOS } from '../covers';
 import { NotificationCategory } from '../enums';
 import { parseClock } from '../notifications';
 import { MediaVariants } from './media';
@@ -106,5 +107,7 @@ export const PublicCrewView = z.object({
   description: z.string(),
   memberCount: z.number().int(),
   cover: MediaVariants.nullable(),
+  /** The category's stock photo when there is no upload (D-232); absent from older servers. */
+  coverPhoto: z.enum(COVER_PHOTOS).nullable().optional(),
 });
 export type PublicCrewView = z.infer<typeof PublicCrewView>;

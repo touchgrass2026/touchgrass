@@ -81,14 +81,14 @@ export function LiveClient({
       {view.sos ? (
         <div
           role="alert"
-          className="flex flex-col gap-2 rounded-2xl border-4 border-[var(--tg-danger)] p-4"
+          className="flex flex-col gap-2 rounded-card border-4 border-[var(--tg-danger)] p-4"
           data-testid="live-sos"
         >
           <p className="text-2xl font-extrabold">{fill(t.sos, { name: view.name })}</p>
           <p>{t.sosBody}</p>
           <a
             href={`tel:${emergency}`}
-            className="flex min-h-11 items-center self-start rounded-full bg-primary px-6 font-bold text-on-primary"
+            className="flex min-h-11 items-center self-start rounded-control bg-primary px-6 font-bold text-on-primary"
           >
             {t.call112}
           </a>
@@ -101,7 +101,7 @@ export function LiveClient({
           <iframe
             title={fill(t.map, { name: view.name })}
             src={embedUrl(p.lat, p.lng)}
-            className="h-80 w-full rounded-2xl border-2 border-border"
+            className="h-80 w-full rounded-card border-2 border-border"
             loading="lazy"
             referrerPolicy="no-referrer"
           />
@@ -115,7 +115,7 @@ export function LiveClient({
             href={`https://www.google.com/maps/search/?api=1&query=${p.lat.toFixed(6)},${p.lng.toFixed(6)}`}
             rel="noopener noreferrer"
             target="_blank"
-            className="flex min-h-11 items-center self-start rounded-full bg-primary px-6 font-bold text-on-primary"
+            className="flex min-h-11 items-center self-start rounded-control bg-primary px-6 font-bold text-on-primary"
           >
             {t.openMaps}
           </a>
@@ -127,7 +127,7 @@ export function LiveClient({
       )}
       {view.event ? (
         <section
-          className="flex flex-col gap-1 rounded-2xl border-2 border-border p-4"
+          className="flex flex-col gap-1 rounded-card border-2 border-border p-4"
           data-testid="live-event"
         >
           <h2 className="text-lg font-bold">{t.plan}</h2>

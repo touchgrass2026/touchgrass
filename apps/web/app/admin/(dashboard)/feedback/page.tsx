@@ -48,8 +48,8 @@ export default async function FeedbackPage({
             key={s.id}
             href={`/admin/feedback?sort=${s.id}`}
             aria-current={sort === s.id ? 'page' : undefined}
-            className={`flex min-h-11 items-center rounded-full border-2 px-4 font-semibold ${
-              sort === s.id ? 'border-primary bg-primary text-on-primary' : 'border-border'
+            className={`flex min-h-11 items-center rounded-chip border border-border px-4 font-semibold ${
+              sort === s.id ? 'border-selected bg-selected text-on-selected' : 'border-border'
             }`}
           >
             {s.label}

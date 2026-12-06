@@ -505,7 +505,13 @@ describe('share pages and analytics (F-GRW-02, F-PLT-05)', () => {
           .set(...fromIp())
           .expect(200)
       ).body as PublicCrewView,
-    ).toMatchObject({ name: 'Lakeside walkers', memberCount: 1 });
+    ).toMatchObject({
+      name: 'Lakeside walkers',
+      memberCount: 1,
+      cover: null,
+      // No upload: the share page shows the category's stock photo (D-232).
+      coverPhoto: expect.stringMatching(/^[a-z-]+$/) as string,
+    });
     const closed = (
       await api(a)
         .post('/v1/crews', {

@@ -8,7 +8,7 @@ export function AppLinks({ deepLink, t }: { deepLink: string; t: Translation['sh
     <div className="flex flex-col gap-3">
       <a
         href={deepLink}
-        className="min-h-11 rounded-full bg-primary px-6 py-3 text-center font-bold text-on-primary"
+        className="min-h-11 rounded-control bg-primary px-6 py-3 text-center font-bold text-on-primary"
       >
         {t.openInApp}
       </a>
@@ -17,7 +17,7 @@ export function AppLinks({ deepLink, t }: { deepLink: string; t: Translation['sh
         {playUrl ? (
           <a
             href={playUrl}
-            className="min-h-11 rounded-full border-2 border-border px-5 py-2 font-semibold"
+            className="min-h-11 rounded-chip border border-border px-5 py-2 font-semibold"
           >
             Google Play
           </a>
@@ -25,7 +25,7 @@ export function AppLinks({ deepLink, t }: { deepLink: string; t: Translation['sh
         {appStoreUrl ? (
           <a
             href={appStoreUrl}
-            className="min-h-11 rounded-full border-2 border-border px-5 py-2 font-semibold"
+            className="min-h-11 rounded-chip border border-border px-5 py-2 font-semibold"
           >
             App Store
           </a>

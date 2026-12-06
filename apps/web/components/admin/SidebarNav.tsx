@@ -29,7 +29,7 @@ export function SidebarNav({ label, groups }: { label: string; groups: SidebarGr
                     href={n.href}
                     aria-current={current ? 'page' : undefined}
                     className={`flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold ${
-                      current ? 'bg-primary text-on-primary' : 'text-text hover:bg-surface-alt'
+                      current ? 'bg-selected text-on-selected' : 'text-text hover:bg-surface-alt'
                     }`}
                   >
                     {n.label}

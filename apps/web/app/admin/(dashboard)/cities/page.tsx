@@ -100,7 +100,7 @@ export default async function CitiesPage() {
         {data.items.map((city) => (
           <li
             key={city.id}
-            className="flex flex-col gap-3 rounded-2xl border-2 border-border bg-surface p-5"
+            className="flex flex-col gap-3 rounded-card border-2 border-border bg-surface p-5"
             data-testid={`city-${city.slug}`}
           >
             <h2 className="text-xl font-bold">
@@ -119,7 +119,7 @@ export default async function CitiesPage() {
             <h3 className="font-semibold">{c.neighbourhoods}</h3>
             <ul className="flex flex-wrap gap-2">
               {city.neighbourhoods.map((n) => (
-                <li key={n.id} className="rounded-full border-2 border-border px-3 py-1">
+                <li key={n.id} className="rounded-chip border border-border px-3 py-1">
                   {n.name}
                 </li>
               ))}

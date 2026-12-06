@@ -77,7 +77,7 @@ export default async function AnalyticsPage({
               m === 'revenue_paise' ? formatPaise(data.totals[m]) : String(data.totals[m]),
             ]),
           ].map(([label, value]) => (
-            <div key={label} className="rounded-2xl border-2 border-border bg-surface p-4">
+            <div key={label} className="rounded-card border-2 border-border bg-surface p-4">
               <dt className="text-sm text-muted">{label}</dt>
               <dd className="text-2xl font-extrabold">{value}</dd>
             </div>

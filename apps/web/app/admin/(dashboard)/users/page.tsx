@@ -38,11 +38,11 @@ export default async function UsersPage({
           minLength={2}
           maxLength={100}
           required
-          className="min-h-11 flex-1 rounded-xl border-2 border-input bg-surface px-3 text-text"
+          className="min-h-11 flex-1 rounded-control border-2 border-input bg-surface px-3 text-text"
         />
         <button
           type="submit"
-          className="min-h-11 rounded-full bg-primary px-6 font-bold text-on-primary"
+          className="min-h-11 rounded-control bg-primary px-6 font-bold text-on-primary"
         >
           {t.search}
         </button>

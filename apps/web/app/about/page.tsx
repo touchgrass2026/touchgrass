@@ -40,7 +40,7 @@ export default async function AboutPage({
       <header className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`/?lang=${language}`}
-          className="text-xl font-extrabold tracking-tight text-primary"
+          className="text-xl font-extrabold tracking-tight text-text"
         >
           {BRAND.name}
         </Link>
@@ -51,7 +51,7 @@ export default async function AboutPage({
               href={`/about?lang=${code}`}
               hrefLang={code}
               aria-current={code === language ? 'true' : undefined}
-              className="min-h-11 min-w-11 rounded-full border border-border px-3 py-2 text-sm font-semibold aria-[current=true]:bg-primary aria-[current=true]:text-on-primary"
+              className="min-h-11 min-w-11 rounded-chip border border-border px-3 py-2 text-sm font-semibold aria-[current=true]:border-selected aria-[current=true]:bg-selected aria-[current=true]:text-on-selected"
             >
               {t.settings.languageNames[code]}
             </Link>
@@ -72,21 +72,18 @@ export default async function AboutPage({
       <div className="grid gap-4 md:grid-cols-2">
         <section
           aria-labelledby="vision"
-          className="flex flex-col gap-3 rounded-3xl bg-primary p-6 text-on-primary"
+          className="flex flex-col gap-3 rounded-sheet bg-selected p-6 text-on-selected"
         >
-          <h2 id="vision" className="text-sm font-extrabold uppercase tracking-widest">
+          <h2 id="vision" className="text-sm font-bold opacity-80">
             {a.visionTitle}
           </h2>
           <p className="text-2xl font-bold leading-snug">{a.vision}</p>
         </section>
         <section
           aria-labelledby="mission"
-          className="flex flex-col gap-3 rounded-3xl border-2 border-border bg-surface p-6"
+          className="flex flex-col gap-3 rounded-sheet border border-border bg-surface p-6"
         >
-          <h2
-            id="mission"
-            className="text-sm font-extrabold uppercase tracking-widest text-primary"
-          >
+          <h2 id="mission" className="text-sm font-bold text-muted">
             {a.missionTitle}
           </h2>
           <p className="text-2xl font-bold leading-snug">{a.mission}</p>
@@ -99,10 +96,10 @@ export default async function AboutPage({
         </h2>
         <ol className="grid gap-3 sm:grid-cols-2">
           {goals.map((g, i) => (
-            <li key={g} className="flex gap-4 rounded-2xl border-2 border-border bg-surface p-5">
+            <li key={g} className="flex gap-4 rounded-card border border-border bg-surface p-5">
               <span
                 aria-hidden="true"
-                className="shrink-0 whitespace-nowrap text-2xl font-extrabold text-primary"
+                className="shrink-0 whitespace-nowrap text-2xl font-extrabold text-muted"
               >
                 {String(i + 1).padStart(2, '0')}
               </span>
@@ -121,11 +118,11 @@ export default async function AboutPage({
           {FOUNDERS.map((f) => (
             <li
               key={f.name}
-              className="flex items-center gap-4 rounded-2xl border-2 border-border bg-surface p-5"
+              className="flex items-center gap-4 rounded-card border border-border bg-surface p-5"
             >
               <span
                 aria-hidden="true"
-                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary text-xl font-extrabold text-on-primary"
+                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-surface-alt text-xl font-extrabold text-text"
               >
                 {initials(f.name)}
               </span>
@@ -139,7 +136,7 @@ export default async function AboutPage({
         {email ? (
           <p>
             {a.contact.split('{{email}}')[0]}
-            <a className="font-semibold text-primary underline" href={`mailto:${email}`}>
+            <a className="font-semibold text-text underline" href={`mailto:${email}`}>
               {email}
             </a>
           </p>

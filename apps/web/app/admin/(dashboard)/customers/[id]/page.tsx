@@ -130,17 +130,17 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           <h1 className="text-3xl font-extrabold">{name}</h1>
           <p className="flex flex-wrap gap-2 text-sm">
             <span
-              className="rounded-full bg-surface-alt px-3 py-1 font-semibold"
+              className="rounded-chip bg-surface-alt px-3 py-1 font-semibold"
               data-testid="customer-status"
             >
               {en.admin.userStatuses[v.user.status]}
             </span>
             {v.user.verified ? (
-              <span className="rounded-full bg-surface-alt px-3 py-1 font-semibold">
+              <span className="rounded-chip bg-surface-alt px-3 py-1 font-semibold">
                 {en.admin.verifiedCol}
               </span>
             ) : null}
-            <span className="rounded-full bg-surface-alt px-3 py-1 font-semibold">
+            <span className="rounded-chip bg-surface-alt px-3 py-1 font-semibold">
               {en.profile.tiers[v.reliability.tier]}
             </span>
           </p>
@@ -154,7 +154,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           <a
             key={key}
             href={`#${key}`}
-            className="flex min-h-11 items-center rounded-full border-2 border-border px-4 font-semibold hover:bg-surface-alt"
+            className="flex min-h-11 items-center rounded-chip border border-border px-4 font-semibold hover:bg-surface-alt"
           >
             {label}
           </a>
@@ -383,7 +383,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           {v.timeline.map((item, i) => (
             <li
               key={`${item.at}-${item.kind}-${String(i)}`}
-              className="flex flex-col gap-0.5 border-l-4 border-primary pl-3"
+              className="flex flex-col gap-0.5 border-l-4 border-selected pl-3"
             >
               <span className="text-sm text-muted">{when(item.at)}</span>
               <span>

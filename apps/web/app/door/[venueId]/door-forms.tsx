@@ -10,9 +10,9 @@ import {
 } from './actions';
 
 const inputClass =
-  'min-h-11 rounded-xl border-2 border-input bg-surface px-3 text-2xl tracking-widest text-text';
+  'min-h-11 rounded-control border-2 border-input bg-surface px-3 text-2xl tracking-widest text-text';
 const buttonClass =
-  'min-h-11 self-start rounded-full bg-primary px-6 font-bold text-on-primary disabled:opacity-50';
+  'min-h-11 self-start rounded-control bg-primary px-6 font-bold text-on-primary disabled:opacity-50';
 
 function messageFor(t: Translation, key: string | null): string | null {
   if (!key) return null;
@@ -95,7 +95,7 @@ export function DoorCheckInForm({ venueId, t }: { venueId: string; t: Translatio
       </label>
       <div aria-live="polite" className="min-h-8">
         {done ? (
-          <p role="status" className="text-xl font-bold text-primary" data-testid="door-done">
+          <p role="status" className="text-xl font-bold text-text" data-testid="door-done">
             {done}
           </p>
         ) : message ? (

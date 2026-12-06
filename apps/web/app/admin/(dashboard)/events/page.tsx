@@ -141,7 +141,7 @@ export default async function EventsPage({
                       {e.title}
                     </Link>
                     {e.featured ? (
-                      <span className="ml-2 rounded-full bg-primary px-2 text-sm text-on-primary">
+                      <span className="ml-2 rounded-chip bg-surface-alt px-2 text-sm font-semibold text-text">
                         {c.featured
                           .replace('{{until}}', istDateTime.format(new Date(e.featured.until)))
                           .replace('{{rank}}', String(e.featured.rank))}
@@ -150,7 +150,7 @@ export default async function EventsPage({
                     {e.held ? <span className="ml-2 text-sm">{c.held}</span> : null}
                     {e.checkInFlags.length > 0 ? (
                       <span
-                        className="ml-2 rounded-full border-2 border-[var(--tg-danger)] px-2 text-sm font-semibold"
+                        className="ml-2 rounded-chip border-2 border-[var(--tg-danger)] px-2 text-sm font-semibold"
                         data-testid={`event-flags-${e.id}`}
                       >
                         {c.checkInFlags}

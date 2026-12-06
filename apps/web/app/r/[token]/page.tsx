@@ -20,7 +20,7 @@ export default async function PerkPassPage({ params, searchParams }: Props) {
   const pass = await perkPreview(token);
   return (
     <main lang={language} className="mx-auto flex min-h-dvh max-w-xl flex-col gap-6 px-4 py-8">
-      <span className="text-xl font-extrabold tracking-tight text-primary">{BRAND.name}</span>
+      <span className="text-xl font-extrabold tracking-tight text-text">{BRAND.name}</span>
       {pass ? (
         <section className="flex flex-col gap-4">
           <p className="text-muted">{t.perks.staffTitle}</p>

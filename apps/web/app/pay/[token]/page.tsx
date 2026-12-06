@@ -20,7 +20,7 @@ export default async function PayPage({ params, searchParams }: Props) {
   const page = await checkoutPage(token);
   return (
     <main lang={language} className="mx-auto flex min-h-dvh max-w-xl flex-col gap-6 px-4 py-8">
-      <span className="text-xl font-extrabold tracking-tight text-primary">{BRAND.name}</span>
+      <span className="text-xl font-extrabold tracking-tight text-text">{BRAND.name}</span>
       {page ? (
         <section className="flex flex-col gap-4">
           <h1 className="text-3xl font-extrabold">{page.eventTitle}</h1>

@@ -25,7 +25,7 @@ export default async function DeleteAccountPage({ searchParams }: Props) {
   const [before, after] = t.noApp.split('{{email}}');
   return (
     <main lang={language} className="mx-auto flex min-h-dvh max-w-xl flex-col gap-8 px-4 py-8">
-      <Link href="/" className="text-xl font-extrabold tracking-tight text-primary">
+      <Link href="/" className="text-xl font-extrabold tracking-tight text-text">
         {BRAND.name}
       </Link>
       <article className="flex flex-col gap-6">
@@ -52,7 +52,7 @@ export default async function DeleteAccountPage({ searchParams }: Props) {
         {email ? (
           <p data-testid="delete-no-app">
             {before}
-            <a className="font-semibold text-primary underline" href={`mailto:${email}`}>
+            <a className="font-semibold text-text underline" href={`mailto:${email}`}>
               {email}
             </a>
             {after}

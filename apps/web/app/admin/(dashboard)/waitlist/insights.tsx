@@ -64,14 +64,14 @@ export function WaitlistInsightsPanel({
               key={d}
               href={`/admin/waitlist?status=${status}&days=${String(d)}`}
               aria-current={d === data.days ? 'true' : undefined}
-              className="min-h-11 rounded-full border border-border px-4 py-2 text-sm font-semibold aria-[current=true]:bg-primary aria-[current=true]:text-on-primary"
+              className="min-h-11 rounded-chip border border-border px-4 py-2 text-sm font-semibold aria-[current=true]:border-selected aria-[current=true]:bg-selected aria-[current=true]:text-on-selected"
             >
               {t.lastDays.replace('{{count}}', String(d))}
             </Link>
           ))}
           <a
             href={`/admin/waitlist/export?status=${status}`}
-            className="min-h-11 rounded-full border border-border px-4 py-2 text-sm font-semibold"
+            className="min-h-11 rounded-chip border border-border px-4 py-2 text-sm font-semibold"
             data-testid="waitlist-export"
           >
             {t.export}

@@ -11,7 +11,7 @@ export function RedeemForm({ token, t }: { token: string; t: Translation }) {
   });
   if (state.done)
     return (
-      <p role="status" className="text-2xl font-bold text-primary" data-testid="perk-done">
+      <p role="status" className="text-2xl font-bold text-text" data-testid="perk-done">
         {t.perks.staffDone}
       </p>
     );
@@ -32,7 +32,7 @@ export function RedeemForm({ token, t }: { token: string; t: Translation }) {
           autoComplete="off"
           pattern="[0-9]{4,8}"
           required
-          className="min-h-11 rounded-xl border-2 border-input bg-surface px-3 text-2xl tracking-widest text-text"
+          className="min-h-11 rounded-control border-2 border-input bg-surface px-3 text-2xl tracking-widest text-text"
         />
       </label>
       {message ? (
@@ -43,7 +43,7 @@ export function RedeemForm({ token, t }: { token: string; t: Translation }) {
       <button
         type="submit"
         disabled={pending}
-        className="min-h-11 self-start rounded-full bg-primary px-6 font-bold text-on-primary disabled:opacity-50"
+        className="min-h-11 self-start rounded-control bg-primary px-6 font-bold text-on-primary disabled:opacity-50"
       >
         {t.perks.staffConfirm}
       </button>

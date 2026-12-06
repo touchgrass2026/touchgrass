@@ -36,14 +36,20 @@ export default async function CrewSharePage({ params, searchParams }: Props) {
   if (!c) notFound();
   return (
     <main lang={language} className="mx-auto flex min-h-dvh max-w-xl flex-col gap-8 px-4 py-8">
-      <Link href="/" className="text-xl font-extrabold tracking-tight text-primary">
+      <Link href="/" className="text-xl font-extrabold tracking-tight text-text">
         {BRAND.name}
       </Link>
       <article className="flex flex-col gap-4">
-        {c.cover ? (
-          // Signed, expiring media URLs cannot go through the Next image optimiser's static allow-list.
+        {c.cover || c.coverPhoto ? (
+          // Signed, expiring media URLs cannot go through the Next image optimiser's static allow-list; a crew
+          // without its own cover shows its category's stock photo from /covers (D-232), as the app does.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={c.cover.md} alt="" className="aspect-video w-full rounded-2xl object-cover" />
+          <img
+            src={c.cover ? c.cover.md : `/covers/${c.coverPhoto ?? ''}.webp`}
+            alt=""
+            className="aspect-[4/3] w-full rounded-card object-cover"
+            data-testid="crew-share-cover"
+          />
         ) : null}
         <h1 className="text-4xl font-extrabold leading-tight">{c.name}</h1>
         <p className="font-semibold" data-testid="crew-share-members">

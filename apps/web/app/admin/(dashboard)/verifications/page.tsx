@@ -43,7 +43,7 @@ export default async function VerificationsPage({
         </p>
       ) : null}
       {sp.done ? (
-        <p role="status" className="font-semibold text-primary">
+        <p role="status" className="font-semibold text-text">
           {t.verificationDone}
         </p>
       ) : null}
@@ -54,7 +54,7 @@ export default async function VerificationsPage({
           {page.items.map((item) => (
             <li
               key={item.id}
-              className="flex flex-col gap-3 rounded-2xl border-2 border-border p-4"
+              className="flex flex-col gap-3 rounded-card border-2 border-border p-4"
               data-testid={`verification-${item.user.id}`}
             >
               <h2 className="text-xl font-bold">
@@ -77,7 +77,7 @@ export default async function VerificationsPage({
                     <img
                       src={item.selfie.md}
                       alt={`${t.selfie}: ${item.user.displayName}`}
-                      className="h-48 w-36 rounded-xl object-cover"
+                      className="h-48 w-36 rounded-control object-cover"
                     />
                     <figcaption className="text-sm text-muted">{t.selfie}</figcaption>
                   </figure>
@@ -88,7 +88,7 @@ export default async function VerificationsPage({
                     <img
                       src={p.md}
                       alt={`${t.profilePhotos} ${String(i + 1)}: ${item.user.displayName}`}
-                      className="h-48 w-36 rounded-xl object-cover"
+                      className="h-48 w-36 rounded-control object-cover"
                     />
                     <figcaption className="text-sm text-muted">{t.profilePhotos}</figcaption>
                   </figure>
@@ -100,7 +100,7 @@ export default async function VerificationsPage({
                   type="submit"
                   name="decision"
                   value="approved"
-                  className="min-h-11 rounded-full bg-primary px-6 font-bold text-on-primary"
+                  className="min-h-11 rounded-control bg-primary px-6 font-bold text-on-primary"
                   aria-label={`${t.approve}: ${item.user.displayName}`}
                 >
                   {t.approve}
@@ -111,7 +111,7 @@ export default async function VerificationsPage({
                 <select
                   id={`reason-${item.id}`}
                   name="reason"
-                  className="min-h-11 rounded-xl border-2 border-input bg-surface px-3 text-text"
+                  className="min-h-11 rounded-control border-2 border-input bg-surface px-3 text-text"
                   defaultValue="POSE_MISMATCH"
                 >
                   {VerificationRejectReason.options.map((r) => (
@@ -124,7 +124,7 @@ export default async function VerificationsPage({
                   type="submit"
                   name="decision"
                   value="rejected"
-                  className="min-h-11 rounded-full border-2 border-border px-6 font-semibold"
+                  className="min-h-11 rounded-chip border border-border px-6 font-semibold"
                   aria-label={`${t.reject}: ${item.user.displayName}`}
                 >
                   {t.reject}

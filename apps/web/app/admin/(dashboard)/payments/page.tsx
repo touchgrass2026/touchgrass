@@ -31,7 +31,7 @@ function RetryButton({
       <input type="hidden" name="id" value={id} />
       <button
         type="submit"
-        className="min-h-11 rounded-full border-2 border-border px-4 font-semibold"
+        className="min-h-11 rounded-chip border border-border px-4 font-semibold"
         aria-label={label}
       >
         {t.retry}
@@ -57,7 +57,7 @@ export default async function PaymentsPage() {
       <h1 className="text-3xl font-extrabold">{t.payments}</h1>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="payment-totals">
         {totals.map(([label, value]) => (
-          <div key={label} className="rounded-2xl border-2 border-border p-3">
+          <div key={label} className="rounded-card border-2 border-border p-3">
             <dt className="text-sm text-muted">{label}</dt>
             <dd className="text-xl font-bold">{money(value)}</dd>
           </div>

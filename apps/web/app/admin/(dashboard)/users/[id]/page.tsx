@@ -14,7 +14,7 @@ import { canOpen } from '../../../../../lib/admin-nav';
 import { NoAccess } from '../../../../../lib/admin-ui';
 
 const t = resources.en.admin;
-const input = 'min-h-11 rounded-xl border-2 border-input bg-surface px-3 text-text';
+const input = 'min-h-11 rounded-control border-2 border-input bg-surface px-3 text-text';
 const fmt = new Intl.DateTimeFormat('en-IN', {
   dateStyle: 'medium',
   timeStyle: 'short',
@@ -48,7 +48,7 @@ export default async function UserDetailPage({
       {show360 ? (
         <Link
           href={`/admin/customers/${u.id}`}
-          className="flex min-h-11 items-center self-start rounded-full bg-primary px-6 font-bold text-on-primary"
+          className="flex min-h-11 items-center self-start rounded-control bg-primary px-6 font-bold text-on-primary"
           data-testid="open-customer-360"
         >
           {t.customer.open}
@@ -95,7 +95,7 @@ export default async function UserDetailPage({
         // Hosting removed after payment strikes (D-228); strikes stay listed below.
         <form
           action={reinstateHostingAction}
-          className="flex flex-col gap-3 rounded-2xl border-2 border-border p-4"
+          className="flex flex-col gap-3 rounded-card border-2 border-border p-4"
           aria-label={t.reinstateHosting}
           data-testid="hosting-revoked"
         >
@@ -114,7 +114,7 @@ export default async function UserDetailPage({
           />
           <button
             type="submit"
-            className="min-h-11 self-start rounded-full border-2 border-border px-6 font-semibold"
+            className="min-h-11 self-start rounded-chip border border-border px-6 font-semibold"
           >
             {t.reinstateHosting}
           </button>
@@ -125,7 +125,7 @@ export default async function UserDetailPage({
         <input type="hidden" name="verified" value={u.verified ? 'false' : 'true'} />
         <button
           type="submit"
-          className="min-h-11 rounded-full border-2 border-border px-6 font-semibold"
+          className="min-h-11 rounded-chip border border-border px-6 font-semibold"
         >
           {u.verified ? t.unverify : t.markVerified}
         </button>
@@ -145,7 +145,7 @@ export default async function UserDetailPage({
             return (
               <li
                 key={s.id}
-                className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-border p-3"
+                className="flex flex-wrap items-center gap-3 rounded-control border-2 border-border p-3"
                 data-testid={`sanction-${s.kind}`}
               >
                 <span className="font-bold">
@@ -168,7 +168,7 @@ export default async function UserDetailPage({
                     <input type="hidden" name="sanctionId" value={s.id} />
                     <button
                       type="submit"
-                      className="min-h-11 rounded-full border-2 border-border px-4 font-semibold"
+                      className="min-h-11 rounded-chip border border-border px-4 font-semibold"
                       aria-label={`${t.lift}: ${t.sanctions[s.kind]}`}
                     >
                       {t.lift}
@@ -183,7 +183,7 @@ export default async function UserDetailPage({
 
       <form
         action={sanctionAction}
-        className="flex flex-col gap-3 rounded-2xl border-2 border-border p-4"
+        className="flex flex-col gap-3 rounded-card border-2 border-border p-4"
         aria-label={t.applySanction}
       >
         <input type="hidden" name="userId" value={u.id} />
@@ -222,7 +222,7 @@ export default async function UserDetailPage({
         />
         <button
           type="submit"
-          className="min-h-11 self-start rounded-full bg-primary px-6 font-bold text-on-primary"
+          className="min-h-11 self-start rounded-control bg-primary px-6 font-bold text-on-primary"
         >
           {t.applySanction}
         </button>

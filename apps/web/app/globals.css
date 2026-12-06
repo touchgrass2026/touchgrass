@@ -14,6 +14,16 @@
   --color-accent: var(--tg-accent);
   --color-on-accent: var(--tg-on-accent);
   --color-focus: var(--tg-focus);
+  /* D-232: neutral ink for selected tabs, chips and nav items; the lime stays for the one primary action. */
+  --color-selected: var(--tg-selected);
+  --color-on-selected: var(--tg-on-selected);
+  --color-badge: var(--tg-badge);
+  --color-on-badge: var(--tg-on-badge);
+  /* Radius roles (D-231): chips 10, buttons and inputs 12, cards and photos 16, sheets 22. */
+  --radius-chip: 10px;
+  --radius-control: 12px;
+  --radius-card: 16px;
+  --radius-sheet: 22px;
 }
 
 html {
@@ -58,7 +68,7 @@ body {
 }
 .admin-card {
   border: 1px solid var(--tg-border);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--tg-surface);
   padding: 1rem 1.125rem;
 }
@@ -69,7 +79,7 @@ body {
   font-size: 0.9375rem;
   background: var(--tg-surface);
   border: 1px solid var(--tg-border);
-  border-radius: 14px;
+  border-radius: 16px;
   overflow: hidden;
 }
 .admin-main thead th {
@@ -100,10 +110,10 @@ body {
 .admin-main select,
 .admin-main textarea {
   border-width: 1px;
-  border-radius: 10px;
+  border-radius: 12px;
 }
 .admin-main [role='alert'],
 .admin-main [role='status'] {
   border-width: 1px;
-  border-radius: 14px;
+  border-radius: 16px;
 }

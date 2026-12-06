@@ -5,6 +5,7 @@ import { ChatModule } from '../chat/chat.module.js';
 import { ConversationGates } from '../chat/conversation-gates.js';
 import { EventHooks } from '../events/event-hooks.js';
 import { EventsModule } from '../events/events.module.js';
+import { InterestsModule } from '../interests/interests.module.js';
 import { MediaModule } from '../media/media.module.js';
 import { ModerationModule } from '../moderation/moderation.module.js';
 import { ModerationTargetRegistry } from '../moderation/moderation-targets.js';
@@ -24,6 +25,7 @@ import { CrewsService } from './crews.service.js';
     AccountModule,
     ChatModule,
     EventsModule,
+    InterestsModule,
     MediaModule,
     ModerationModule,
     NotificationsModule,

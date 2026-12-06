@@ -76,7 +76,7 @@ export default async function InviteCodesPage({
                         <input type="hidden" name="id" value={i.id} />
                         <button
                           type="submit"
-                          className="min-h-11 rounded-full border-2 border-border px-4 font-semibold"
+                          className="min-h-11 rounded-chip border border-border px-4 font-semibold"
                           aria-label={`${t.revoke} ${i.code}`}
                         >
                           {t.revoke}

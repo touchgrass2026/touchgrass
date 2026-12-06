@@ -30,7 +30,7 @@ export default async function DoorPage({ params, searchParams }: Props) {
   const list = await doorList();
   return (
     <main lang={language} className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 px-4 py-8">
-      <span className="text-xl font-extrabold tracking-tight text-primary">{BRAND.name}</span>
+      <span className="text-xl font-extrabold tracking-tight text-text">{BRAND.name}</span>
       {list === null ? (
         <section className="flex flex-col gap-4">
           <h1 className="text-3xl font-extrabold">{t.door.signInTitle}</h1>
@@ -57,7 +57,7 @@ export default async function DoorPage({ params, searchParams }: Props) {
             list.plans.map((plan) => (
               <section
                 key={plan.eventId}
-                className="flex flex-col gap-3 rounded-2xl border-2 border-border p-4"
+                className="flex flex-col gap-3 rounded-card border-2 border-border p-4"
                 aria-labelledby={`plan-${plan.eventId}`}
                 data-testid={`door-plan-${plan.eventId}`}
               >
@@ -66,10 +66,10 @@ export default async function DoorPage({ params, searchParams }: Props) {
                 </h2>
                 <p className="text-muted">{formatWhen(plan.startsAt, language, plan.timezone)}</p>
                 <ul className="flex flex-wrap gap-2 font-semibold" data-testid="door-counts">
-                  <li className="rounded-full border-2 border-border px-3 py-1">
+                  <li className="rounded-chip border border-border px-3 py-1">
                     {fill(plan.paid ? t.door.paid : t.door.confirmed, { count: plan.confirmed })}
                   </li>
-                  <li className="rounded-full border-2 border-border px-3 py-1">
+                  <li className="rounded-chip border border-border px-3 py-1">
                     {fill(t.door.checkedIn, { checked: plan.checkedIn, total: plan.confirmed })}
                   </li>
                 </ul>
@@ -92,7 +92,7 @@ export default async function DoorPage({ params, searchParams }: Props) {
                       ) : (
                         <span
                           aria-hidden="true"
-                          className="flex size-12 items-center justify-center rounded-full border-2 border-border text-xl font-bold"
+                          className="flex size-12 items-center justify-center rounded-chip border border-border text-xl font-bold"
                         >
                           {p.firstName.slice(0, 1)}
                         </span>
@@ -101,8 +101,8 @@ export default async function DoorPage({ params, searchParams }: Props) {
                       <span
                         className={
                           p.checkedIn
-                            ? 'rounded-full bg-primary px-3 py-1 font-bold text-on-primary'
-                            : 'rounded-full border-2 border-border px-3 py-1'
+                            ? 'rounded-chip bg-selected px-3 py-1 font-bold text-on-selected'
+                            : 'rounded-chip border border-border px-3 py-1'
                         }
                       >
                         {p.checkedIn ? t.door.in : t.door.notYet}

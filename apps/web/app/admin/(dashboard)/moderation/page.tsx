@@ -73,7 +73,7 @@ export default async function ModerationQueuePage({
                 >
                   <td className="p-2">
                     <span
-                      className={`rounded-full px-3 py-1 text-sm font-bold ${SEVERITY_STYLE[i.severity] ?? ''}`}
+                      className={`rounded-chip px-3 py-1 text-sm font-bold ${SEVERITY_STYLE[i.severity] ?? ''}`}
                     >
                       {i.severity}
                     </span>

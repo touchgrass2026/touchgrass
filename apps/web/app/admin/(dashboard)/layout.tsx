@@ -26,7 +26,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         <details className="group md:hidden">
           <summary className="flex min-h-14 cursor-pointer items-center justify-between px-4 font-extrabold">
             <span>
-              {BRAND.name} <span className="text-primary">{t.title}</span>
+              {BRAND.name} <span className="text-muted">{t.title}</span>
             </span>
             <span className="rounded-lg border border-border px-3 py-1 text-sm font-semibold">
               {t.shell.menu}
@@ -40,7 +40,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         <div className="hidden h-full flex-col gap-5 p-4 md:flex">
           <Link href="/admin" className="flex flex-col px-3 pt-2">
             <span className="text-lg font-extrabold">{BRAND.name}</span>
-            <span className="text-sm font-bold text-primary">{t.title}</span>
+            <span className="text-sm font-bold text-muted">{t.title}</span>
           </Link>
           <DesktopNav groups={groups} />
           <div className="mt-auto">

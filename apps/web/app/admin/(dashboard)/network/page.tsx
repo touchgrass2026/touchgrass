@@ -179,7 +179,7 @@ export default async function NetworkPage({
                     </span>
                     <Link
                       href={href({ until: p.until, root: i.id })}
-                      className="flex min-h-11 items-center rounded-full border-2 border-border px-4 text-sm font-semibold hover:bg-surface-alt"
+                      className="flex min-h-11 items-center rounded-chip border border-border px-4 text-sm font-semibold hover:bg-surface-alt"
                       aria-label={`${t.showFamily}: ${inviterName(i)}`}
                     >
                       {t.showFamily}

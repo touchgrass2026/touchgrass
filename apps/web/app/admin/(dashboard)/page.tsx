@@ -103,8 +103,8 @@ export default async function AdminHome() {
               <li key={q.href}>
                 <Link
                   href={q.href}
-                  className={`admin-card flex h-full flex-col gap-1 hover:border-primary ${
-                    q.count === '0' ? '' : 'border-primary'
+                  className={`admin-card flex h-full flex-col gap-1 hover:border-selected ${
+                    q.count === '0' ? '' : 'border-selected'
                   }`}
                 >
                   <span className="text-3xl font-extrabold">{q.count}</span>

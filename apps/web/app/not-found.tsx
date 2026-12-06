@@ -8,7 +8,7 @@ export default function NotFound() {
       <h1 className="text-3xl font-extrabold">{t.errors.NOT_FOUND}</h1>
       <Link
         href="/"
-        className="min-h-11 rounded-full bg-primary px-5 py-3 font-bold text-on-primary"
+        className="min-h-11 rounded-control bg-primary px-5 py-3 font-bold text-on-primary"
       >
         {t.brand.name}
       </Link>

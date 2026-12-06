@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: `Contact · ${BRAND.name}` };
 export default function ContactPage() {
   const c = companyDetails();
   const mail = (email: string) => (
-    <a className="font-semibold text-primary underline" href={`mailto:${email}`}>
+    <a className="font-semibold text-text underline" href={`mailto:${email}`}>
       {email}
     </a>
   );

@@ -5,7 +5,7 @@ import { useActionState } from 'react';
 import { type ActionState, bulkCreateAction } from './actions';
 
 const t = resources.en.admin;
-const input = 'min-h-11 rounded-xl border-2 border-input bg-surface px-3 text-text';
+const input = 'min-h-11 rounded-control border-2 border-input bg-surface px-3 text-text';
 
 export function BulkForm() {
   const [state, action, pending] = useActionState<ActionState, FormData>(bulkCreateAction, {
@@ -13,7 +13,7 @@ export function BulkForm() {
     created: [],
   });
   return (
-    <form action={action} className="flex flex-col gap-3 rounded-2xl border-2 border-border p-4">
+    <form action={action} className="flex flex-col gap-3 rounded-card border-2 border-border p-4">
       <h2 className="text-xl font-bold">{t.bulkTitle}</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1 font-semibold" htmlFor="count">
@@ -64,7 +64,7 @@ export function BulkForm() {
       <button
         type="submit"
         disabled={pending}
-        className="min-h-11 self-start rounded-full bg-primary px-6 font-bold text-on-primary disabled:opacity-50"
+        className="min-h-11 self-start rounded-control bg-primary px-6 font-bold text-on-primary disabled:opacity-50"
       >
         {t.generate}
       </button>

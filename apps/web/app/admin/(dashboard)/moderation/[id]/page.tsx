@@ -9,7 +9,7 @@ import { NoAccess } from '../../../../../lib/admin-ui';
 import { categoryLabel, holdReasonLabels } from '../../../../../lib/moderation-labels';
 
 const t = resources.en.admin;
-const input = 'min-h-11 rounded-xl border-2 border-input bg-surface px-3 text-text';
+const input = 'min-h-11 rounded-control border-2 border-input bg-surface px-3 text-text';
 const fmt = new Intl.DateTimeFormat('en-IN', {
   dateStyle: 'medium',
   timeStyle: 'short',
@@ -90,7 +90,7 @@ export default async function ModerationItemPage({
         ) : null}
       </dl>
       <section
-        className="flex flex-col gap-2 rounded-2xl border-2 border-border p-4"
+        className="flex flex-col gap-2 rounded-card border-2 border-border p-4"
         data-testid="item-preview"
       >
         {p.gone ? (
@@ -109,7 +109,7 @@ export default async function ModerationItemPage({
               <img
                 src={p.image.md}
                 alt={p.title || t.flaggedText}
-                className="max-h-80 self-start rounded-xl"
+                className="max-h-80 self-start rounded-control"
               />
             ) : null}
           </>
@@ -121,7 +121,7 @@ export default async function ModerationItemPage({
       {item.status === 'open' ? (
         <form
           action={resolveItemAction}
-          className="flex flex-col gap-3 rounded-2xl border-2 border-border p-4"
+          className="flex flex-col gap-3 rounded-card border-2 border-border p-4"
           aria-label={t.resolve}
         >
           <input type="hidden" name="id" value={item.id} />
@@ -172,7 +172,7 @@ export default async function ModerationItemPage({
           ) : null}
           <button
             type="submit"
-            className="min-h-11 self-start rounded-full bg-primary px-6 font-bold text-on-primary"
+            className="min-h-11 self-start rounded-control bg-primary px-6 font-bold text-on-primary"
           >
             {t.resolve}
           </button>

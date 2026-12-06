@@ -7,7 +7,7 @@ import type { LegalDocument } from './legal';
 export function LegalPage({ doc, children }: { doc: LegalDocument; children?: ReactNode }) {
   return (
     <main lang="en" className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-8 px-4 py-8">
-      <Link href="/" className="text-xl font-extrabold tracking-tight text-primary">
+      <Link href="/" className="text-xl font-extrabold tracking-tight text-text">
         {BRAND.name}
       </Link>
       <article className="flex flex-col gap-6">
@@ -55,7 +55,7 @@ export function LegalFooter() {
   return (
     <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
       {links.map((l) => (
-        <Link key={l.href} href={l.href} className="text-muted underline hover:text-primary">
+        <Link key={l.href} href={l.href} className="text-muted underline hover:text-text">
           {l.label}
         </Link>
       ))}

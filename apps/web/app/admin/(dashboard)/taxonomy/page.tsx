@@ -89,7 +89,7 @@ function Section({
         {items.map((i) => (
           <li
             key={i.id}
-            className="rounded-2xl border-2 border-border bg-surface p-3"
+            className="rounded-card border-2 border-border bg-surface p-3"
             data-testid={`taxonomy-${i.slug}`}
           >
             <details>

@@ -36,7 +36,7 @@ export default async function ProfileSharePage({ params, searchParams }: Props) 
   if (!p) notFound();
   return (
     <main lang={language} className="mx-auto flex min-h-dvh max-w-xl flex-col gap-8 px-4 py-8">
-      <Link href="/" className="text-xl font-extrabold tracking-tight text-primary">
+      <Link href="/" className="text-xl font-extrabold tracking-tight text-text">
         {BRAND.name}
       </Link>
       <article className="flex flex-col items-start gap-4">
@@ -48,7 +48,7 @@ export default async function ProfileSharePage({ params, searchParams }: Props) 
         <h1 className="text-4xl font-extrabold leading-tight" data-testid="profile-share-title">
           {fill(t.share.profileTitle, { name: p.displayName })}
           {p.verified ? (
-            <span className="ml-2 text-primary" aria-label={t.profile.verified}>
+            <span className="ml-2 text-text" aria-label={t.profile.verified}>
               ✓
             </span>
           ) : null}

@@ -13,6 +13,7 @@ import {
   type CrewRecurrenceBody,
   type CrewSession,
   type CrewSummary,
+  coverPhotoFor,
   decodeCursor,
   encodeCursor,
   EventWhere,
@@ -41,6 +42,7 @@ import { EventInvitesService } from '../events/event-invites.service.js';
 import { EventSearchService } from '../events/event-search.service.js';
 import { EventStore } from '../events/event-store.service.js';
 import { EventsService } from '../events/events.service.js';
+import { InterestsService } from '../interests/interests.service.js';
 import { MediaService } from '../media/media.service.js';
 import { type AfterCommit, GONE } from '../moderation/moderation-targets.js';
 import { ModerationService } from '../moderation/moderation.service.js';
@@ -100,6 +102,7 @@ export class CrewsService {
     private readonly moderation: ModerationService,
     private readonly sanctions: SanctionsReader,
     private readonly profiles: ProfilesService,
+    private readonly interests: InterestsService,
   ) {}
 
   // ---------- reading ----------
@@ -937,13 +940,20 @@ export class CrewsService {
     const [crew] = await this.db.select().from(crews).where(eq(crews.id, crewId));
     if (!crew || crew.status !== 'active' || crew.joinPolicy !== 'request' || crew.heldAt)
       return null;
-    const [counts, covers] = await Promise.all([this.counts([crew.id]), this.coverUrls([crew])]);
+    const [counts, covers, interests] = await Promise.all([
+      this.counts([crew.id]),
+      this.coverUrls([crew]),
+      crew.interestId ? this.interests.interestsByIds([crew.interestId]) : Promise.resolve([]),
+    ]);
+    const cover = covers.get(crew.id) ?? null;
     return {
       id: crew.id,
       name: crew.name,
       description: crew.description,
       memberCount: counts.get(crew.id) ?? 0,
-      cover: covers.get(crew.id) ?? null,
+      cover,
+      // Without an upload the share page shows the crew's category photo, as the app does (D-232).
+      coverPhoto: cover ? null : coverPhotoFor(interests[0] ?? null),
     };
   }
 

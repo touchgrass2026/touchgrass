@@ -6,8 +6,8 @@ import { canOpen } from '../../../../lib/admin-nav';
 import { NoAccess } from '../../../../lib/admin-ui';
 
 const t = resources.en.admin;
-const input = 'min-h-11 rounded-xl border-2 border-input bg-surface px-3 text-text';
-const ghost = 'min-h-11 rounded-full border-2 border-border px-4 font-semibold';
+const input = 'min-h-11 rounded-control border-2 border-input bg-surface px-3 text-text';
+const ghost = 'min-h-11 rounded-chip border border-border px-4 font-semibold';
 
 /** Venues, partnerships and perks (F-PAY-04). */
 export default async function VenuesPage({
@@ -60,7 +60,7 @@ export default async function VenuesPage({
           {page.items.map((v) => (
             <li
               key={v.id}
-              className="flex flex-col gap-3 rounded-2xl border-2 border-border p-4"
+              className="flex flex-col gap-3 rounded-card border-2 border-border p-4"
               data-testid={`venue-${v.name}`}
             >
               <h2 className="text-xl font-bold">{v.name}</h2>
@@ -190,7 +190,7 @@ export default async function VenuesPage({
                   <input type="hidden" name="description" value="" />
                   <button
                     type="submit"
-                    className="min-h-11 self-start rounded-full bg-primary px-6 font-bold text-on-primary"
+                    className="min-h-11 self-start rounded-control bg-primary px-6 font-bold text-on-primary"
                     aria-label={`${t.addPerk}: ${v.name}`}
                   >
                     {t.addPerk}

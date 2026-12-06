@@ -62,7 +62,7 @@ export default async function BadgesPage() {
                     <input type="hidden" name="active" value={b.active ? 'false' : 'true'} />
                     <button
                       type="submit"
-                      className="min-h-11 rounded-full border-2 border-border px-4 font-semibold"
+                      className="min-h-11 rounded-chip border border-border px-4 font-semibold"
                       aria-label={`${b.active ? t.deactivate : t.activate} ${b.name.en}`}
                     >
                       {b.active ? t.deactivate : t.activate}
