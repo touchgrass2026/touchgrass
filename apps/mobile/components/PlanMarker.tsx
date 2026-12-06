@@ -136,7 +136,11 @@ export function PlanMarker({
   onCalloutPress?: () => void;
   testID?: string;
 }) {
-  const look = mystery ? 'mystery' : typeof category === 'string' ? category : (category?.slug ?? '');
+  const look = mystery
+    ? 'mystery'
+    : typeof category === 'string'
+      ? category
+      : (category?.slug ?? '');
   const track = useTrackOnce(`${look}-${String(selected)}`);
   return (
     <Marker
