@@ -405,6 +405,18 @@ Plan: `docs/PLAN_PHASE_13.md`.
 | D231-6 | Explore: calm header, one list with at most two short rows ("See all"), one-sentence empty states                                                                                           | ✅     |
 | D231-7 | Plan screen button hierarchy (one primary per state, action tiles, quiet destructive links); Plans, Squad, Chats, Search, Plot, Profile, Safety, Notifications, onboarding interests, votes | ✅     |
 
+## D-232 — finishing D-231
+
+| ID     | Deliverable                                                                                                            | Status |
+| ------ | ---------------------------------------------------------------------------------------------------------------------- | ------ |
+| D232-1 | Explore: Android back on the map returns to the list; the Explore dock button returns to the list and scrolls to top   | ✅     |
+| D232-2 | Map: neutral selected pin; preview cards' category photo tested                                                        | ✅     |
+| D232-3 | 29 interest glyphs; every seeded interest mapped, kind fallback; Filters, pills, pins, pick lists                      | ✅     |
+| D232-4 | Crew page: photo header, compact schedule row, one primary action, icon tiles, avatar stack, session rows; share photo | ✅     |
+| D232-5 | Seeds: plan, paid plan, crew and vote titles agree with their category and venue                                       | ✅     |
+| D232-6 | Nine stock covers swapped for photos taken in India (credits, rebuild script)                                          | ✅     |
+| D232-7 | Light web theme: neutral selected, lime only on primary buttons, radius roles, no lime text                            | ✅     |
+
 ## Quality gate log
 
 | Phase                            | 1 types | 2 lint | 3 unit ≥85%                                                                                                           | 4 integration                                                                                                                                                                                                                                                      | 5 concurrency                                                                                                                                                                                                           | 6 privacy                                                                                                                                                                                                                                                                                                                                                                                  | 7 mobile                                                                                                  | 8 web                                                                                                                                                                                                                                     | 9 load                                                                                                                     | 10 a11y                                                                                                 | 11 `pnpm dev`                                                                                                                                                                                                                                                                                                                        | 12 CI                 |

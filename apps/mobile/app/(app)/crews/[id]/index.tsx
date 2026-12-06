@@ -5,7 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, StyleSheet, View } from 'react-native';
-import { type ActionTile, ActionTiles } from '../../../../components/ActionTiles';
+import type { ActionTile } from '../../../../components/ActionTiles';
 import { Avatar } from '../../../../components/Avatar';
 import { CategoryPill } from '../../../../components/CategoryPill';
 import {
@@ -271,62 +271,86 @@ function CrewView({ crew }: { crew: CrewDetail }) {
         ) : null}
       </View>
 
-      {/* One primary action for where you stand (D-231). */}
+      {/* One primary action for where you stand (D-231), with Share / Invite as small icon tiles beside it. */}
       <View style={styles.block}>
-        {crew.viewer.status === null ? (
-          crew.joinPolicy === 'request' ? (
-            <Button
-              label={t('crews.join')}
-              loading={membership.isPending}
-              onPress={() => void run(() => membership.mutateAsync({ action: 'join' }))}
-              testID="crew-join"
-            />
-          ) : (
-            <Text tone="muted" testID="crew-invite-only">
-              {t('crews.inviteOnlyHint')}
-            </Text>
-          )
-        ) : crew.viewer.status === 'requested' ? (
-          <Text tone="muted" testID="crew-requested">
-            {t('crews.requested')}
-          </Text>
-        ) : crew.viewer.status === 'invited' ? (
-          <>
-            <Text variant="label">{t('crews.invited')}</Text>
-            <Button
-              label={t('crews.accept')}
-              loading={membership.isPending}
-              onPress={() => void run(() => membership.mutateAsync({ action: 'accept' }))}
-              testID="crew-accept"
-            />
-            <Button
-              label={t('crews.decline')}
-              variant="quiet"
-              disabled={membership.isPending}
-              onPress={() =>
-                void run(async () => {
-                  await membership.mutateAsync({ action: 'decline' });
-                  router.back();
-                })
-              }
-              testID="crew-decline"
-            />
-          </>
-        ) : (
-          <Button
-            label={t('crews.chat')}
-            icon={MessageCircle}
-            loading={chat.isPending}
-            onPress={() =>
-              void run(async () => {
-                const c = await chat.mutateAsync();
-                router.push({ pathname: '/chats/[id]', params: { id: c.id } });
-              })
-            }
-            testID="crew-chat"
-          />
-        )}
-        <ActionTiles actions={tiles} testID="crew-actions" />
+        <View style={styles.actionRow}>
+          <View style={styles.grow}>
+            {crew.viewer.status === null ? (
+              crew.joinPolicy === 'request' ? (
+                <Button
+                  label={t('crews.join')}
+                  loading={membership.isPending}
+                  onPress={() => void run(() => membership.mutateAsync({ action: 'join' }))}
+                  testID="crew-join"
+                />
+              ) : (
+                <Text tone="muted" testID="crew-invite-only">
+                  {t('crews.inviteOnlyHint')}
+                </Text>
+              )
+            ) : crew.viewer.status === 'requested' ? (
+              <Text tone="muted" testID="crew-requested">
+                {t('crews.requested')}
+              </Text>
+            ) : crew.viewer.status === 'invited' ? (
+              <>
+                <Text variant="label">{t('crews.invited')}</Text>
+                <Button
+                  label={t('crews.accept')}
+                  loading={membership.isPending}
+                  onPress={() => void run(() => membership.mutateAsync({ action: 'accept' }))}
+                  testID="crew-accept"
+                />
+                <Button
+                  label={t('crews.decline')}
+                  variant="quiet"
+                  disabled={membership.isPending}
+                  onPress={() =>
+                    void run(async () => {
+                      await membership.mutateAsync({ action: 'decline' });
+                      router.back();
+                    })
+                  }
+                  testID="crew-decline"
+                />
+              </>
+            ) : (
+              <Button
+                label={t('crews.chat')}
+                icon={MessageCircle}
+                loading={chat.isPending}
+                onPress={() =>
+                  void run(async () => {
+                    const c = await chat.mutateAsync();
+                    router.push({ pathname: '/chats/[id]', params: { id: c.id } });
+                  })
+                }
+                testID="crew-chat"
+              />
+            )}
+          </View>
+          {tiles.map((a) => (
+            <Pressable
+              key={a.key}
+              accessibilityRole="button"
+              accessibilityLabel={a.accessibilityLabel ?? a.label}
+              onPress={a.onPress}
+              testID={a.testID}
+              style={[
+                styles.tile,
+                {
+                  width: theme.minTouchTarget + 4,
+                  height: theme.minTouchTarget + 4,
+                  backgroundColor: theme.colors.surfaceAlt,
+                  borderColor: theme.colors.border,
+                  borderRadius: theme.radii.md,
+                },
+              ]}
+            >
+              <Icon icon={a.icon} size={20} color={theme.colors.text} />
+            </Pressable>
+          ))}
+        </View>
         {error ? (
           <Text tone="danger" accessibilityRole="alert" testID="crew-error">
             {error}
@@ -539,5 +563,7 @@ const styles = StyleSheet.create({
   stackItem: { overflow: 'hidden' },
   more: { marginLeft: 8 },
   session: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  actionRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  tile: { alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
   thumb: { width: 56, height: 56, overflow: 'hidden' },
 });
