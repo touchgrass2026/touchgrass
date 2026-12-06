@@ -28,7 +28,7 @@ export function ActionTiles({ actions, testID }: { actions: ActionTile[]; testID
         label={only.label}
         accessibilityLabel={only.accessibilityLabel ?? only.label}
         accessibilityHint={only.accessibilityHint}
-        variant="secondary"
+        variant="tertiary"
         icon={only.icon}
         onPress={only.onPress}
         style={styles.single}

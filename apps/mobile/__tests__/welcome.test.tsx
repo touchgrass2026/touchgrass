@@ -1,4 +1,4 @@
-import { resources } from '@touchgrass/shared';
+import { colors, resources } from '@touchgrass/shared';
 import NetInfo from '@react-native-community/netinfo';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import WelcomeScreen from '../app/index';
@@ -95,6 +95,8 @@ describe('WelcomeScreen', () => {
 
   it('renders in dark mode', async () => {
     await renderWithProviders(<WelcomeScreen />, { fetchFn: config(), scheme: 'dark' });
-    expect(screen.getByTestId('welcome-screen')).toHaveStyle({ backgroundColor: '#0B130E' });
+    expect(screen.getByTestId('welcome-screen')).toHaveStyle({
+      backgroundColor: colors.dark.background,
+    });
   });
 });

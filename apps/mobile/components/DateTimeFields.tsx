@@ -210,18 +210,19 @@ export function Sheet({
             styles.sheet,
             {
               backgroundColor: theme.colors.surface,
-              borderColor: theme.colors.border,
+              borderColor: theme.colors.hairline,
               borderTopLeftRadius: theme.radii.xl,
               borderTopRightRadius: theme.radii.xl,
             },
           ]}
         >
           <View
-            style={[styles.handle, { backgroundColor: theme.colors.border }]}
+            style={[styles.handle, { backgroundColor: theme.colors.surfaceHigh }]}
             accessible={false}
             importantForAccessibility="no"
           />
-          <Text variant="heading" accessibilityRole="header">
+          {/* Sheet titles in the display cut (D-233). */}
+          <Text variant="title" accessibilityRole="header">
             {title}
           </Text>
           {/* Long lists scroll inside the sheet; the sheet never grows past most of the screen. */}
@@ -544,11 +545,11 @@ const styles = StyleSheet.create({
   grow: { flexGrow: 1, flexShrink: 1 },
   pill: { borderWidth: 1.5, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
   backdrop: { flex: 1 },
-  sheet: { borderWidth: 1, padding: 20, gap: 12, maxHeight: '88%' },
+  sheet: { borderWidth: 1, borderBottomWidth: 0, padding: 20, gap: 14, maxHeight: '88%' },
   sheetBody: { flexGrow: 0, flexShrink: 1 },
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, marginTop: -8 },
   sheetFooter: { flexDirection: 'row', gap: 12, paddingTop: 8 },
-  sheetContent: { gap: 12 },
+  sheetContent: { gap: 16 },
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   monthName: { textAlign: 'center', flexGrow: 1 },
   monthButton: { alignItems: 'center', justifyContent: 'center' },

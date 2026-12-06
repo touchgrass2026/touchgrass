@@ -7,6 +7,7 @@ import MapView, { Circle, type Region } from 'react-native-maps';
 import { useMapPins } from '../src/features/discovery/api';
 import { type DiscoverFilters, regionToBox } from '../src/features/discovery/filters';
 import { formatWhen } from '../src/features/events/format';
+import { useDockInset } from '../src/theme/dock';
 import { useTheme } from '../src/theme/theme';
 import { localized } from '../src/features/catalog/api';
 import { MapPin as PinIcon, People } from './icons';
@@ -42,6 +43,8 @@ export function DiscoverMap({
 }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
+  // The floating dock covers the bottom of the map (D-233): the plan cards sit above it.
+  const dock = useDockInset();
   const insets = useSafeAreaInsets();
   const map = useRef<MapView>(null);
   const initial: Region = {
@@ -165,7 +168,7 @@ export function DiscoverMap({
           </View>
         ) : null}
       </View>
-      <View style={styles.bottom} pointerEvents="box-none">
+      <View style={[styles.bottom, { bottom: 12 + dock }]} pointerEvents="box-none">
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -255,7 +258,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 12 },
+  bottom: { position: 'absolute', left: 0, right: 0 },
   rail: { gap: 10, paddingHorizontal: 12 },
   card: {
     width: 268,

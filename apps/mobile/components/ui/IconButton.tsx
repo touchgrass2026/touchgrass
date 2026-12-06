@@ -20,7 +20,7 @@ export function IconButton({
   bare?: boolean;
 }) {
   const theme = useTheme();
-  const press = usePressScale(0.9);
+  const press = usePressScale(0.94);
   return (
     <AnimatedPressable
       accessibilityRole="button"
@@ -36,8 +36,8 @@ export function IconButton({
           width: theme.minTouchTarget,
           height: theme.minTouchTarget,
           borderRadius: theme.minTouchTarget / 2,
-          backgroundColor: bare ? 'transparent' : theme.colors.surfaceAlt,
-          borderColor: bare ? 'transparent' : theme.colors.border,
+          backgroundColor: bare ? 'transparent' : theme.colors.surfaceRaised,
+          borderColor: bare ? 'transparent' : theme.colors.hairline,
         },
         press.scaleStyle,
       ]}

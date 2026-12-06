@@ -130,6 +130,19 @@ jest.mock('expo-video', () => {
     VideoView: (props: object) => createElement(View, { ...props, testID: 'video-view' }),
   };
 });
+// Floating chrome blur (D-233): a plain View in tests.
+jest.mock('expo-blur', () => {
+  const { createElement } = jest.requireActual<typeof import('react')>('react');
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { BlurView: (props: object) => createElement(View, props) };
+});
+// Haptics for Pull up, check-in and destructive confirms (D-233).
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn(() => Promise.resolve()),
+  notificationAsync: jest.fn(() => Promise.resolve()),
+  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
+  NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
+}));
 jest.mock('expo-updates', () => ({
   isEnabled: false,
   useUpdates: jest.fn(() => ({

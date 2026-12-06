@@ -1,4 +1,4 @@
-import { motion } from '@touchgrass/shared';
+import { motion, PRESS } from '@touchgrass/shared';
 import { type ReactNode, useEffect, useRef } from 'react';
 import {
   Animated,
@@ -18,46 +18,58 @@ import { useTheme } from '../../src/theme/theme';
 
 const easeOut = Easing.out((t: number) => Easing.cubic(t));
 const easeInOut = Easing.inOut((t: number) => Easing.quad(t));
+const pressEase = Easing.bezier(0.2, 0, 0, 1);
 
 /** A Pressable whose style can hold animated values (springy press feedback). */
 export const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 type PressHandler = ((e: GestureResponderEvent) => void) | null | undefined;
 
-/** Press feedback: shrinks a little while held and springs back on release. */
+/**
+ * Press feedback for custom pressables (D-233): dims to 0.88 and shrinks to `to` over 110 ms with an ease-out,
+ * no bounce. With Reduce Motion the control only dims.
+ */
 export function usePressScale(
-  to = 0.96,
+  to: number = PRESS.scale,
   handlers: { onPressIn?: PressHandler; onPressOut?: PressHandler } = {},
 ) {
   const theme = useTheme();
-  const scale = useRef(new Animated.Value(1)).current;
-  const spring = (value: number): void => {
-    if (theme.reduceMotion) return;
-    Animated.spring(scale, {
+  const progress = useRef(new Animated.Value(0)).current;
+  const go = (value: number): void => {
+    if (theme.reduceMotion) {
+      progress.setValue(value);
+      return;
+    }
+    Animated.timing(progress, {
       toValue: value,
+      duration: motion.press,
+      easing: pressEase,
       useNativeDriver: true,
-      speed: 40,
-      bounciness: value === 1 ? 8 : 0,
     }).start();
   };
+  const opacity = progress.interpolate({ inputRange: [0, 1], outputRange: [1, PRESS.opacity] });
+  const scale = progress.interpolate({ inputRange: [0, 1], outputRange: [1, to] });
   return {
-    scaleStyle: { transform: [{ scale }] },
+    scaleStyle: theme.reduceMotion ? { opacity } : { opacity, transform: [{ scale }] },
     onPressIn: (e: GestureResponderEvent) => {
-      spring(to);
+      go(1);
       handlers.onPressIn?.(e);
     },
     onPressOut: (e: GestureResponderEvent) => {
-      spring(1);
+      go(0);
       handlers.onPressOut?.(e);
     },
   };
 }
 
-/** Fades and rises into place when it first appears (lists stagger it with `delay`). */
+/**
+ * Fades in when it first appears (lists stagger it with `delay`). Opacity only by default, 240 ms (D-233: no
+ * fade-up); pass `distance` for the rare element that should rise.
+ */
 export function FadeIn({
   children,
   delay = 0,
-  distance = 12,
+  distance = 0,
   style,
   testID,
 }: {
@@ -76,7 +88,7 @@ export function FadeIn({
     }
     const anim = Animated.timing(progress, {
       toValue: 1,
-      duration: motion.normal + 100,
+      duration: motion.normal,
       delay,
       easing: easeOut,
       useNativeDriver: true,
@@ -111,7 +123,7 @@ export function staggerDelay(index: number, step = 60, max = 6): number {
   return index < max ? index * step : 0;
 }
 
-/** A quick "pop" (grow and settle) whenever `trigger` changes: likes, pulling up, ping sent. */
+/** A quick "pop" (grow and settle, barely any overshoot) whenever `trigger` changes: likes, pulling up, ping sent. */
 export function Pop({
   trigger,
   when = true,
@@ -137,8 +149,8 @@ export function Pop({
     Animated.spring(scale, {
       toValue: 1,
       useNativeDriver: true,
-      speed: 14,
-      bounciness: 14,
+      speed: 20,
+      bounciness: 4,
     }).start();
     // Only a change of `trigger` replays the pop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -187,13 +199,19 @@ export function Pulse({
   return <Animated.View style={[style, { opacity: value }]}>{children}</Animated.View>;
 }
 
-/** Placeholder block that gently shimmers while content loads (instead of a lone spinner). */
+/**
+ * Placeholder block in the raised surface while content loads (instead of a lone spinner), breathing slowly
+ * (D-233: no shimmer). Shape it like the content it stands in for.
+ */
 export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
   const theme = useTheme();
   return (
-    <Pulse min={0.45}>
+    <Pulse min={0.6}>
       <Animated.View
-        style={[{ backgroundColor: theme.colors.surfaceAlt, borderRadius: theme.radii.md }, style]}
+        style={[
+          { backgroundColor: theme.colors.surfaceRaised, borderRadius: theme.radii.md },
+          style,
+        ]}
       />
     </Pulse>
   );

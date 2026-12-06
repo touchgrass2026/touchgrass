@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, screen } from '@testing-library/react-native';
+import { colors } from '@touchgrass/shared';
 import * as ReactNative from 'react-native';
 import AppearanceSettingsScreen from '../app/(app)/settings/appearance';
 import { Text } from '../components/ui';
@@ -30,7 +31,7 @@ describe('light and dark (D-153)', () => {
     await light.unmount();
     phone = 'dark';
     await renderWithProviders(<SchemeProbe />);
-    expect(screen.getByTestId('scheme')).toHaveTextContent('dark #0B130E');
+    expect(screen.getByTestId('scheme')).toHaveTextContent(`dark ${colors.dark.background}`);
   });
 
   it('an app choice overrides the phone and is saved on the device', async () => {

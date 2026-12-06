@@ -2,7 +2,7 @@ const React = require('react');
 const { View } = require('react-native');
 
 function MapView(props) {
-  return React.createElement(View, { style: [props.style, { backgroundColor: '#1B2B1F' }] });
+  return React.createElement(View, { style: [props.style, { backgroundColor: '#1F211F' }] });
 }
 function Nothing() {
   return null;

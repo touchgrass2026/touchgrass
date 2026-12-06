@@ -1,22 +1,14 @@
 import { planTags, type RailKey } from '../../src/features/discovery/sections';
-import type { EventSummary, FeedItem } from '@touchgrass/shared';
+import { type EventSummary, type FeedItem, media } from '@touchgrass/shared';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { localized } from '../../src/features/catalog/api';
 import { formatWhen } from '../../src/features/events/format';
 import { useTheme } from '../../src/theme/theme';
-import { People } from '../icons';
 import { CategoryPill } from '../CategoryPill';
 import { PlanCover } from '../PlanCover';
-import {
-  AnimatedPressable,
-  FadeIn,
-  IconText,
-  Pressable,
-  staggerDelay,
-  Text,
-  usePressScale,
-} from '../ui';
+import { AnimatedPressable, FadeIn, Pressable, staggerDelay, Text, usePressScale } from '../ui';
 
 const GAP = 12;
 /** Two whole tiles and a clear part of the third, so the row reads as one that scrolls (D-231). */
@@ -80,7 +72,7 @@ export function PlanRail({
         style={{ marginHorizontal: -gutter }}
         contentContainerStyle={{ paddingHorizontal: gutter, gap: GAP }}
         renderItem={({ item, index }) => (
-          <FadeIn delay={staggerDelay(index, 50, 4)} distance={8}>
+          <FadeIn delay={staggerDelay(index, 50, 4)}>
             <PlanTile
               item={item}
               railKey={railKey}
@@ -138,38 +130,34 @@ function PlanTile({
       testID={`tile-${railKey}-${item.slug}`}
       style={[styles.tile, { width }, press.scaleStyle]}
     >
+      {/* A poster (D-233): 4:5 photo, one tag top-left, the title on the scrim over its lower part. */}
       <View
         style={[
           styles.poster,
-          { width, backgroundColor: theme.colors.surface, borderRadius: theme.radii.lg },
+          { width, backgroundColor: theme.colors.surfaceRaised, borderRadius: theme.radii.lg },
         ]}
       >
         <PlanCover plan={item} size="sm" />
+        <LinearGradient colors={[media.clear, media.scrim]} style={styles.scrim} />
         {item.mystery ? null : (
           <View style={styles.tag}>
-            <CategoryPill category={item.category} testID={`category-${railKey}-${item.slug}`} />
+            <CategoryPill
+              category={item.category}
+              onMedia
+              testID={`category-${railKey}-${item.slug}`}
+            />
           </View>
         )}
+        <Text variant="label" numberOfLines={2} style={styles.onPhoto}>
+          {item.title}
+        </Text>
       </View>
-      <Text variant="label" numberOfLines={2}>
-        {item.title}
-      </Text>
-      <Text variant="caption" tone="muted" numberOfLines={1}>
+      <Text variant="overline" numberOfLines={1} style={styles.when}>
         {when}
       </Text>
-      <IconText icon={People} tone="muted" variant="caption">
-        {going}
-      </IconText>
-      {tags ? (
-        <Text
-          variant="caption"
-          tone="muted"
-          numberOfLines={1}
-          testID={`tags-${railKey}-${item.slug}`}
-        >
-          {tags}
-        </Text>
-      ) : null}
+      <Text variant="overline" tone="muted" numberOfLines={1} style={styles.regular}>
+        {[going, tags || null].filter(Boolean).join(' · ')}
+      </Text>
     </AnimatedPressable>
   );
 }
@@ -179,7 +167,17 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   grow: { flexGrow: 1, flexShrink: 1 },
   seeAll: { justifyContent: 'center', paddingLeft: 8 },
-  tile: { gap: 4 },
-  poster: { aspectRatio: 4 / 3, overflow: 'hidden', marginBottom: 4 },
-  tag: { position: 'absolute', left: 8, top: 8, right: 8 },
+  tile: { gap: 2 },
+  poster: {
+    aspectRatio: 4 / 5,
+    overflow: 'hidden',
+    marginBottom: 8,
+    justifyContent: 'flex-end',
+    padding: 12,
+  },
+  scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%' },
+  tag: { position: 'absolute', left: 10, top: 10, right: 10 },
+  onPhoto: { color: media.text },
+  when: { fontWeight: '500' },
+  regular: { fontWeight: '400' },
 });

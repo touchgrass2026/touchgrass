@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { rememberScrollOffset, useKeyboardLift } from '../../src/hooks/use-keyboard-lift';
+import { useDockInset } from '../../src/theme/dock';
 import { useTheme } from '../../src/theme/theme';
 import { OfflineBanner } from './OfflineBanner';
 
@@ -25,8 +26,10 @@ export interface ScreenProps {
   onRefresh?: () => Promise<unknown>;
 }
 
-/** Room between blocks on a screen: generous, so each section reads on its own (D-151). */
-const SECTION_GAP = 22;
+/** Room between blocks on a screen: generous, so each section reads on its own (D-151, D-233: 16 pt gutter). */
+const SECTION_GAP = 24;
+/** The page gutter (D-233): 16 pt. Rows that run edge to edge pull out by this much. */
+export const SCREEN_GUTTER = 16;
 
 /** Base screen: safe area, themed background, offline banner, scroll so 200% text never clips. */
 export function Screen({
@@ -38,6 +41,8 @@ export function Screen({
   onRefresh,
 }: ScreenProps) {
   const theme = useTheme();
+  // On a tab screen the floating dock covers the bottom: leave room for it (D-233).
+  const dock = useDockInset();
   // Keep the field being typed in, and the pinned footer, above the keyboard (D-222).
   const body = useRef<HostInstance | null>(null);
   const ownScroll = useRef<ScrollViewInstance | null>(null);
@@ -58,9 +63,9 @@ export function Screen({
       style={[
         styles.content,
         {
-          paddingHorizontal: theme.spacing.xl - 4,
+          paddingHorizontal: SCREEN_GUTTER,
           paddingTop: theme.spacing.md,
-          paddingBottom: footer ? theme.spacing.xl : theme.spacing.xxxl,
+          paddingBottom: (footer ? theme.spacing.xl : theme.spacing.xxxl) + (footer ? 0 : dock),
           gap: SECTION_GAP,
         },
       ]}
@@ -72,7 +77,7 @@ export function Screen({
     <SafeAreaView
       testID={testID}
       style={[styles.root, { backgroundColor: theme.colors.background }]}
-      edges={['top', 'bottom']}
+      edges={dock > 0 ? ['top'] : ['top', 'bottom']}
     >
       <OfflineBanner />
       {/* Everything below the banner rises above the keyboard by however much it would cover (D-222). */}
@@ -118,9 +123,10 @@ export function Screen({
               styles.footer,
               {
                 backgroundColor: theme.colors.background,
-                borderTopColor: theme.colors.border,
-                paddingHorizontal: theme.spacing.xl - 4,
-                paddingVertical: theme.spacing.md,
+                borderTopColor: theme.colors.hairline,
+                paddingHorizontal: SCREEN_GUTTER,
+                paddingTop: theme.spacing.md,
+                paddingBottom: theme.spacing.md + dock,
                 gap: theme.spacing.sm,
               },
             ]}

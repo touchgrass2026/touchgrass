@@ -254,7 +254,7 @@ describe("I'm free now (F-ENG-01)", () => {
     const { queryClient } = await renderWithProviders(<FreeNowStrip />, { fetchFn: api.fetch });
     const set = await screen.findByRole('button', { name: "I'm free" });
     expect(set).toHaveProp('testID', 'free-set');
-    expect(await within(set).findByText('P', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(await within(set).findByText('PR', { includeHiddenElements: true })).toBeOnTheScreen();
     expect(
       within(set).getByTestId('free-badge', { includeHiddenElements: true }),
     ).toBeOnTheScreen();

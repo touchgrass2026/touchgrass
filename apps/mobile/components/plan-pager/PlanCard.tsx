@@ -22,8 +22,8 @@ import { ChevronDown, ShareIcon, type GlyphIcon } from '../icons';
 import { PlanCover } from '../PlanCover';
 import { Icon, Pressable, Skeleton, Text } from '../ui';
 
-/** Cover height as a share of the card's width: a tall photo, like a poster. */
-const MEDIA_RATIO = 1.15;
+/** The cover is a 4:5 portrait, like the cards on Explore (D-233). */
+const MEDIA_ASPECT = 4 / 5;
 
 /** Round button over the plan's photo (close, share): a dark glass chip so it reads on any cover. */
 function MediaButton({
@@ -77,16 +77,9 @@ function PlanMedia({
   );
 }
 
-/** The sheet's top edge: rounded over the photo, with a small handle so it reads as a sheet. */
+/** The sheet's top edge: rounded over the photo. No drag handle, since it doesn't drag (D-233). */
 function SheetTop() {
-  const theme = useTheme();
-  return (
-    <View
-      style={[styles.handle, { backgroundColor: theme.colors.border }]}
-      accessible={false}
-      importantForAccessibility="no"
-    />
-  );
+  return <View style={styles.sheetTop} accessible={false} importantForAccessibility="no" />;
 }
 
 /**
@@ -191,7 +184,7 @@ export function PlanCard({
                 styles.footer,
                 {
                   backgroundColor: theme.colors.surface,
-                  borderTopColor: theme.colors.border,
+                  borderTopColor: theme.colors.hairline,
                   paddingHorizontal: theme.spacing.lg,
                   paddingVertical: theme.spacing.md,
                 },
@@ -248,9 +241,11 @@ export function PlanCardPreview({
         {event ? (
           <>
             <CategoryPill category={event.category} />
-            <Text variant="label">{formatWhen(event.startsAt, language, event.timezone)}</Text>
-            <Text variant="title" numberOfLines={2}>
+            <Text variant="display" numberOfLines={2}>
               {event.title}
+            </Text>
+            <Text variant="heading" style={styles.when}>
+              {formatWhen(event.startsAt, language, event.timezone)}
             </Text>
           </>
         ) : (
@@ -282,10 +277,11 @@ export function PlanCardPlaceholder({ children }: { children?: ReactNode }) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   card: { flex: 1, overflow: 'hidden' },
-  media: { width: '100%', aspectRatio: 1 / MEDIA_RATIO, overflow: 'hidden' },
+  media: { width: '100%', aspectRatio: MEDIA_ASPECT, overflow: 'hidden' },
   topScrim: { position: 'absolute', top: 0, left: 0, right: 0, height: 120 },
   sheet: { gap: 12, paddingTop: 10 },
-  handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, marginBottom: 4 },
+  sheetTop: { height: 8 },
+  when: { fontWeight: '500' },
   topBar: {
     position: 'absolute',
     top: 12,

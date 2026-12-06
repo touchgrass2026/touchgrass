@@ -1,16 +1,8 @@
-import { categoryHues, type MediaVariants } from '@touchgrass/shared';
-import { LinearGradient } from 'expo-linear-gradient';
+import type { MediaVariants } from '@touchgrass/shared';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTheme } from '../../src/theme/theme';
 import { Avatar } from '../Avatar';
-
-/** Unseen stories: a vivid sweep through three category hues (D-207), the way Instagram marks something new. */
-export const STORY_RING_COLORS = [
-  categoryHues.amber.solid,
-  categoryHues.coral.solid,
-  categoryHues.violet.solid,
-] as const;
 
 const RING = 2.5;
 const GAP = 2.5;
@@ -18,7 +10,8 @@ const GAP = 2.5;
 export type StoryRingKind = 'unseen' | 'seen' | 'none';
 
 /**
- * A face with a story ring (D-207): a gradient ring for something new, a thin muted ring once seen, or none.
+ * A face with a story ring (D-207, D-233): a solid ink ring for something new (no gradient: colour comes from
+ * the photos, not the chrome), a thin muted ring once seen, or none.
  * `ringColor` swaps the gradient for a single colour (e.g. amber for "I'm free"). A gap in the background
  * colour separates the ring from the photo. `badge` sits at the bottom-right, outlined in the background
  * colour. Decorative: the control around it carries the label.
@@ -62,15 +55,12 @@ export function StoryRing({
   let ring: ReactNode;
   if (kind === 'unseen' && !ringColor)
     ring = (
-      <LinearGradient
-        colors={STORY_RING_COLORS}
-        start={{ x: 0, y: 1 }}
-        end={{ x: 1, y: 0 }}
-        style={[styles.center, round]}
+      <View
+        style={[styles.center, round, { backgroundColor: theme.colors.text }]}
         testID={testID ? `${testID}-unseen` : 'ring-unseen'}
       >
         {inner}
-      </LinearGradient>
+      </View>
     );
   else if (kind === 'none')
     ring = (
@@ -85,7 +75,7 @@ export function StoryRing({
           styles.center,
           round,
           kind === 'seen' && !ringColor
-            ? { borderWidth: 1.5, borderColor: theme.colors.border }
+            ? { borderWidth: 1.5, borderColor: theme.colors.surfaceHigh }
             : { backgroundColor: ringColor ?? theme.colors.border },
         ]}
         testID={testID ? `${testID}-${kind}` : `ring-${kind}`}

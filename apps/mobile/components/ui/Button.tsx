@@ -13,11 +13,12 @@ import { Text } from './Text';
 export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> {
   label: string;
   /**
-   * The hierarchy (D-231): `primary` (lime) is the one main action on a surface; `secondary` a filled neutral
-   * button; `ghost` an outlined one; `quiet` a text button for the least important actions (Can't make it,
-   * Report); `danger` only for a destructive confirmation.
+   * The hierarchy (D-231, D-233): `primary` (lime) is the one main action on a screen, never two side by side;
+   * `secondary` the off-white fill with dark ink (the next most important action); `tertiary` (and its older
+   * name `ghost`) the raised surface with ink, for everything else; `quiet` a text button for the least
+   * important actions (Can't make it, Report); `danger` only for a destructive confirmation.
    */
-  variant?: 'primary' | 'secondary' | 'ghost' | 'quiet' | 'danger';
+  variant?: 'primary' | 'secondary' | 'tertiary' | 'ghost' | 'quiet' | 'danger';
   /** A leading glyph. */
   icon?: GlyphIcon;
   loading?: boolean;
@@ -41,8 +42,17 @@ export function Button({
   const theme = useTheme();
   const variants = {
     primary: { bg: theme.colors.primary, fg: theme.colors.onPrimary, border: theme.colors.primary },
-    secondary: { bg: theme.colors.surfaceAlt, fg: theme.colors.text, border: theme.colors.border },
-    ghost: { bg: 'transparent', fg: theme.colors.text, border: theme.colors.inputBorder },
+    secondary: {
+      bg: theme.colors.secondaryFill,
+      fg: theme.colors.onSecondary,
+      border: theme.colors.secondaryFill,
+    },
+    tertiary: {
+      bg: theme.colors.surfaceRaised,
+      fg: theme.colors.text,
+      border: theme.colors.hairline,
+    },
+    ghost: { bg: theme.colors.surfaceRaised, fg: theme.colors.text, border: theme.colors.hairline },
     quiet: { bg: 'transparent', fg: theme.colors.text, border: 'transparent' },
     danger: { bg: theme.colors.danger, fg: theme.colors.onDanger, border: theme.colors.danger },
   };
@@ -51,10 +61,13 @@ export function Button({
   const greyedOut =
     disabled === true && !loading && (variant === 'primary' || variant === 'danger');
   const palette = greyedOut
-    ? { bg: theme.colors.surfaceAlt, fg: theme.colors.textMuted, border: theme.colors.border }
+    ? { bg: theme.colors.surfaceRaised, fg: theme.colors.textFaint, border: theme.colors.hairline }
     : variants[variant];
-  const press = usePressScale(0.97, { onPressIn: rest.onPressIn, onPressOut: rest.onPressOut });
-  const light = variant === 'ghost' || variant === 'quiet';
+  const press = usePressScale(undefined, {
+    onPressIn: rest.onPressIn,
+    onPressOut: rest.onPressOut,
+  });
+  const light = variant === 'quiet';
 
   return (
     <AnimatedPressable
@@ -98,7 +111,6 @@ export function Button({
               color: palette.fg,
               textAlign: 'center',
               fontWeight: variant === 'quiet' ? '500' : '600',
-              letterSpacing: 0.2,
               textDecorationLine: variant === 'quiet' ? 'underline' : 'none',
             }}
           >
@@ -110,8 +122,8 @@ export function Button({
   );
 }
 
-/** Filled buttons are a little taller than the 44 pt minimum: calmer, easier to hit (D-151). */
-const PROMINENT_HEIGHT = 46;
+/** Filled buttons are a little taller than the 44 pt minimum: calmer, easier to hit (D-151, D-233). */
+const PROMINENT_HEIGHT = 48;
 
 const styles = StyleSheet.create({
   base: {
@@ -120,7 +132,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     paddingVertical: 11,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
   },
   disabled: { opacity: 0.5 },
 });

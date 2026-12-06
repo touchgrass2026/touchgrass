@@ -14,6 +14,7 @@ import {
   IconButton,
   OfflineState,
   Screen,
+  SCREEN_GUTTER,
   Text,
 } from '../../../components/ui';
 import { FeedSkeleton } from '../../../components/FeedSkeleton';
@@ -23,9 +24,6 @@ import { flatten } from '../../../src/features/social/api';
 import { useIsOffline } from '../../../src/hooks/use-is-offline';
 import { useRefreshOnFocus } from '../../../src/hooks/use-refresh-on-focus';
 import { errorMessage } from '../../../src/lib/errors';
-
-/** Matches the Screen's side padding so rails run edge to edge. */
-const GUTTER = 20;
 
 /**
  * Your plans (F-EVT-06, D-158): the next one as a big card, then sideways rows for everything coming up,
@@ -95,7 +93,7 @@ export default function PlansScreen() {
               railKey={`mine-${r.key}`}
               title={t(`events.${r.key}`)}
               items={r.items}
-              gutter={GUTTER}
+              gutter={SCREEN_GUTTER}
               onOpen={(e) => {
                 // "Next up" and Upcoming are one row: swiping from either goes through all upcoming plans.
                 open(e, r.key === 'upcoming' ? next : r.items);

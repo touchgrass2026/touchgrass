@@ -33,6 +33,7 @@ import { useTrustedContacts } from '../src/features/safety/api';
 import { PersonRow } from './PersonRow';
 import { FriendsGoingRow } from './FriendsGoing';
 import { useTrack } from '../src/features/analytics/analytics';
+import { haptics } from '../src/lib/haptics';
 import { Button, FadeIn, IconText, Pill, Pop, Text, TextField } from './ui';
 import { CategoryPill } from './CategoryPill';
 import { PlanCover } from './PlanCover';
@@ -151,6 +152,9 @@ export function EventDetailView({
     setNotice(null);
     try {
       const res = await rsvp.mutateAsync(input);
+      // A seat confirmed is one of the few moments that buzz (D-233).
+      if (input.status === 'going' && !(res && 'status' in res && res.status === 'waitlisted'))
+        haptics.pulledUp();
       if (res && 'plusOneClaimUrl' in res && res.plusOneClaimUrl) setGuestLink(res.plusOneClaimUrl);
       if (res && 'status' in res && res.status === 'waitlisted') setNotice(t('events.waitlisted'));
       return true;
@@ -207,6 +211,7 @@ export function EventDetailView({
     try {
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
       await checkIn.mutateAsync({ point: { lat: pos.coords.latitude, lng: pos.coords.longitude } });
+      haptics.checkedIn();
       setNotice(t('events.checkedIn'));
     } catch (err) {
       setError(errorMessage(t, err));
@@ -237,7 +242,10 @@ export function EventDetailView({
         {
           text: t('events.cancelRsvp'),
           style: 'destructive',
-          onPress: () => void act({ status: 'cancel' }),
+          onPress: () => {
+            haptics.destructive();
+            void act({ status: 'cancel' });
+          },
         },
       ],
     );
@@ -266,7 +274,7 @@ export function EventDetailView({
         {v.rsvp !== 'interested' ? (
           <Button
             label={t('events.interested')}
-            variant="secondary"
+            variant="tertiary"
             onPress={() => void maybe()}
             testID="interested"
           />
@@ -326,14 +334,17 @@ export function EventDetailView({
               <PlanCover plan={event} size="lg" />
             </View>
           )}
-          <CategoryPill category={event.category} testID="event-category" />
-          {genderLabel ? <Pill label={genderLabel} testID="event-gender-only" /> : null}
-          <Text variant="label">
+          <View style={styles.tags}>
+            <CategoryPill category={event.category} testID="event-category" />
+            {genderLabel ? <Pill label={genderLabel} testID="event-gender-only" /> : null}
+          </View>
+          {/* The plan's name is the screen's title (D-233): display size, Inter Tight. */}
+          <Text variant="display" accessibilityRole="header" style={styles.planTitle}>
+            {event.title}
+          </Text>
+          <Text variant="heading" style={styles.when}>
             {formatWhen(event.startsAt, i18n.language, event.timezone)} –{' '}
             {formatTime(event.endsAt, i18n.language, event.timezone)}
-          </Text>
-          <Text variant="title" accessibilityRole="header">
-            {event.title}
           </Text>
           {v.invitedBy ? (
             <Text tone="muted">{t('events.invitedBy', { name: v.invitedBy.displayName })}</Text>
@@ -346,8 +357,8 @@ export function EventDetailView({
               {hiddenSpotNote(t, loc, (iso) => formatWhen(iso, i18n.language))}
             </Text>
           ) : null}
+          <Text tone="muted">{capacityLabel(t, event)}</Text>
           {open ? <DirectionsButton location={loc} /> : null}
-          <Text>{capacityLabel(t, event)}</Text>
         </View>
       </FadeIn>
 
@@ -958,11 +969,14 @@ export function EventDetailView({
 const styles = StyleSheet.create({
   popStart: { alignSelf: 'flex-start' },
   start: { alignSelf: 'flex-start' },
-  wrap: { gap: 12 },
+  wrap: { gap: 14 },
   cover: { width: '100%', aspectRatio: 1.6 },
   coverArt: { overflow: 'hidden' },
   hero: { borderWidth: 1, padding: 12, gap: 8, overflow: 'hidden' },
   heroBare: { gap: 8 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 4 },
+  planTitle: { marginBottom: 2 },
+  when: { fontWeight: '500' },
   map: { height: 180 },
   banner: { gap: 8, padding: 12, borderWidth: 2 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

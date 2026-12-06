@@ -794,7 +794,7 @@ function PlotForm({
             styles.titleInput,
             {
               color: theme.colors.text,
-              fontFamily: fontFamilyFor(theme.typography.title.fontWeight),
+              fontFamily: fontFamilyFor(theme.typography.title.fontWeight, { display: true }),
               borderBottomColor: titleError ? theme.colors.danger : theme.colors.inputBorder,
             },
           ]}

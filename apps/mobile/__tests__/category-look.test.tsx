@@ -133,12 +133,14 @@ describe('category look (D-204)', () => {
     expect(new Set(glyphs).size).toBe(main.length);
   });
 
-  it('category pill shows the name with the glyph on the tint, never the lime', async () => {
+  it('category pill: the name in its hue on a neutral chip, never a hue or lime fill (D-233)', async () => {
     await renderWithProviders(<CategoryPill category={biryani} testID="tag" />);
-    expect(screen.getByText('Biryani', hidden)).toBeOnTheScreen();
+    expect(screen.getByText('Biryani', hidden)).toHaveStyle({ color: categoryHues.coral.text });
     const tag = screen.getByTestId('tag', hidden);
     const style = StyleSheet.flatten(tag.props.style) as { backgroundColor: string };
-    expect(style.backgroundColor).toBe(categoryHues.coral.soft);
+    expect([colors.light.surfaceRaised, colors.dark.surfaceRaised]).toContain(
+      style.backgroundColor,
+    );
     expect([colors.light.primary, colors.dark.primary]).not.toContain(style.backgroundColor);
     expect(drawn('pot')).toBe(true);
     expect(drawn('bowl')).toBe(false);
@@ -157,11 +159,11 @@ describe('category look (D-204)', () => {
     expect(JSON.stringify(photo.props.source)).toMatch(/\/covers\/biryani\.webp/);
   });
 
-  it('with no photo: the title on a flat category colour, no icon', async () => {
+  it('with no photo: a typographic cover, the title on the category art, no icon (D-233)', async () => {
     await renderWithProviders(<PlanCover plan={event()} showTitle testID="c" />);
     const flat = screen.getByTestId('c-flat', hidden);
     const style = StyleSheet.flatten(flat.props.style) as { backgroundColor: string };
-    expect(style.backgroundColor).toBe(categoryHues.coral.soft);
+    expect(style.backgroundColor).toBe(categoryHues.coral.art[2]);
     expect(screen.getByText('Biryani crawl', hidden)).toBeOnTheScreen();
     expect(drawn('bowl')).toBe(false);
   });

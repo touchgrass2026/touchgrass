@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useTheme } from '../../src/theme/theme';
 
-/** Frosted "glass" card: the matcha surface with a hairline border (the mock's `.glass-card`). */
+/** A flat card (D-233): the surface one step up from the page, with a translucent 1 px hairline, no shadow. */
 export function Card({
   children,
   style,
@@ -20,7 +20,7 @@ export function Card({
         styles.card,
         {
           backgroundColor: theme.colors.surface,
-          borderColor: theme.colors.border,
+          borderColor: theme.colors.hairline,
           borderRadius: theme.radii.lg,
           padding: CARD_PADDING,
           gap: theme.spacing.md,
@@ -34,7 +34,7 @@ export function Card({
 }
 
 const CARD_PADDING = 16;
-// A hairline edge instead of a full stroke: the card floats rather than boxes in (D-151).
+// A hairline edge instead of a shadow: lighter surface plus a faint line shows elevation on dark (D-233).
 const styles = StyleSheet.create({
-  card: { borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  card: { borderWidth: 1, overflow: 'hidden' },
 });

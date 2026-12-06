@@ -14,7 +14,8 @@ export function IconText({
   const color = {
     default: theme.colors.textMuted,
     muted: theme.colors.textMuted,
-    primary: theme.colors.primary,
+    faint: theme.colors.textFaint,
+    primary: theme.colors.text,
     danger: theme.colors.danger,
     onPrimary: theme.colors.onPrimary,
   }[tone];

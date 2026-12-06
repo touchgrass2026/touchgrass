@@ -115,29 +115,54 @@ describe('OfflineBanner', () => {
   });
 });
 
-describe('Pressable (D-202)', () => {
-  type StyleFn = (state: { pressed: boolean; hovered?: boolean }) => unknown;
-  const styleOf = (el: ReturnType<typeof Pressable>): StyleFn =>
-    (el as unknown as { props: { style: StyleFn } }).props.style;
+describe('Pressable (D-202, D-233)', () => {
+  const styleOf = (id: string) =>
+    StyleSheet.flatten(screen.getByTestId(id).props.style) as {
+      padding?: number;
+      margin?: number;
+      opacity?: number;
+      transform?: unknown[];
+    };
 
-  it('dims while held without changing its layout', () => {
-    const style = styleOf(Pressable({ style: { padding: 12 } }));
-    expect(StyleSheet.flatten(style({ pressed: false }) as never)).toEqual({ padding: 12 });
-    expect(StyleSheet.flatten(style({ pressed: true }) as never)).toEqual({
-      padding: 12,
-      opacity: 0.6,
-    });
+  it('dims and shrinks while held, without changing its layout', async () => {
+    await renderWithProviders(
+      <Pressable
+        testID="p"
+        accessibilityRole="button"
+        accessibilityLabel="Open"
+        style={{ padding: 12 }}
+      >
+        <Text>Open</Text>
+      </Pressable>,
+    );
+    expect(styleOf('p').padding).toBe(12);
+    expect(styleOf('p').opacity).toBeUndefined();
+    // The press scale is a transform, so siblings never move.
+    expect(styleOf('p').transform).toHaveLength(1);
+    await fireEvent(screen.getByTestId('p'), 'pressIn');
+    expect(styleOf('p')).toMatchObject({ padding: 12, opacity: 0.88 });
+    await fireEvent(screen.getByTestId('p'), 'pressOut');
+    expect(styleOf('p').opacity).toBeUndefined();
   });
 
-  it('keeps a style function and gives no feedback when disabled', () => {
+  it('keeps a style function and gives no feedback when disabled', async () => {
     const fn = ({ pressed }: { pressed: boolean }) => ({ margin: pressed ? 2 : 0 });
-    const style = styleOf(Pressable({ style: fn }));
-    expect(StyleSheet.flatten(style({ pressed: true }) as never)).toEqual({
-      margin: 2,
-      opacity: 0.6,
-    });
-    const off = styleOf(Pressable({ style: { padding: 12 }, disabled: true }));
-    expect(StyleSheet.flatten(off({ pressed: true }) as never)).toEqual({ padding: 12 });
+    await renderWithProviders(
+      <>
+        <Pressable testID="fn" accessibilityRole="button" accessibilityLabel="A" style={fn} />
+        <Pressable
+          testID="off"
+          accessibilityRole="button"
+          accessibilityLabel="B"
+          style={{ padding: 12 }}
+          disabled
+        />
+      </>,
+    );
+    expect(styleOf('fn').margin).toBe(0);
+    await fireEvent(screen.getByTestId('fn'), 'pressIn');
+    expect(styleOf('fn')).toMatchObject({ margin: 2, opacity: 0.88 });
+    expect(styleOf('off').opacity).toBeUndefined();
   });
 
   it('still presses through to its handler', async () => {

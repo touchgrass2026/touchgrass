@@ -8,7 +8,7 @@ export { ListRow, type ListRowProps, SwitchRow, type SwitchRowProps } from './Li
 export { OfflineBanner } from './OfflineBanner';
 export { Pressable } from './Pressable';
 export { Pill, type PillTone } from './Pill';
-export { Screen, type ScreenProps } from './Screen';
+export { Screen, SCREEN_GUTTER, type ScreenProps } from './Screen';
 export { EmptyState, ErrorState, LoadingState, OfflineState } from './StateViews';
 export { Text, type TextProps, type TextVariant } from './Text';
 export { TextField, type TextFieldProps } from './TextField';

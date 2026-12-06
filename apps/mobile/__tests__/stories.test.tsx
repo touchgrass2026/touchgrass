@@ -278,8 +278,8 @@ describe('Instagram-style tray (D-207)', () => {
     await renderWithProviders(<Tray />, { fetchFn: api.fetch });
     const add = await screen.findByRole('button', { name: 'Add to your story' });
     expect(add).toHaveProp('testID', 'story-add');
-    // Your initial (no photo yet), no ring, and the "+" badge inside the same control.
-    expect(await within(add).findByText('P', { includeHiddenElements: true })).toBeOnTheScreen();
+    // Your initials (no photo yet), no ring, and the "+" badge inside the same control.
+    expect(await within(add).findByText('PR', { includeHiddenElements: true })).toBeOnTheScreen();
     expect(within(add).getByTestId('ring-none', { includeHiddenElements: true })).toBeOnTheScreen();
     expect(
       within(add).getByTestId('story-add-badge', { includeHiddenElements: true }),

@@ -9,7 +9,7 @@ import { useMyFace } from '../../src/features/me/api';
 import { TOUCH_TARGET } from '../../src/theme/theme';
 import { Zap } from '../icons';
 import { RingBadge, StoryRing } from '../stories/StoryRing';
-import { Button, FadeIn, Icon, Pulse, staggerDelay, Text, Pressable } from '../ui';
+import { Button, FadeIn, Icon, staggerDelay, Text, Pressable } from '../ui';
 import { FreeNowSheet } from './FreeNowSheet';
 import { useFlag } from '../../src/features/app-config/use-flag';
 
@@ -36,9 +36,7 @@ export function FreeNowStrip() {
     <View style={styles.wrap} testID="free-now">
       <View style={styles.header}>
         <View style={styles.title}>
-          <Pulse>
-            <Icon icon={Zap} size={14} color={amber.solid} strokeWidth={2.4} />
-          </Pulse>
+          <Icon icon={Zap} size={14} color={amber.solid} strokeWidth={2.2} />
           <Text variant="overline" tone="muted" accessibilityRole="header">
             {t('free.title')}
           </Text>

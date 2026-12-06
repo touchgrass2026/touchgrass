@@ -1,0 +1,119 @@
+import { screen } from '@testing-library/react-native';
+import { typography } from '@touchgrass/shared';
+import * as Haptics from 'expo-haptics';
+import { StyleSheet } from 'react-native';
+import { initialsOf } from '../components/Avatar';
+import { Text } from '../components/ui';
+import { haptics } from '../src/lib/haptics';
+import { fontFamilyFor, scriptOf } from '../src/theme/fonts';
+import { renderWithProviders } from '../test-utils';
+
+// Which script fonts have loaded: none until a test says so.
+let mockLoaded = new Set<string>();
+jest.mock('expo-font', () => ({
+  ...jest.requireActual<object>('expo-font'),
+  isLoaded: (name: string) => mockLoaded.has(name),
+  loadAsync: jest.fn(() => Promise.resolve()),
+}));
+
+const flat = (id: string) =>
+  StyleSheet.flatten(screen.getByTestId(id).props.style) as {
+    fontFamily: string;
+    fontSize: number;
+    lineHeight: number;
+    letterSpacing: number;
+    color: string;
+  };
+
+beforeEach(() => {
+  mockLoaded = new Set();
+});
+
+describe('type (D-233)', () => {
+  it('sets display sizes in Inter Tight and the rest in Inter, by weight', () => {
+    expect(fontFamilyFor('700', { display: true })).toBe('InterTight_700Bold');
+    expect(fontFamilyFor('600', { display: true })).toBe('InterTight_600SemiBold');
+    expect(fontFamilyFor('500')).toBe('Inter_500Medium');
+    expect(fontFamilyFor(undefined)).toBe('Inter_400Regular');
+    expect(fontFamilyFor('800')).toBe('Inter_800ExtraBold');
+  });
+
+  it('uses Anek for Telugu and Hindi once loaded, Inter until then', () => {
+    expect(scriptOf('te')).toBe('te');
+    expect(scriptOf('hi-IN')).toBe('hi');
+    expect(scriptOf('en')).toBeNull();
+    expect(fontFamilyFor('600', { language: 'te' })).toBe('Inter_600SemiBold');
+    mockLoaded.add('AnekTelugu_400Regular');
+    expect(fontFamilyFor('600', { language: 'te' })).toBe('AnekTelugu_600SemiBold');
+    expect(fontFamilyFor('700', { display: true, language: 'te' })).toBe('AnekTelugu_700Bold');
+    mockLoaded.add('AnekDevanagari_400Regular');
+    expect(fontFamilyFor('400', { language: 'hi' })).toBe('AnekDevanagari_400Regular');
+  });
+
+  it('kit Text: titles in the display cut with tight tracking, body in Inter', async () => {
+    await renderWithProviders(
+      <>
+        <Text variant="display" testID="d">
+          Old City heritage walk
+        </Text>
+        <Text testID="b">Body</Text>
+      </>,
+    );
+    expect(flat('d')).toMatchObject({ fontFamily: 'InterTight_700Bold', fontSize: 34 });
+    expect(flat('d').letterSpacing).toBeLessThan(0);
+    expect(flat('b')).toMatchObject({ fontFamily: 'Inter_400Regular', fontSize: 15 });
+    expect(typography.display.fontSize).toBeGreaterThanOrEqual(2 * typography.body.fontSize);
+  });
+
+  it('kit Text in Telugu: Anek, 1.5x line height, no negative tracking', async () => {
+    mockLoaded.add('AnekTelugu_400Regular');
+    await renderWithProviders(
+      <Text variant="display" testID="d">
+        పాత నగరం నడక
+      </Text>,
+      { language: 'te' },
+    );
+    const s = flat('d');
+    expect(s.fontFamily).toBe('AnekTelugu_700Bold');
+    expect(s.lineHeight).toBeGreaterThanOrEqual(1.5 * s.fontSize);
+    expect(s.letterSpacing).toBe(0);
+  });
+
+  it('tone="primary" is ink and semibold, never lime running text', async () => {
+    await renderWithProviders(
+      <>
+        <Text tone="primary" testID="p">
+          Done
+        </Text>
+        <Text testID="t">Plain</Text>
+      </>,
+    );
+    expect(flat('p').color).toBe(flat('t').color);
+    expect(flat('p').fontFamily).toBe('Inter_600SemiBold');
+  });
+});
+
+describe('avatar initials (D-233)', () => {
+  it('uses the first and last words, at most two letters', () => {
+    expect(initialsOf('Meera Rao')).toBe('MR');
+    expect(initialsOf('Priya R.')).toBe('PR');
+    expect(initialsOf('ravi')).toBe('R');
+    expect(initialsOf('Anil Kumar Varma')).toBe('AV');
+    expect(initialsOf('  ')).toBe('·');
+  });
+});
+
+describe('haptics (D-233)', () => {
+  it('buzzes for a seat, a check-in and a destructive confirm only', () => {
+    haptics.pulledUp();
+    haptics.checkedIn();
+    haptics.destructive();
+    expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Light);
+    expect(Haptics.notificationAsync).toHaveBeenCalledWith(
+      Haptics.NotificationFeedbackType.Success,
+    );
+    expect(Haptics.notificationAsync).toHaveBeenCalledWith(
+      Haptics.NotificationFeedbackType.Warning,
+    );
+  });
+});

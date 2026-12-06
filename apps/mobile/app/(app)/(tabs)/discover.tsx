@@ -30,6 +30,7 @@ import {
   OfflineState,
   Pressable,
   Screen,
+  SCREEN_GUTTER,
   Text,
 } from '../../../components/ui';
 import { useFlag } from '../../../src/features/app-config/use-flag';
@@ -204,7 +205,7 @@ export default function DiscoverScreen() {
             railKey={rail.key}
             title={t(`explore.rails.${rail.key}`)}
             items={rail.items}
-            gutter={GUTTER}
+            gutter={SCREEN_GUTTER}
             onSeeAll={seeAll[rail.key]}
             onOpen={(item) => {
               openEvent(item.id, feedPositionOf(item.id), rail.items);
@@ -213,7 +214,12 @@ export default function DiscoverScreen() {
         ))}
         {sections.rest.length > 0 ? (
           <View style={styles.list} testID="more-plans">
-            <Text variant="heading" accessibilityRole="header" testID="more-plans-title">
+            <Text
+              variant="heading"
+              accessibilityRole="header"
+              testID="more-plans-title"
+              style={styles.sectionTitle}
+            >
               {sections.rails.length > 0
                 ? t('explore.morePlans')
                 : sections.quiet
@@ -258,15 +264,15 @@ export default function DiscoverScreen() {
         style={[
           styles.search,
           {
-            minHeight: theme.minTouchTarget + 2,
-            backgroundColor: theme.colors.surfaceAlt,
-            borderColor: theme.colors.border,
+            minHeight: theme.minTouchTarget + 4,
+            backgroundColor: theme.colors.surfaceRaised,
+            borderColor: theme.colors.hairline,
             borderRadius: theme.radii.md,
           },
         ]}
       >
         <Icon icon={Search} size={16} color={theme.colors.textMuted} />
-        <Text tone="muted" numberOfLines={1}>
+        <Text tone="faint" numberOfLines={1}>
           {t('discover.searchPlaceholder')}
         </Text>
       </Pressable>
@@ -286,9 +292,9 @@ export default function DiscoverScreen() {
           style={[
             styles.switch,
             {
-              minHeight: theme.minTouchTarget + 2,
-              backgroundColor: theme.colors.surface,
-              borderColor: theme.colors.inputBorder,
+              minHeight: theme.minTouchTarget + 4,
+              backgroundColor: theme.colors.surfaceRaised,
+              borderColor: theme.colors.hairline,
               borderRadius: theme.radii.md,
             },
           ]}
@@ -323,16 +329,16 @@ export default function DiscoverScreen() {
       <View style={styles.header}>
         <View style={styles.grow}>
           <View style={styles.brandRow}>
-            <BrandLogo size={24} decorative />
-            <Text variant="heading" accessibilityRole="header" style={styles.brand}>
+            <BrandLogo size={26} decorative />
+            <Text variant="title" accessibilityRole="header" style={styles.brand}>
               {BRAND.name}
             </Text>
           </View>
           {/* The day and the weather, one quiet line (D-231). */}
-          <Text variant="caption" tone="muted" testID="date-line">
+          <Text variant="overline" tone="muted" style={styles.dateLine} testID="date-line">
             {formatDay(new Date(), i18n.language)}
             {weather ? (
-              <Text variant="caption" tone="muted" testID="weather-chip">
+              <Text variant="overline" tone="muted" style={styles.dateLine} testID="weather-chip">
                 {` · ${t('discover.weatherNow', {
                   temp: Math.round(weather.tempC),
                   condition: t(`discover.conditions.${weather.condition}`),
@@ -369,8 +375,8 @@ export default function DiscoverScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={{ marginHorizontal: -GUTTER }}
-          contentContainerStyle={[styles.chips, { paddingHorizontal: GUTTER }]}
+          style={{ marginHorizontal: -SCREEN_GUTTER }}
+          contentContainerStyle={[styles.chips, { paddingHorizontal: SCREEN_GUTTER }]}
           testID="discover-chips"
         >
           {/* Filters first, with a count; the full set lives in a bottom sheet (D-198, D-231). */}
@@ -394,8 +400,8 @@ export default function DiscoverScreen() {
                 {
                   minHeight: CHIP_HEIGHT,
                   borderRadius: theme.radii.chip,
-                  borderColor: nFilters > 0 ? theme.colors.selected : theme.colors.inputBorder,
-                  backgroundColor: theme.colors.surface,
+                  borderColor: nFilters > 0 ? theme.colors.selected : theme.colors.hairline,
+                  backgroundColor: theme.colors.surfaceRaised,
                 },
               ]}
             >
@@ -407,7 +413,7 @@ export default function DiscoverScreen() {
               </Text>
             </View>
           </Pressable>
-          <View style={[styles.divider, { backgroundColor: theme.colors.border }]} />
+          <View style={[styles.divider, { backgroundColor: theme.colors.surfaceHigh }]} />
           {WHENS.map((w) => (
             <Chip
               key={w}
@@ -445,13 +451,11 @@ export default function DiscoverScreen() {
   );
 }
 
-/** The Screen's side padding: rows run edge to edge past it. */
-const GUTTER = 20;
-
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 4 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  brand: { fontSize: 18, lineHeight: 24, letterSpacing: -0.3 },
+  brand: { fontWeight: '700' },
+  dateLine: { fontWeight: '400' },
   switch: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -459,7 +463,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderWidth: 1,
   },
-  list: { gap: 14 },
+  list: { gap: 28 },
   search: {
     flexGrow: 1,
     flexShrink: 1,
@@ -467,9 +471,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: 14,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
   },
   filterBlock: { gap: 0 },
+  sectionTitle: { marginBottom: -12 },
   chips: { columnGap: 8, alignItems: 'center' },
   target: { justifyContent: 'center' },
   filtersButton: {

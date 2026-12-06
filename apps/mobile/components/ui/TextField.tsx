@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
 import { fontFamilyFor } from '../../src/theme/fonts';
 import { useTheme } from '../../src/theme/theme';
@@ -21,6 +22,7 @@ export function TextField({
   ...rest
 }: TextFieldProps) {
   const theme = useTheme();
+  const { i18n } = useTranslation();
   return (
     <View style={styles.wrap}>
       {hideLabel ? null : (
@@ -32,7 +34,7 @@ export function TextField({
         accessibilityLabel={label}
         accessibilityHint={hint}
         accessibilityState={{ disabled: rest.editable === false }}
-        placeholderTextColor={theme.colors.textMuted}
+        placeholderTextColor={theme.colors.textFaint}
         maxFontSizeMultiplier={2}
         style={[
           theme.typography.body,
@@ -41,7 +43,9 @@ export function TextField({
             minHeight: FIELD_HEIGHT,
             color: theme.colors.text,
             backgroundColor: theme.colors.surfaceAlt,
-            fontFamily: fontFamilyFor(theme.typography.body.fontWeight),
+            fontFamily: fontFamilyFor(theme.typography.body.fontWeight, {
+              language: i18n.language,
+            }),
             borderColor: error ? theme.colors.danger : theme.colors.inputBorder,
             borderRadius: theme.radii.md,
           },

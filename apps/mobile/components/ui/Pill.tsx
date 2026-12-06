@@ -20,7 +20,10 @@ export function Pill({
   label: string;
   tone?: PillTone;
   icon?: GlyphIcon;
-  /** A category hue (D-204): tinted background, light label, icon in the solid hue. Overrides `tone`. */
+  /**
+   * A category hue (D-204, D-233): the hue only in the label and glyph, on a neutral background (the raised
+   * surface, or the dark media chip with `tone="dark"` over a photo). Category colours are never fills.
+   */
   hue?: CategoryHue;
   testID?: string;
 }) {
@@ -28,13 +31,13 @@ export function Pill({
   const look = {
     primary: { bg: theme.colors.primary, fg: theme.colors.onPrimary, border: theme.colors.primary },
     accent: { bg: theme.colors.accent, fg: theme.colors.onAccent, border: theme.colors.accent },
-    glass: { bg: theme.colors.surfaceAlt, fg: theme.colors.text, border: theme.colors.border },
+    glass: { bg: theme.colors.surfaceRaised, fg: theme.colors.text, border: theme.colors.hairline },
     // Over photos: a dark scrim keeps light text readable on any image.
     dark: { bg: media.chip, fg: media.text, border: media.chipBorder },
   }[tone];
   const fg = hue ? hue.text : look.fg;
-  const bg = hue ? hue.soft : look.bg;
-  const border = hue ? hue.soft : look.border;
+  const bg = look.bg;
+  const border = look.border;
   const iconColor = hue ? hue.solid : look.fg;
   return (
     <View
@@ -50,10 +53,10 @@ export function Pill({
           size={12}
           color={iconColor}
           accent={hue ? iconColor : undefined}
-          strokeWidth={2.5}
+          strokeWidth={2.2}
         />
       ) : null}
-      <Text variant="caption" numberOfLines={1} style={{ color: fg, fontWeight: '700' }}>
+      <Text variant="caption" numberOfLines={1} style={{ color: fg, fontWeight: '600' }}>
         {label}
       </Text>
     </View>
@@ -63,8 +66,8 @@ export function Pill({
 const styles = StyleSheet.create({
   pill: {
     borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',

@@ -22,8 +22,8 @@ export const CHIP_HEIGHT = 34;
 
 /**
  * Selectable chip for interests, vibes, quick filters and single-choice lists (D-231): compact, one line, a
- * 10 pt corner (not a pill, so it never reads as a button). Selected is neutral ink, never the lime, which is
- * kept for each screen's one primary action. The visible chip is 34 pt tall; its pressable keeps the 44/48 pt
+ * 10 pt corner (not a pill, so it never reads as a button). Unselected sits on the raised surface with a hairline,
+ * selected is neutral ink (D-233), never the lime, which is kept for each screen's one primary action. The visible chip is 34 pt tall; its pressable keeps the 44/48 pt
  * target around it.
  */
 export function Chip({
@@ -55,8 +55,8 @@ export function Chip({
           {
             minHeight: CHIP_HEIGHT,
             borderRadius: theme.radii.chip,
-            backgroundColor: selected ? theme.colors.selected : theme.colors.surface,
-            borderColor: selected ? theme.colors.selected : theme.colors.inputBorder,
+            backgroundColor: selected ? theme.colors.selected : theme.colors.surfaceRaised,
+            borderColor: selected ? theme.colors.selected : theme.colors.hairline,
             opacity: disabled && !selected ? 0.5 : 1,
           },
         ]}

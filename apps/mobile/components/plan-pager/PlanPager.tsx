@@ -142,8 +142,8 @@ function StepButton({
           width: TOUCH_TARGET,
           height: TOUCH_TARGET,
           borderRadius: TOUCH_TARGET / 2,
-          backgroundColor: theme.colors.surfaceAlt,
-          borderColor: theme.colors.border,
+          backgroundColor: theme.colors.surfaceRaised,
+          borderColor: theme.colors.hairline,
           opacity: disabled ? 0.4 : 1,
         },
       ]}
@@ -385,7 +385,7 @@ export function PlanPager({ context, initialId }: { context: BrowseContext; init
                     styles.cardFrame,
                     {
                       borderRadius: Animated.multiply(collapse, theme.radii.xl),
-                      borderColor: theme.colors.border,
+                      borderColor: theme.colors.hairline,
                       transform: [{ scale }],
                       opacity,
                     },

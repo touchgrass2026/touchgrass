@@ -1,4 +1,5 @@
 import { useFonts } from 'expo-font';
+import { useTranslation } from 'react-i18next';
 import { type Href, Stack, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { LaunchAnimation } from '../components/LaunchAnimation';
@@ -13,7 +14,7 @@ import { AppProviders } from '../src/providers/app-providers';
 import { useAuthFlowStore } from '../src/stores/auth-flow-store';
 import { type AppArea, appArea, useAuthStore } from '../src/stores/auth-store';
 import { useSettingsStore } from '../src/stores/settings-store';
-import { FONT_FILES } from '../src/theme/fonts';
+import { FONT_FILES, useScriptFonts } from '../src/theme/fonts';
 import { useTheme } from '../src/theme/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -108,11 +109,19 @@ export default function RootLayout() {
   return (
     <AppProviders queryClient={queryClient} apiClient={apiClient} appVersion={env.appVersion}>
       <ThemedStatusBar />
+      <ScriptFonts />
       {fontsReady ? <RootNavigator /> : null}
       {fontsReady ? <LaunchAnimation /> : null}
       {fontsReady ? <UpdateBanner /> : null}
     </AppProviders>
   );
+}
+
+/** Loads Anek Telugu / Anek Devanagari when the app is in Telugu or Hindi (D-233). */
+function ScriptFonts() {
+  const { i18n } = useTranslation();
+  useScriptFonts(i18n.language);
+  return null;
 }
 
 /** Status bar text contrasts with the current theme (light text on dark, dark text on light). */

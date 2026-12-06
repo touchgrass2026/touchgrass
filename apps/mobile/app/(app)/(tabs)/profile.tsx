@@ -28,6 +28,7 @@ import {
   IconButton,
   LoadingState,
   Screen,
+  SCREEN_GUTTER,
   Text,
 } from '../../../components/ui';
 import { useFlag } from '../../../src/features/app-config/use-flag';
@@ -38,9 +39,6 @@ import { shareLinks, shareText } from '../../../src/features/share/share';
 import { flatten } from '../../../src/features/social/api';
 import { errorMessage } from '../../../src/lib/errors';
 import { useTheme } from '../../../src/theme/theme';
-
-/** Matches the Screen's side padding so rails run edge to edge. */
-const GUTTER = 20;
 
 type Shortcut = {
   path: '/invites' | '/hosting' | '/badges' | '/challenges' | '/recaps' | '/referrals' | '/safety';
@@ -194,7 +192,7 @@ export default function MyProfileScreen() {
           railKey="profile-upcoming"
           title={t('events.upcoming')}
           items={plans}
-          gutter={GUTTER}
+          gutter={SCREEN_GUTTER}
           onOpen={(e) => {
             openPlan(router, e.id, plans);
           }}

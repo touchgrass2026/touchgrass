@@ -1,9 +1,11 @@
 import { Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DockGuide } from '../../../components/DockGuide';
 import { DockTabBar } from '../../../components/DockTabBar';
 import { useAuthStore } from '../../../src/stores/auth-store';
+import { DockInsetContext, dockInset } from '../../../src/theme/dock';
 import { useTheme } from '../../../src/theme/theme';
 
 /**
@@ -17,61 +19,64 @@ export default function TabsLayout() {
   const { t } = useTranslation();
   const theme = useTheme();
   const tutorialDone = useAuthStore((s) => s.session?.user.tutorialComplete === true);
+  const insets = useSafeAreaInsets();
   return (
-    <View style={styles.fill}>
-      <Tabs
-        tabBar={(props) => <DockTabBar {...props} />}
-        screenOptions={{
-          headerShown: false,
-          sceneStyle: { backgroundColor: theme.colors.background },
-        }}
-      >
-        <Tabs.Screen
-          name="discover"
-          options={{
-            title: t('nav.explore'),
-            tabBarAccessibilityLabel: t('nav.explore'),
+    <DockInsetContext.Provider value={dockInset(insets.bottom)}>
+      <View style={styles.fill}>
+        <Tabs
+          tabBar={(props) => <DockTabBar {...props} />}
+          screenOptions={{
+            headerShown: false,
+            sceneStyle: { backgroundColor: theme.colors.background },
           }}
-        />
-        <Tabs.Screen
-          name="plans"
-          options={{
-            title: t('nav.events'),
-            tabBarAccessibilityLabel: t('nav.events'),
-          }}
-        />
-        <Tabs.Screen
-          name="chats"
-          options={{
-            title: t('nav.chats'),
-            tabBarAccessibilityLabel: t('nav.chats'),
-          }}
-        />
-        <Tabs.Screen
-          name="squad"
-          options={{
-            title: t('nav.squad'),
-            tabBarAccessibilityLabel: t('nav.squad'),
-          }}
-        />
-        <Tabs.Screen
-          name="profile"
-          options={{
-            title: t('nav.profile'),
-            tabBarAccessibilityLabel: t('nav.profile'),
-          }}
-        />
-        <Tabs.Screen
-          name="settings"
-          options={{
-            title: t('nav.settings'),
-            tabBarAccessibilityLabel: t('nav.settings'),
-          }}
-        />
-      </Tabs>
-      {/* The first-launch tour sits over the tabs, in the same window as what it points at (D-214). */}
-      {tutorialDone ? <DockGuide /> : null}
-    </View>
+        >
+          <Tabs.Screen
+            name="discover"
+            options={{
+              title: t('nav.explore'),
+              tabBarAccessibilityLabel: t('nav.explore'),
+            }}
+          />
+          <Tabs.Screen
+            name="plans"
+            options={{
+              title: t('nav.events'),
+              tabBarAccessibilityLabel: t('nav.events'),
+            }}
+          />
+          <Tabs.Screen
+            name="chats"
+            options={{
+              title: t('nav.chats'),
+              tabBarAccessibilityLabel: t('nav.chats'),
+            }}
+          />
+          <Tabs.Screen
+            name="squad"
+            options={{
+              title: t('nav.squad'),
+              tabBarAccessibilityLabel: t('nav.squad'),
+            }}
+          />
+          <Tabs.Screen
+            name="profile"
+            options={{
+              title: t('nav.profile'),
+              tabBarAccessibilityLabel: t('nav.profile'),
+            }}
+          />
+          <Tabs.Screen
+            name="settings"
+            options={{
+              title: t('nav.settings'),
+              tabBarAccessibilityLabel: t('nav.settings'),
+            }}
+          />
+        </Tabs>
+        {/* The first-launch tour sits over the tabs, in the same window as what it points at (D-214). */}
+        {tutorialDone ? <DockGuide /> : null}
+      </View>
+    </DockInsetContext.Provider>
   );
 }
 

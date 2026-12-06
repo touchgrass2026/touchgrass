@@ -1,6 +1,7 @@
 import { type EventSummary, type FeedItem, genderOnly, media } from '@touchgrass/shared';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Check, EyeOff, Heart, People } from './icons';
+import { Check, EyeOff, Heart } from './icons';
+import { Fragment } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { localized } from '../src/features/catalog/api';
@@ -16,18 +17,16 @@ import { Avatar } from './Avatar';
 import { CategoryPill } from './CategoryPill';
 import { FriendFaces } from './FriendsGoing';
 import { PlanCover } from './PlanCover';
-import { TopHostBadge } from './TopHostBadge';
 import { AnimatedPressable, Icon, Pill, Text, usePressScale } from './ui';
 
 type FeedExtras = Pick<FeedItem, 'preview' | 'via' | 'reasons' | 'distanceMeters' | 'weather'>;
 
-const PHOTO_HEIGHT = 176;
-
 /**
- * A plan in a list (D-231): a real photo (its own cover, or its category's stock photo) with the title and
- * place over a dark scrim, one tag and the distance on top; then when, how many are going, who you know that's
- * going. The whole card is one button whose label reads every fact, so the pills and faces inside are hidden
- * from screen readers. There is no lime on the card: a list of cards is not a list of primary actions.
+ * A plan in a list (D-231, D-233): a portrait (4:5) photo, full-bleed in a 16 pt frame (its own cover, or its
+ * category's stock photo), one tag top-left, and the title, when and where on a scrim over its lower 45 %.
+ * Under it, on the page: who you know that's going, then the count and at most one status. No box around it,
+ * no border on the photo, no lime: a list of cards is not a list of primary actions. The whole card is one
+ * button whose label reads every fact, so the pills and faces inside are hidden from screen readers.
  */
 export function EventCard({
   event,
@@ -103,7 +102,12 @@ export function EventCard({
         ? { label: t('share.curated'), icon: undefined }
         : null;
 
-  const press = usePressScale(0.98);
+  const press = usePressScale();
+  const place = [where, distance].filter(Boolean).join(' · ');
+  // Under the photo: the count, then at most one status (D-233).
+  const status1 = status && !isGoing ? status : null;
+  const facts = [going, status1 ?? topHost].filter((x): x is string => x !== null);
+  const tone = event.status === 'cancelled' ? 'danger' : 'muted';
   return (
     <AnimatedPressable
       accessibilityRole="button"
@@ -113,42 +117,39 @@ export function EventCard({
       testID={`event-${event.slug}`}
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
-      style={[
-        styles.card,
-        {
-          backgroundColor: theme.colors.surface,
-          borderColor: theme.colors.border,
-          borderRadius: theme.radii.lg,
-        },
-        press.scaleStyle,
-      ]}
+      style={[styles.card, press.scaleStyle]}
     >
       <View
-        style={styles.photo}
+        style={[
+          styles.photo,
+          { borderRadius: theme.radii.lg, backgroundColor: theme.colors.surfaceRaised },
+        ]}
         importantForAccessibility="no-hide-descendants"
         accessibilityElementsHidden
       >
         <PlanCover plan={event} size="md" testID={`cover-${event.slug}`} />
         <LinearGradient
-          // Title and place sit on the bottom of the photo, always on the dark scrim (AA on any photo).
-          colors={[media.scrimTop, media.clear, media.scrim]}
-          locations={[0, 0.35, 1]}
-          style={StyleSheet.absoluteFill}
+          // Text sits on the lower part of the photo, always on the scrim (D-233: clear to 65 % black over the
+          // lower 45 %, nothing over the top half).
+          colors={[media.clear, media.scrim]}
+          style={styles.scrim}
         />
         <View style={styles.topRow}>
           {lead ? (
             <Pill label={lead.label} tone="dark" icon={lead.icon} />
           ) : (
-            <CategoryPill category={event.category} testID={`category-${event.slug}`} />
+            <CategoryPill category={event.category} onMedia testID={`category-${event.slug}`} />
           )}
-          {distance ? <Pill label={distance} tone="dark" /> : null}
         </View>
         <View style={styles.photoText}>
           <Text variant="title" numberOfLines={2} style={styles.onPhoto}>
             {event.title}
           </Text>
-          <Text variant="caption" numberOfLines={1} style={styles.onPhotoMuted}>
-            {where}
+          <Text variant="overline" numberOfLines={1} style={styles.onPhotoWhen}>
+            {when}
+          </Text>
+          <Text variant="overline" numberOfLines={1} style={styles.onPhotoMuted}>
+            {place}
           </Text>
         </View>
       </View>
@@ -158,60 +159,67 @@ export function EventCard({
         importantForAccessibility="no-hide-descendants"
         accessibilityElementsHidden
       >
-        <View style={styles.row}>
-          <Text variant="label" numberOfLines={1} style={styles.grow}>
-            {when}
-          </Text>
-          <View style={styles.row}>
-            <Icon icon={People} size={14} color={theme.colors.textMuted} />
-            <Text variant="caption" tone="muted">
-              {going}
-            </Text>
-          </View>
-        </View>
-        {status && !isGoing ? (
-          <Text variant="caption" tone={event.status === 'cancelled' ? 'danger' : 'muted'}>
-            {status}
-          </Text>
-        ) : null}
-        {event.host.topHost ? <TopHostBadge decorative testID={`top-host-${event.slug}`} /> : null}
         {friends && friendsLine ? (
           <View style={styles.row} testID={`friends-going-${event.slug}`}>
             <FriendFaces people={friends.people} />
-            <Text variant="caption" numberOfLines={2} style={styles.grow}>
+            <Text variant="overline" numberOfLines={2} style={[styles.grow, styles.regular]}>
               {friendsLine}
             </Text>
           </View>
-        ) : faces.length > 0 || isGoing ? (
+        ) : faces.length > 0 && pullingUp ? (
           <View style={styles.row}>
-            {faces.length > 0 ? (
-              <View style={styles.faces}>
-                {faces.slice(0, 3).map((p, i) => (
-                  <View key={p.id} style={i > 0 ? styles.overlap : null}>
-                    <Avatar
-                      photo={p.photo}
-                      name={p.displayName}
-                      size={24}
-                      ring={theme.colors.surface}
-                    />
-                  </View>
-                ))}
-              </View>
-            ) : null}
-            <Text variant="caption" tone="muted" numberOfLines={2} style={styles.grow}>
-              {pullingUp ?? ''}
+            <View style={styles.faces}>
+              {faces.slice(0, 3).map((p, i) => (
+                <View key={p.id} style={i > 0 ? styles.overlap : null}>
+                  <Avatar
+                    photo={p.photo}
+                    name={p.displayName}
+                    size={22}
+                    ring={theme.colors.background}
+                  />
+                </View>
+              ))}
+            </View>
+            <Text
+              variant="overline"
+              tone="muted"
+              numberOfLines={2}
+              style={[styles.grow, styles.regular]}
+            >
+              {pullingUp}
             </Text>
-            {isGoing ? (
-              <View style={styles.row}>
-                <Icon icon={Check} size={14} color={theme.colors.text} strokeWidth={2.4} />
-                <Text variant="caption" style={styles.strong}>
-                  {t('events.youreGoing')}
-                </Text>
-              </View>
-            ) : null}
           </View>
-        ) : extras[0] ? (
-          <Text variant="caption" tone="muted" numberOfLines={2}>
+        ) : null}
+        <View style={styles.row}>
+          {isGoing ? (
+            <View style={styles.row}>
+              <Icon icon={Check} size={14} color={theme.colors.text} strokeWidth={2.2} />
+              <Text variant="overline">{t('events.youreGoing')}</Text>
+            </View>
+          ) : null}
+          <Text
+            variant="overline"
+            tone={tone}
+            numberOfLines={1}
+            style={[styles.grow, styles.regular]}
+          >
+            {facts.map((f, i) => (
+              <Fragment key={f}>
+                {i > 0 ? ' · ' : ''}
+                <Text
+                  variant="overline"
+                  tone={tone}
+                  style={styles.regular}
+                  testID={f === topHost ? `top-host-${event.slug}` : undefined}
+                >
+                  {f}
+                </Text>
+              </Fragment>
+            ))}
+          </Text>
+        </View>
+        {!friendsLine && faces.length === 0 && extras[0] ? (
+          <Text variant="overline" tone="muted" numberOfLines={2} style={styles.regular}>
             {extras[0]}
           </Text>
         ) : null}
@@ -246,17 +254,28 @@ function feedDetails(
   return lines;
 }
 
+/** Explore's plan photos are portrait, like a poster (D-233). */
+const PHOTO_RATIO = 4 / 5;
+
 const styles = StyleSheet.create({
-  card: { borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
-  photo: { height: PHOTO_HEIGHT, justifyContent: 'space-between', padding: 12 },
-  topRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  card: { gap: 10 },
+  photo: {
+    width: '100%',
+    aspectRatio: PHOTO_RATIO,
+    justifyContent: 'space-between',
+    padding: 14,
+    overflow: 'hidden',
+  },
+  scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%' },
+  topRow: { flexDirection: 'row', justifyContent: 'flex-start', gap: 8 },
   photoText: { gap: 2 },
-  onPhoto: { color: media.text, textShadowColor: media.textShadow, textShadowRadius: 8 },
-  onPhotoMuted: { color: media.textMuted, textShadowColor: media.textShadow, textShadowRadius: 6 },
-  body: { paddingHorizontal: 14, paddingVertical: 12, gap: 8 },
+  onPhoto: { color: media.text, marginBottom: 4 },
+  onPhotoWhen: { color: media.text, fontWeight: '500' },
+  onPhotoMuted: { color: media.textMuted, fontWeight: '400' },
+  body: { paddingHorizontal: 2, gap: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   grow: { flexGrow: 1, flexShrink: 1 },
+  regular: { fontWeight: '400' },
   faces: { flexDirection: 'row' },
-  overlap: { marginLeft: -8 },
-  strong: { fontWeight: '600' },
+  overlap: { marginLeft: -7 },
 });
