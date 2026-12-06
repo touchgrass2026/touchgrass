@@ -59,6 +59,25 @@ name: Discover, filter, map and search
 - tapOn: 'Map'
 - assertVisible:
     id: discover-map
+# Back on the map returns to the list instead of closing the app (D-232).
+- back
+- assertNotVisible:
+    id: discover-map
+- assertVisible:
+    id: view-switch
+- assertVisible: 'Map'
+# So does the Explore dock button; the List switch still works too.
+- tapOn: 'Map'
+- assertVisible:
+    id: discover-map
+- tapOn:
+    id: dock-discover
+- assertNotVisible:
+    id: discover-map
+- assertVisible: 'Map'
+- tapOn: 'Map'
+- assertVisible:
+    id: discover-map
 - tapOn: 'List'
 - scrollUntilVisible:
     element:

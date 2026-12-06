@@ -6,15 +6,47 @@ import {
   categoryKind,
 } from '@touchgrass/shared';
 import {
+  Bicycle,
   Book,
   Bowl,
+  Camera,
+  Chaat,
+  Chai,
+  Clapper,
+  Coffee,
   Compass,
+  Controller,
+  CricketBat,
+  Dance,
   Dice,
+  Dumbbell,
+  Football,
   type GlyphIcon,
+  HandHeart,
+  IceCream,
+  Laptop,
   Leaf,
+  Mask,
+  MessageCircle,
+  Mic,
+  MicStand,
+  Monument,
+  Moon,
+  Mountain,
   Music,
+  Palette,
+  Pan,
+  Paw,
+  People,
+  Plant,
+  Pot,
+  Quiz,
+  Racquet,
+  Shoe,
   TreePine,
+  Vase,
   Waves,
+  Yoga,
   Zap,
 } from './icons';
 
@@ -31,14 +63,105 @@ export const CATEGORY_GLYPHS: Record<CategoryKind, GlyphIcon> = {
   other: Compass,
 };
 
+/**
+ * A glyph of its own for each seeded interest (D-232), so "Chai" and "Biryani" no longer share the bowl.
+ * Interests admins add later (and any slug missing here) fall back to their kind's glyph.
+ */
+export const INTEREST_GLYPHS: Readonly<Record<string, GlyphIcon>> = {
+  chai: Chai,
+  biryani: Pot,
+  cafes: Coffee,
+  'street-food': Chaat,
+  cooking: Pan,
+  running: Shoe,
+  cycling: Bicycle,
+  trekking: Mountain,
+  badminton: Racquet,
+  cricket: CricketBat,
+  football: Football,
+  yoga: Yoga,
+  climbing: Mountain,
+  'board-games': Dice,
+  quiz: Quiz,
+  gaming: Controller,
+  'live-music': Mic,
+  standup: MicStand,
+  movies: Clapper,
+  books: Book,
+  theatre: Mask,
+  'heritage-walks': Monument,
+  photography: Camera,
+  art: Palette,
+  pottery: Vase,
+  dance: Dance,
+  'music-jams': Music,
+  tech: Laptop,
+  startups: Laptop,
+  languages: MessageCircle,
+  volunteering: HandHeart,
+  pets: Paw,
+  plants: Plant,
+  coffee: Coffee,
+  desserts: IceCream,
+  brunch: Coffee,
+  baking: Pan,
+  'new-restaurants': Bowl,
+  gym: Dumbbell,
+  walks: Shoe,
+  swimming: Waves,
+  tennis: Racquet,
+  pickleball: Racquet,
+  'table-tennis': Racquet,
+  basketball: Football,
+  volleyball: Football,
+  skating: Zap,
+  'martial-arts': Zap,
+  camping: TreePine,
+  'road-trips': Mountain,
+  'bike-rides': Bicycle,
+  meditation: Yoga,
+  chess: Dice,
+  'card-games': Dice,
+  bowling: Controller,
+  'escape-rooms': Quiz,
+  karaoke: Mic,
+  concerts: Mic,
+  museums: Monument,
+  festivals: Music,
+  'open-mics': MicStand,
+  anime: Controller,
+  travel: Mountain,
+  writing: Book,
+  crafts: Vase,
+  singing: Mic,
+  filmmaking: Clapper,
+  design: Palette,
+  fashion: Camera,
+  investing: Laptop,
+  'public-speaking': MicStand,
+  science: Laptop,
+  networking: People,
+  'study-groups': Book,
+  spirituality: Yoga,
+  sustainability: Leaf,
+  birdwatching: TreePine,
+  stargazing: Moon,
+  wellness: Leaf,
+};
+
 export interface CategoryLook {
   kind: CategoryKind;
   hue: CategoryHue;
   glyph: GlyphIcon;
 }
 
+/** The glyph for a category: its interest's own (D-232), else its kind's (D-204). */
+export function categoryGlyph(input: CategoryLike | string | null | undefined): GlyphIcon {
+  const slug = typeof input === 'string' ? input : input?.slug;
+  return (slug ? INTEREST_GLYPHS[slug] : undefined) ?? CATEGORY_GLYPHS[categoryKind(input)];
+}
+
 /** Kind, hue and glyph for a category (an interest, or its slug or name). */
 export function categoryLook(input: CategoryLike | string | null | undefined): CategoryLook {
-  const kind = categoryKind(input);
-  return { kind, hue: categoryHue(input), glyph: CATEGORY_GLYPHS[kind] };
+  return { kind: categoryKind(input), hue: categoryHue(input), glyph: categoryGlyph(input) };
 }

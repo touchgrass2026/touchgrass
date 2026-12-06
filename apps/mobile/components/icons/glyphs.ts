@@ -104,6 +104,73 @@ export const GLYPHS = {
   // Creative plans: a pair of beamed notes.
   music:
     '<path d="M9 17.5V6l11-2.5v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="15" r="2.5"/>',
+  // Interests (D-232): one glyph per main interest, so Filters, pills, pins and Plot tell them apart.
+  // A cutting-chai glass with steam.
+  chai: '<path d="M6.5 9h11l-1.35 10.4a1.5 1.5 0 0 1-1.5 1.35h-5.3a1.5 1.5 0 0 1-1.5-1.35Z"/><path d="M7.1 13.5h9.8"/><path d="M10 6.5c0-1.25 1.25-1.25 1.25-2.75M13.5 6.5c0-1.25 1.25-1.25 1.25-2.75"/>',
+  // A mug with steam.
+  coffee:
+    '<path d="M4.5 9.5h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5Z"/><path d="M16.5 11h1.25a2.75 2.75 0 0 1 0 5.5H16"/><path d="M8.5 6.75c0-1.25 1.25-1.25 1.25-2.75M12.5 6.75c0-1.25 1.25-1.25 1.25-2.75"/>',
+  // A handi with its lid, for biryani.
+  pot: '<path d="M4.5 11h15"/><path d="M5.5 11c0 5.25 2.75 9.25 6.5 9.25s6.5-4 6.5-9.25"/><path d="M7.25 11a4.75 4.75 0 0 1 9.5 0"/><path d="M12 6.25V4.5M5.6 12.75H3M18.4 12.75H21"/>',
+  // A paper cone of chaat.
+  chaat:
+    '<path d="M5 10h14l-7 11Z"/><path d="M5.5 10a2.25 2.25 0 0 1 4-1.5 2.5 2.5 0 0 1 5 0 2.25 2.25 0 0 1 4 1.5"/><path d="M8.5 14.5h7"/>',
+  // A frying pan, seen from above.
+  pan: '<circle cx="10" cy="12.5" r="6.75"/><path d="M16.75 12.5h4.75"/><circle cx="10" cy="12.5" r="2.25"/>',
+  // An ice-cream cone.
+  icecream:
+    '<path d="M7.5 11.5h9L12 21Z"/><path d="M7.5 11.5a4.5 4.5 0 1 1 9 0"/><path d="M9.6 15.25h4.8"/>',
+  // A running shoe.
+  shoe: '<path d="M3.5 7.5c1.5 0 2.5 1 3 2.25 1.5.5 3 .25 4-.75l5.25 3.25 2.75.5a2.5 2.5 0 0 1 2 2.45V17h-17Z"/><path d="M3.5 17v2h17v-2M10 11l-1 1.5M12.5 12.5l-1 1.5"/>',
+  bicycle:
+    '<circle cx="6" cy="15.5" r="3.75"/><circle cx="18" cy="15.5" r="3.75"/><path d="M6 15.5 9.25 9h6.25M18 15.5 14.5 7.5M15.5 9l-4.5 6.5H6M8.25 7h2.5M13.5 7.5h2"/>',
+  // Peaks and a sun, for treks and trips.
+  mountain:
+    '<path d="M2.5 19.5 9 8.5l3.5 5.5 2.5-3.5 6.5 9Z"/><path d="M7.4 11.2 9 12.5l1.6-1.3"/><circle cx="17.5" cy="5.5" r="1.75"/>',
+  // A racquet: badminton, tennis, pickleball.
+  racquet:
+    '<ellipse cx="14.5" cy="9.5" rx="4.5" ry="5.75" transform="rotate(45 14.5 9.5)"/><path d="M10.43 13.57 4 20M11.53 12.47l5.94-5.94M12.24 7.24l4.52 4.52"/>',
+  // A bat and ball.
+  cricket:
+    '<path d="M14.5 5.5 18.5 9.5 9 19a1.4 1.4 0 0 1-2 0l-2-2a1.4 1.4 0 0 1 0-2Z"/><path d="M16.5 7.5 20 4"/><circle cx="6.5" cy="6.5" r="2.25"/>',
+  football:
+    '<circle cx="12" cy="12" r="8.75"/><path d="M12 8.25l3.1 2.25-1.2 3.6h-3.8l-1.2-3.6Z"/><path d="M12 8.25V3.5M15.1 10.5l4.4-1.5M13.9 14.1l2.8 3.9M10.1 14.1l-2.8 3.9M8.9 10.5 4.5 9"/>',
+  // Sitting cross-legged.
+  yoga: '<circle cx="12" cy="5.25" r="2"/><path d="M12 8.75v5M7.5 13.25 12 10.5l4.5 2.75M4.5 18.5c2.5-1.5 5-2 7.5-2s5 .5 7.5 2M7.5 13.25 6 16.6M16.5 13.25 18 16.6"/>',
+  dumbbell: '<path d="M6.5 7.5v9M17.5 7.5v9M3.5 10v4M20.5 10v4M6.5 12h11"/>',
+  controller:
+    '<path d="M7.5 7.5h9a4.5 4.5 0 0 1 4.4 3.6l.9 4.6a2.5 2.5 0 0 1-4.3 2.2L15.5 16h-7l-2 1.9a2.5 2.5 0 0 1-4.3-2.2l.9-4.6a4.5 4.5 0 0 1 4.4-3.6Z"/><path d="M8 10.25v3.5M6.25 12h3.5"/><circle cx="15.5" cy="11" r="1" fill="CURRENT" stroke="none"/><circle cx="17.25" cy="13" r="1" fill="CURRENT" stroke="none"/>',
+  // A question in a circle, for quiz nights.
+  quiz: '<circle cx="12" cy="12" r="8.75"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17" r="1.1" fill="CURRENT" stroke="none"/>',
+  // A handheld mic: live music, karaoke, singing.
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11.5a6 6 0 0 0 12 0M12 17.5V21M9 21h6"/>',
+  // A mic on a stand: stand-up, open mics, public speaking.
+  micStand:
+    '<rect x="9.75" y="2.75" width="4.5" height="7" rx="2.25"/><path d="M12 9.75v7.75M12 17.5 8 21M12 17.5l4 3.5M12 17.5V21"/>',
+  // A clapperboard.
+  clapper:
+    '<rect x="3.5" y="10" width="17" height="10.5" rx="2"/><path d="M3.9 10 3.2 7.2a1 1 0 0 1 .7-1.2l13.6-3.7a1 1 0 0 1 1.2.7l.7 2.6Z"/><path d="M8 5l2.2 3.6M12.6 3.8l2.2 3.6"/>',
+  palette:
+    '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.9-.9 1.6-2l-.3-1a1.75 1.75 0 0 1 1.7-2.25H17a3.5 3.5 0 0 0 3.5-3.5c0-4.5-3.8-8.25-8.5-8.25Z"/><circle cx="7.75" cy="11" r="1.1" fill="CURRENT" stroke="none"/><circle cx="10.5" cy="7.25" r="1.1" fill="CURRENT" stroke="none"/><circle cx="15" cy="7.75" r="1.1" fill="CURRENT" stroke="none"/>',
+  // A vase, for pottery and crafts.
+  vase: '<path d="M9 3.5h6M9.75 3.5c0 2-.5 3-2 4.5S5 11.5 5 14c0 4 3 6.5 7 6.5s7-2.5 7-6.5c0-2.5-1.25-4.5-2.75-6s-2-2.5-2-4.5"/><path d="M5.6 12.5h12.8"/>',
+  dance:
+    '<circle cx="13.5" cy="4.5" r="2"/><path d="M13 8l-2 5.5 3 2.5v4.5M11 13.5 8 20.5M6.5 9.5 9.5 8h3.5l4 3"/>',
+  camera:
+    '<path d="M3.5 8.5a2 2 0 0 1 2-2h2.25l1.5-2.25h5.5l1.5 2.25h2.25a2 2 0 0 1 2 2v9.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/><circle cx="12" cy="13" r="3.75"/>',
+  paw: '<path d="M12 12.5c-3 0-5.5 3-5.5 5.25 0 1.5 1.25 2.25 2.5 2.25 1.1 0 1.9-.6 3-.6s1.9.6 3 .6c1.25 0 2.5-.75 2.5-2.25 0-2.25-2.5-5.25-5.5-5.25Z"/><circle cx="5.5" cy="10.5" r="1.75"/><circle cx="9.25" cy="6.25" r="1.75"/><circle cx="14.75" cy="6.25" r="1.75"/><circle cx="18.5" cy="10.5" r="1.75"/>',
+  // A heart over an open hand, for volunteering.
+  handHeart:
+    '<path d="M12 11.5s-4-2.4-4-5.3A2.2 2.2 0 0 1 12 5a2.2 2.2 0 0 1 4 1.2c0 2.9-4 5.3-4 5.3Z"/><path d="M3 15.5h3.5l4 1.5h3a1.5 1.5 0 0 1 0 3H9.5M14.5 18.75l4.6-2.2a1.6 1.6 0 0 1 1.6 2.7L15 21.5H8.5l-2-1H3"/>',
+  // A potted plant.
+  plant:
+    '<path d="M6.5 13.5h11l-1.5 7h-8Z"/><path d="M12 13.5V9M12 9C12 6 10 4 6.5 4c0 3 2 5 5.5 5ZM12 10.5c0-2.5 1.75-4.25 5-4.25 0 2.5-1.75 4.25-5 4.25Z"/>',
+  // A theatre mask.
+  mask: '<path d="M4.5 4.5h15V11a7.5 7.5 0 0 1-15 0Z"/><path d="M8 9.25c.6-.6 1.9-.6 2.5 0M13.5 9.25c.6-.6 1.9-.6 2.5 0M9 13.5a3.5 3.5 0 0 0 6 0"/>',
+  // Two minarets and an arch, for heritage walks and museums.
+  monument:
+    '<path d="M3.5 20.5h17M5.5 20.5V9M18.5 20.5V9M5.5 9h13M9.5 20.5v-4a2.5 2.5 0 0 1 5 0v4M5.5 9V5.5M18.5 9V5.5M4.5 5.5h2M17.5 5.5h2M8.5 9a3.5 3.5 0 0 1 7 0"/>',
+  laptop: '<rect x="4.5" y="5" width="15" height="10.5" rx="1.75"/><path d="M2.5 19h19"/>',
   // A new version is ready (D-217).
   download: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19.5h14"/>',
   // Rows of a list, for the Explore list/map switch (D-206).

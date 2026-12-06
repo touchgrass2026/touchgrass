@@ -3,6 +3,7 @@ import type { BottomTabBarProps } from 'expo-router/tabs';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { CalendarDays, Compass, MessageCircle, Plus, Users } from './icons';
+import { notifyTabPress } from '../src/lib/tab-press';
 import { useTheme } from '../src/theme/theme';
 import { type GuideStep, useGuideTarget } from './guide/targets';
 import { AnimatedPressable, Icon, type GlyphIcon, Pop, Text, usePressScale } from './ui';
@@ -44,6 +45,9 @@ export function DockTabBar({
         label={typeof title === 'string' ? title : route.name}
         focused={focused}
         onPress={() => {
+          // The tab's screen hears every press (D-232): Explore returns from the map to its list, and scrolls
+          // to the top when it is already showing.
+          notifyTabPress(route.name, { wasFocused: focused });
           const event = emitter.emit({
             type: 'tabPress',
             target: route.key,

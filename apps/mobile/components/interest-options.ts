@@ -1,6 +1,7 @@
 import type { Interest } from '@touchgrass/shared';
 import type { TFunction } from 'i18next';
 import { localized } from '../src/features/catalog/api';
+import { categoryGlyph } from './category';
 import type { PickOption } from './PickList';
 
 const GROUPS = ['food', 'active', 'games', 'culture', 'creative', 'learning', 'community'];
@@ -16,6 +17,8 @@ export function interestOptions(items: Interest[], t: TFunction, language: strin
     .map((i) => ({
       id: i.id,
       label: localized(i.name, language),
+      // Each interest with its own glyph (D-232), as in Filters and on category pills.
+      icon: categoryGlyph(i),
       group: t(`onboarding.interestGroups.${GROUPS.includes(i.category) ? i.category : 'other'}`),
     }));
 }

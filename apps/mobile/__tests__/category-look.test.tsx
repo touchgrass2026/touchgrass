@@ -1,10 +1,10 @@
 import { act, screen } from '@testing-library/react-native';
-import { categoryHues, colors, type EventSummary } from '@touchgrass/shared';
+import { categoryHues, colors, type EventSummary, SEEDED_INTEREST_SLUGS } from '@touchgrass/shared';
 import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
 import { CategoryPill } from '../components/CategoryPill';
-import { categoryLook } from '../components/category';
+import { CATEGORY_GLYPHS, categoryLook, INTEREST_GLYPHS } from '../components/category';
 import { EventCard } from '../components/EventCard';
-import { Bowl, Dice, Music } from '../components/icons';
+import { Bowl, Dice, Music, Pot } from '../components/icons';
 import { GLYPHS, type GlyphName } from '../components/icons/glyphs';
 import { PlanCover } from '../components/PlanCover';
 import { ClusterBubble, PlanMarker, PlanPinBadge } from '../components/PlanMarker';
@@ -78,11 +78,59 @@ function drawn(name: GlyphName): boolean {
 
 describe('category look (D-204)', () => {
   it('pairs every kind with its own glyph and hue', () => {
-    expect(categoryLook(biryani)).toMatchObject({ kind: 'food', glyph: Bowl });
+    expect(categoryLook(biryani)).toMatchObject({ kind: 'food', glyph: Pot });
     expect(categoryLook(biryani).hue).toBe(categoryHues.coral);
     expect(categoryLook('board-games').glyph).toBe(Dice);
-    expect(categoryLook({ slug: 'live-music', category: 'culture' }).glyph).toBe(Music);
+    expect(categoryLook({ slug: 'music-jams', category: 'creative' }).glyph).toBe(Music);
     expect(categoryLook(null).kind).toBe('other');
+  });
+
+  it('every seeded interest has a glyph of its own; new ones fall back to their kind (D-232)', () => {
+    for (const slug of SEEDED_INTEREST_SLUGS)
+      expect([slug, typeof INTEREST_GLYPHS[slug]]).toEqual([slug, 'function']);
+    expect(Object.keys(INTEREST_GLYPHS).sort()).toEqual([...SEEDED_INTEREST_SLUGS].sort());
+    // Interests an admin adds later take their kind's glyph.
+    expect(categoryLook({ slug: 'momos', category: 'food', name: { en: 'Momos' } }).glyph).toBe(
+      Bowl,
+    );
+    expect(categoryLook({ slug: 'frisbee', category: 'active' }).glyph).toBe(CATEGORY_GLYPHS.sport);
+  });
+
+  it('the main interests are told apart by their glyph', () => {
+    const main = [
+      'chai',
+      'biryani',
+      'cafes',
+      'street-food',
+      'cooking',
+      'desserts',
+      'running',
+      'cycling',
+      'trekking',
+      'badminton',
+      'cricket',
+      'football',
+      'yoga',
+      'board-games',
+      'quiz',
+      'gaming',
+      'live-music',
+      'music-jams',
+      'standup',
+      'movies',
+      'books',
+      'theatre',
+      'heritage-walks',
+      'photography',
+      'art',
+      'pottery',
+      'dance',
+      'pets',
+      'volunteering',
+      'plants',
+    ];
+    const glyphs = main.map((slug) => categoryLook(slug).glyph);
+    expect(new Set(glyphs).size).toBe(main.length);
   });
 
   it('category pill shows the name with the glyph on the tint, never the lime', async () => {
@@ -92,7 +140,8 @@ describe('category look (D-204)', () => {
     const style = StyleSheet.flatten(tag.props.style) as { backgroundColor: string };
     expect(style.backgroundColor).toBe(categoryHues.coral.soft);
     expect([colors.light.primary, colors.dark.primary]).not.toContain(style.backgroundColor);
-    expect(drawn('bowl')).toBe(true);
+    expect(drawn('pot')).toBe(true);
+    expect(drawn('bowl')).toBe(false);
   });
 
   it('renders nothing without a category', async () => {
@@ -139,7 +188,7 @@ describe('map pins (D-204)', () => {
   it('a plan pin is a badge in its hue holding the category glyph', async () => {
     await renderWithProviders(<PlanPinBadge category={biryani} mystery={false} />);
     const badge = screen.getByTestId('pin-badge-food', hidden);
-    expect(drawn('bowl')).toBe(true);
+    expect(drawn('pot')).toBe(true);
     expect(drawn('lock')).toBe(false);
     const fill = StyleSheet.flatten(
       (badge.children[0] as unknown as { props: { style: StyleProp<ViewStyle> } }).props.style,
@@ -148,21 +197,26 @@ describe('map pins (D-204)', () => {
     expect(fill.width).toBe(34);
   });
 
-  it('a selected pin grows and takes the lime ring', async () => {
+  it('a selected pin grows and takes the neutral ink ring, never the lime (D-232)', async () => {
     await renderWithProviders(<PlanPinBadge category={biryani} mystery={false} selected />);
     const badge = screen.getByTestId('pin-badge-food', hidden);
     const fill = StyleSheet.flatten(
       (badge.children[0] as unknown as { props: { style: StyleProp<ViewStyle> } }).props.style,
     ) as { borderColor: string; width: number };
     expect(fill.width).toBe(44);
-    expect([colors.light.primary, colors.dark.primary]).toContain(fill.borderColor);
+    expect([colors.light.selected, colors.dark.selected]).toContain(fill.borderColor);
+    expect([colors.light.primary, colors.dark.primary]).not.toContain(fill.borderColor);
+    const pointer = StyleSheet.flatten(
+      (badge.children[1] as unknown as { props: { style: StyleProp<ViewStyle> } }).props.style,
+    ) as { borderTopColor: string };
+    expect([colors.light.selected, colors.dark.selected]).toContain(pointer.borderTopColor);
   });
 
   it('mystery plans keep a neutral lock pin, whatever their category', async () => {
     await renderWithProviders(<PlanPinBadge category={biryani} mystery />);
     expect(screen.getByTestId('pin-badge-mystery', hidden)).toBeOnTheScreen();
     expect(drawn('lock')).toBe(true);
-    expect(drawn('bowl')).toBe(false);
+    expect(drawn('pot')).toBe(false);
   });
 
   it('the marker keeps its label for screen readers and stops tracking view changes once drawn', async () => {

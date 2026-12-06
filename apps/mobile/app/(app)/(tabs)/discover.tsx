@@ -2,9 +2,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { BRAND, type FeedWhen, type GeoPoint } from '@touchgrass/shared';
 import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { BackHandler, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 import { Avatar } from '../../../components/Avatar';
 import { BrandLogo } from '../../../components/BrandLogo';
 import { DiscoverMap } from '../../../components/DiscoverMap';
@@ -50,6 +50,7 @@ import { STORY_KEYS } from '../../../src/features/stories/api';
 import { useIsOffline } from '../../../src/hooks/use-is-offline';
 import { useRefreshOnFocus } from '../../../src/hooks/use-refresh-on-focus';
 import { errorMessage } from '../../../src/lib/errors';
+import { useTabPress } from '../../../src/lib/tab-press';
 import { useTheme } from '../../../src/theme/theme';
 
 const WHENS: FeedWhen[] = ['any', 'tonight', 'tomorrow', 'weekend'];
@@ -86,6 +87,27 @@ export default function DiscoverScreen() {
     ]);
   useRefreshOnFocus([refresh]);
   const click = useFeedClick();
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
+  const showingMap = view === 'map' && mapEnabled;
+
+  // Back from the map goes to the list instead of leaving the app (D-232); the list keeps the usual back.
+  useEffect(() => {
+    if (!showingMap) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setView('list');
+      return true;
+    });
+    return () => {
+      sub.remove();
+    };
+  }, [showingMap]);
+
+  // The Explore dock button always lands on the list: from the map it switches back, and on the list it
+  // scrolls to the top (D-232).
+  useTabPress('discover', ({ wasFocused }) => {
+    if (view === 'map') setView('list');
+    else if (wasFocused) scrollRef.current?.scrollTo({ y: 0, animated: true });
+  });
 
   useEffect(() => {
     void (async () => {
@@ -279,7 +301,7 @@ export default function DiscoverScreen() {
   );
 
   // Map view (D-153): the map fills the whole screen, with search and the list/map switch floating on top.
-  if (view === 'map' && mapEnabled)
+  if (showingMap)
     return (
       <View
         style={[styles.full, { backgroundColor: theme.colors.background }]}
@@ -297,7 +319,7 @@ export default function DiscoverScreen() {
     );
 
   return (
-    <Screen testID="discover-screen" onRefresh={refresh}>
+    <Screen testID="discover-screen" onRefresh={refresh} scrollRef={scrollRef}>
       <View style={styles.header}>
         <View style={styles.grow}>
           <View style={styles.brandRow}>

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   COVER_PHOTOS,
   coverPhotoFor,
+  SEEDED_INTEREST_SLUGS,
   coverPhotoUrl,
   isCoverPhotoName,
   suggestedCoverPhotos,
@@ -94,6 +95,10 @@ const SEEDED = [
 describe('stock cover photos (D-231)', () => {
   it('has a photo for every seeded interest', () => {
     for (const slug of SEEDED) expect(coverPhotoFor({ slug }), slug).not.toBeNull();
+  });
+
+  it('lists exactly the seeded interests (D-232)', () => {
+    expect([...SEEDED_INTEREST_SLUGS].sort()).toEqual([...SEEDED].sort());
   });
 
   it('maps the obvious ones to their own photo', () => {

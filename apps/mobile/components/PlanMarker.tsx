@@ -30,8 +30,9 @@ function useTrackOnce(key: string): boolean {
 
 /**
  * A plan's pin (D-204): a round badge in its category's hue holding the category glyph, with a small pointer to
- * the spot. Mystery plans get a neutral lock badge instead. Selected pins grow and take the lime ring, the only
- * lime on the map. Drawn as a plain view so it can be tested and reused outside the map.
+ * the spot. Mystery plans get a neutral lock badge instead. The selected pin grows and takes the ink ring of the
+ * neutral `selected` token (D-232: no lime on the map, as for selected chips). Drawn as a plain view so it can be
+ * tested and reused outside the map.
  */
 export function PlanPinBadge({
   category,
@@ -63,7 +64,7 @@ export function PlanPinBadge({
             borderRadius: size / 2,
             backgroundColor: fill,
             borderColor: selected
-              ? theme.colors.primary
+              ? theme.colors.selected
               : mystery
                 ? theme.colors.inputBorder
                 : theme.colors.background,
@@ -79,7 +80,7 @@ export function PlanPinBadge({
           strokeWidth={2}
         />
       </View>
-      <View style={[styles.pointer, { borderTopColor: selected ? theme.colors.primary : fill }]} />
+      <View style={[styles.pointer, { borderTopColor: selected ? theme.colors.selected : fill }]} />
     </View>
   );
 }
@@ -135,8 +136,8 @@ export function PlanMarker({
   onCalloutPress?: () => void;
   testID?: string;
 }) {
-  const kind = categoryLook(mystery ? null : category).kind;
-  const track = useTrackOnce(`${kind}-${String(mystery)}-${String(selected)}`);
+  const look = mystery ? 'mystery' : typeof category === 'string' ? category : (category?.slug ?? '');
+  const track = useTrackOnce(`${look}-${String(selected)}`);
   return (
     <Marker
       coordinate={coordinate}

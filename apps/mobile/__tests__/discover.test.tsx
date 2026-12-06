@@ -1,7 +1,10 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import type { FeedItem } from '@touchgrass/shared';
 import * as Location from 'expo-location';
+import type { BottomTabBarProps } from 'expo-router/tabs';
+import { BackHandler, ScrollView } from 'react-native';
 import DiscoverScreen from '../app/(app)/(tabs)/discover';
+import { DockTabBar } from '../components/DockTabBar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import SearchScreen from '../app/(app)/search';
 import { PlanRail } from '../components/explore/PlanRail';
@@ -485,6 +488,19 @@ describe('Discover tab (F-DSC-01..08)', () => {
     expect(
       screen.getByTestId('pin-badge-mystery', { includeHiddenElements: true }),
     ).toBeOnTheScreen();
+    // The preview cards under the map show the category's photo (D-232); a mystery plan never does.
+    expect(
+      JSON.stringify(
+        screen.getByTestId('pin-Slug0004-cover-photo', { includeHiddenElements: true }).props
+          .source,
+      ),
+    ).toMatch(/\/covers\/board-games\.webp/);
+    expect(
+      screen.getByTestId('pin-Slug0003-cover-flat', { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.queryByTestId('pin-Slug0003-cover-photo', { includeHiddenElements: true }),
+    ).toBeNull();
     expect(screen.getByText('7', { includeHiddenElements: true })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: '7 plans here' })).toBeOnTheScreen();
     expect(screen.getByText('Zoom in to see every plan here.')).toBeOnTheScreen();
@@ -507,6 +523,114 @@ describe('Discover tab (F-DSC-01..08)', () => {
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: '/events/[id]',
       params: { id: item(3).id, browse: expect.any(String) as string },
+    });
+  });
+
+  describe('getting back to the list (D-232)', () => {
+    const routes = ['discover', 'plans', 'chats', 'squad'].map((name) => ({
+      key: `${name}-k`,
+      name,
+    }));
+    function Dock({ index = 0 }: { index?: number }) {
+      return (
+        <DockTabBar
+          {...({
+            state: { index, routes },
+            descriptors: Object.fromEntries(
+              routes.map((r) => [r.key, { options: { title: r.name } }]),
+            ),
+            emitter: { emit: () => ({ defaultPrevented: false }) },
+            navigateToTab: jest.fn(),
+            insets: { top: 0, bottom: 0, left: 0, right: 0 },
+          } as unknown as BottomTabBarProps)}
+        />
+      );
+    }
+    const openMap = async (): Promise<void> => {
+      await fireEvent.press(await screen.findByRole('button', { name: 'Map' }));
+      expect(await screen.findByTestId('discover-map')).toBeOnTheScreen();
+    };
+
+    it('Android back on the map switches to the list instead of leaving the app', async () => {
+      const handlers: Parameters<typeof BackHandler.addEventListener>[1][] = [];
+      const add = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, h) => {
+        handlers.push(h);
+        return {
+          remove: () => {
+            handlers.splice(handlers.indexOf(h), 1);
+          },
+        };
+      });
+      try {
+        await renderWithProviders(<DiscoverScreen />, { fetchFn: api.fetch });
+        expect(await screen.findByTestId('view-switch')).toHaveAccessibleName('Map');
+        expect(handlers).toHaveLength(0);
+        await openMap();
+        expect(handlers).toHaveLength(1);
+        let handled: boolean | null | undefined = false;
+        await act(() => {
+          handled = handlers[0]?.({} as never);
+        });
+        expect(handled).toBe(true);
+        expect(screen.queryByTestId('discover-map')).toBeNull();
+        expect(screen.getByTestId('view-switch')).toHaveAccessibleName('Map');
+        // On the list, back is the app's own again (it exits as before).
+        expect(handlers).toHaveLength(0);
+      } finally {
+        add.mockRestore();
+      }
+    });
+
+    it('the Explore dock button brings the map back to the list', async () => {
+      await renderWithProviders(
+        <>
+          <DiscoverScreen />
+          <Dock />
+        </>,
+        { fetchFn: api.fetch },
+      );
+      await openMap();
+      await fireEvent.press(screen.getByTestId('dock-discover'));
+      expect(screen.queryByTestId('discover-map')).toBeNull();
+      expect(screen.getByTestId('view-switch')).toHaveAccessibleName('Map');
+    });
+
+    /** The list's scroll view, with its scrollTo watched. */
+    const watchScroll = (): jest.SpyInstance => {
+      // React Native's Jest preset mocks scroll views; their scrollTo is a shared mock to watch.
+      const proto = ScrollView.prototype as unknown as { scrollTo: (o: object) => void };
+      return jest.spyOn(proto, 'scrollTo');
+    };
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('pressing Explore again on the list scrolls it to the top', async () => {
+      await renderWithProviders(
+        <>
+          <DiscoverScreen />
+          <Dock />
+        </>,
+        { fetchFn: api.fetch },
+      );
+      await screen.findByTestId('view-switch');
+      const scrollTo = watchScroll();
+      await fireEvent.press(screen.getByTestId('dock-discover'));
+      expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: true });
+    });
+
+    it('coming to Explore from another tab keeps its place', async () => {
+      await renderWithProviders(
+        <>
+          <DiscoverScreen />
+          <Dock index={1} />
+        </>,
+        { fetchFn: api.fetch },
+      );
+      await screen.findByTestId('view-switch');
+      const scrollTo = watchScroll();
+      await fireEvent.press(screen.getByTestId('dock-discover'));
+      expect(scrollTo).not.toHaveBeenCalled();
     });
   });
 

@@ -125,6 +125,9 @@ const BY_SLUG: Readonly<Record<string, CoverPhotoName>> = {
   wellness: 'yoga',
 };
 
+/** Slugs of every seeded interest (the migrations' taxonomy), for checks that each one has its own look. */
+export const SEEDED_INTEREST_SLUGS: readonly string[] = Object.keys(BY_SLUG);
+
 /** Interests admins add later: the photo for their kind of plan; `other` has none (the title-on-colour look). */
 const BY_KIND: Readonly<Record<CategoryKind, CoverPhotoName | null>> = {
   food: 'chai',

@@ -220,6 +220,7 @@ export function DiscoverMap({
                       category: p.category,
                     }}
                     size="sm"
+                    testID={`pin-${p.slug}-cover`}
                   />
                 </View>
                 <View style={styles.cardText}>
