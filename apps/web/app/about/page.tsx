@@ -60,9 +60,7 @@ export default async function AboutPage({
       </header>
 
       <section aria-labelledby="about-title" className="flex flex-col gap-5">
-        <p className="text-sm font-semibold uppercase tracking-widest text-muted">
-          {t.brand.tagline}
-        </p>
+        <p className="text-sm font-semibold text-muted">{t.brand.tagline}</p>
         <h1 id="about-title" className="text-5xl font-extrabold leading-tight">
           {a.title}
         </h1>
