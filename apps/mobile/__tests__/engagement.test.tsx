@@ -481,6 +481,10 @@ describe('crews (F-ENG-02)', () => {
         action: 'approve',
       }),
     );
+    // Members are an avatar stack until "See all" opens the list with the admin controls (D-232).
+    expect(screen.queryByTestId(`role-${ids.other}`)).toBeNull();
+    expect(screen.getByTestId('crew-member-stack')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('crew-members-all'));
     await fireEvent.press(screen.getByTestId(`role-${ids.other}`));
     await waitFor(() =>
       expect(api.callsTo('POST', `/v1/crews/${CREW}/members/${ids.other}`)[0]?.body).toEqual({
@@ -520,6 +524,62 @@ describe('crews (F-ENG-02)', () => {
     await renderWithProviders(<CrewScreen />, { fetchFn: api.fetch });
     await fireEvent.press(await screen.findByRole('button', { name: 'Ask to join' }));
     expect(await screen.findByTestId('crew-requested')).toHaveTextContent('Request sent');
+  });
+
+  it('the crew page leads with its category photo and one primary action (D-232)', async () => {
+    mockRouteParams.current = { id: CREW };
+    api
+      .on('GET', '/v1/interests', {
+        status: 200,
+        body: {
+          items: [
+            {
+              id: ids.interests[0],
+              slug: 'running',
+              name: { en: 'Running', te: 'రన్నింగ్', hi: 'दौड़ना' },
+              emoji: '',
+              category: 'active',
+            },
+          ],
+        },
+      })
+      .on('GET', `/v1/crews/${CREW}`, {
+        status: 200,
+        body: crewDetail({ viewer: { role: 'member', status: 'active' }, canManage: false }),
+      })
+      .on('GET', `/v1/crews/${CREW}/history`, {
+        status: 200,
+        body: { items: [], attendedCount: 0, nextCursor: null },
+      });
+    await renderWithProviders(<CrewScreen />, { fetchFn: api.fetch });
+    const photo = await screen.findByTestId('crew-cover-photo', { includeHiddenElements: true });
+    expect(JSON.stringify(photo.props.source)).toMatch(/\/covers\/run\.webp/);
+    expect(screen.getByTestId('crew-category', { includeHiddenElements: true })).toBeOnTheScreen();
+    // Members: Crew chat is the one primary button; Share is a small tile beside nothing else.
+    expect(screen.getByRole('button', { name: 'Crew chat' })).toBeOnTheScreen();
+    expect(screen.queryByTestId('crew-join')).toBeNull();
+    expect(screen.getByTestId('share-crew')).toBeOnTheScreen();
+    // Upcoming sessions are rows with the crew's photo.
+    expect(screen.getByRole('button', { name: /5 going$/ })).toBeOnTheScreen();
+  });
+
+  it('invite-only crews say how to get in instead of offering a join button', async () => {
+    mockRouteParams.current = { id: CREW };
+    api.on('GET', `/v1/crews/${CREW}`, {
+      status: 200,
+      body: crewDetail({
+        joinPolicy: 'invite_only',
+        viewer: { role: null, status: null },
+        canManage: false,
+        requests: [],
+      }),
+    });
+    await renderWithProviders(<CrewScreen />, { fetchFn: api.fetch });
+    expect(await screen.findByTestId('crew-invite-only')).toHaveTextContent(
+      'Invite only: a member can add you.',
+    );
+    expect(screen.queryByTestId('crew-join')).toBeNull();
+    expect(screen.queryByTestId('share-crew')).toBeNull();
   });
 
   it('a full crew explains itself; leaving goes back', async () => {

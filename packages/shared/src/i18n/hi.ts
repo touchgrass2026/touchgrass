@@ -2254,6 +2254,7 @@ export const hi: Translation = {
     joinPolicy: 'कौन जुड़ सकता है',
     policyRequest: 'कोई भी जुड़ने के लिए पूछ सकता है',
     policyInvite: 'सिर्फ़ इनवाइट से',
+    inviteOnlyHint: 'सिर्फ़ इनवाइट से: कोई सदस्य आपको जोड़ सकता है।',
     members: '{{count}} मेंबर',
     members_other: '{{count}} मेंबर',
     join: 'जुड़ने के लिए पूछो',

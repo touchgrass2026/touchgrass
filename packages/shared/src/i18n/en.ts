@@ -2255,6 +2255,7 @@ export const en = {
     joinPolicy: 'Who can join',
     policyRequest: 'Anyone can ask to join',
     policyInvite: 'Invite only',
+    inviteOnlyHint: 'Invite only: a member can add you.',
     members: '{{count}} member',
     members_other: '{{count}} members',
     join: 'Ask to join',

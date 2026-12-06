@@ -2278,6 +2278,7 @@ export const te: Translation = {
     joinPolicy: 'ఎవరు చేరొచ్చు',
     policyRequest: 'ఎవరైనా చేరతానని అడగొచ్చు',
     policyInvite: 'ఇన్వైట్‌తో మాత్రమే',
+    inviteOnlyHint: 'ఇన్వైట్‌తో మాత్రమే: సభ్యులు ఎవరైనా మిమ్మల్ని చేర్చవచ్చు.',
     members: '{{count}} మెంబర్',
     members_other: '{{count}} మెంబర్లు',
     join: 'చేరతానని అడుగు',
