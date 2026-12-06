@@ -18,27 +18,27 @@ const COVERS = {
   art: 8382228,
   badminton: 12969082,
   biryani: 28674660,
-  'board-games': 8111356,
+  'board-games': 33639673,
   books: 8764373,
-  cafe: 5225313,
-  chai: 18516399,
+  cafe: 4307787,
+  chai: 11413997,
   climbing: 6701735,
   cooking: 4349791,
   cricket: 13509977,
-  cycling: 21370321,
-  dance: 12312,
-  football: 5648177,
+  cycling: 33430506,
+  dance: 16583021,
+  football: 3361471,
   gaming: 7862414,
   heritage: 5615112,
   'live-music': 15583331,
   meetup: 5256526,
   movies: 6521574,
-  'music-jam': 7220681,
-  pets: 2414845,
+  'music-jam': 10901755,
+  pets: 8574738,
   photography: 16591972,
   plants: 9721352,
   pottery: 6611271,
-  run: 5038843,
+  run: 15804623,
   standup: 10078868,
   'street-food': 34270741,
   theatre: 713149,
@@ -47,6 +47,9 @@ const COVERS = {
   yoga: 18364977,
 };
 
+/** Where to crop when the busiest part of the photo is not the subject (D-232: the carrom board, not the window). */
+const POSITION = { 'board-games': 'south' };
+
 let total = 0;
 for (const [name, id] of Object.entries(COVERS)) {
   const res = await fetch(`https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?w=1600`);
@@ -54,7 +57,12 @@ for (const [name, id] of Object.entries(COVERS)) {
   const image = Buffer.from(await res.arrayBuffer());
   const info = await sharp(image)
     .rotate()
-    .resize({ width: 800, height: 600, fit: 'cover', position: sharp.strategy.attention })
+    .resize({
+      width: 800,
+      height: 600,
+      fit: 'cover',
+      position: POSITION[name] ?? sharp.strategy.attention,
+    })
     .webp({ quality: 72, effort: 6 })
     .toFile(join(out, `${name}.webp`));
   total += info.size;
