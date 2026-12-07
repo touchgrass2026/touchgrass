@@ -118,6 +118,56 @@ export function FadeIn({
   );
 }
 
+/** Where the card-to-plan cover starts (D-234): a little smaller, as if the tapped card's photo is growing. */
+export const COVER_ENTER_SCALE = 0.94;
+
+/**
+ * The card-to-plan transition on the plan's cover (D-234): when `play` is true on first render, the cover fades
+ * in and settles from `COVER_ENTER_SCALE` to full size over 240 ms (ease-out, no overshoot) while the screen
+ * cross-fades. Reduce Motion keeps only the fade. Shared-element transitions were not used: Reanimated 4.7 keeps
+ * them behind an experimental static flag.
+ */
+export function CoverEnter({
+  play,
+  children,
+  style,
+  testID,
+}: {
+  play: boolean;
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}) {
+  const theme = useTheme();
+  // Decided once: a cover that is already showing never replays.
+  const playing = useRef(play).current;
+  const progress = useRef(new Animated.Value(playing ? 0 : 1)).current;
+  useEffect(() => {
+    if (!playing) return undefined;
+    const anim = Animated.timing(progress, {
+      toValue: 1,
+      duration: motion.normal,
+      easing: pressEase,
+      useNativeDriver: true,
+    });
+    anim.start();
+    return () => {
+      anim.stop();
+      progress.setValue(1);
+    };
+  }, [playing, progress]);
+  const scale = progress.interpolate({ inputRange: [0, 1], outputRange: [COVER_ENTER_SCALE, 1] });
+  const opacity = progress.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] });
+  return (
+    <Animated.View
+      testID={testID}
+      style={[style, theme.reduceMotion ? { opacity } : { opacity, transform: [{ scale }] }]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
 /** Stagger for list items: the first few cascade in, later ones (scrolled to) appear without waiting. */
 export function staggerDelay(index: number, step = 60, max = 6): number {
   return index < max ? index * step : 0;

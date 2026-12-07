@@ -2,7 +2,16 @@ import { screen } from '@testing-library/react-native';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { BrandLogo } from '../components/BrandLogo';
 import { LaunchAnimation } from '../components/LaunchAnimation';
-import { FadeIn, Screen, staggerDelay, Text } from '../components/ui';
+import {
+  COVER_ENTER_SCALE,
+  CoverEnter,
+  FadeIn,
+  Screen,
+  staggerDelay,
+  Text,
+} from '../components/ui';
+import { coverEntrance } from '../src/features/events/cover-entrance';
+import { openPlan } from '../src/features/events/open-plan';
 import { useTheme } from '../src/theme/theme';
 import { renderWithProviders } from '../test-utils';
 
@@ -80,5 +89,58 @@ describe('motion and touch (D-154)', () => {
     const grass = screen.getByTestId('brand-logo-grass');
     const transform = (StyleSheet.flatten(grass.props.style) as { transform: object[] }).transform;
     expect(transform[0]).toEqual({ scaleY: 1 });
+  });
+});
+
+describe('card-to-plan transition (D-234)', () => {
+  type Flat = { opacity?: unknown; transform?: { scale: unknown }[] };
+  const flat = (id: string): Flat => StyleSheet.flatten(screen.getByTestId(id).props.style) as Flat;
+
+  it('a tapped card arms its plan once; other plans, a second look and stale taps do not animate', () => {
+    const router = { push: jest.fn() };
+    openPlan(router, 'a', ['a', 'b']);
+    expect(coverEntrance.take('b')).toBe(false);
+    expect(coverEntrance.take('a')).toBe(true);
+    expect(coverEntrance.take('a')).toBe(false);
+    openPlan(router, 'c');
+    expect(coverEntrance.take('c')).toBe(true);
+    coverEntrance.arm('d', 1_000);
+    expect(coverEntrance.take('d', 1_000 + 10_000)).toBe(false);
+  });
+
+  it('the cover starts a little smaller and faded, then settles; untouched when not playing', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    await renderWithProviders(
+      <>
+        <CoverEnter play testID="play">
+          <Text>Cover</Text>
+        </CoverEnter>
+        <CoverEnter play={false} testID="still">
+          <Text>Cover</Text>
+        </CoverEnter>
+      </>,
+    );
+    const play = flat('play');
+    expect(play.opacity).toBe(0.4);
+    expect(play.transform?.[0]).toEqual({ scale: COVER_ENTER_SCALE });
+    const still = flat('still');
+    expect(still.opacity).toBe(1);
+    expect(still.transform?.[0]).toEqual({ scale: 1 });
+  });
+
+  it('with Reduce Motion it only cross-fades (no scale)', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    function AfterSettingsLoad() {
+      const theme = useTheme();
+      return theme.reduceMotion ? (
+        <CoverEnter play testID="calm">
+          <Text>Cover</Text>
+        </CoverEnter>
+      ) : null;
+    }
+    await renderWithProviders(<AfterSettingsLoad />);
+    await screen.findByTestId('calm');
+    expect(flat('calm').transform).toBeUndefined();
+    expect(flat('calm').opacity).toBe(0.4);
   });
 });

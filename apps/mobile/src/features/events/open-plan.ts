@@ -1,5 +1,6 @@
 import type { ImperativeRouter } from 'expo-router';
 import { type BrowseContext, useBrowseStore } from '../../stores/browse-store';
+import { coverEntrance } from './cover-entrance';
 
 /** A plan in the row it was opened from: its id, or anything carrying one (feed items, summaries, pins). */
 export type PlanSibling = string | { id: string };
@@ -34,6 +35,8 @@ export function openPlan(
   options: OpenPlanOptions = {},
 ): void {
   const ids = siblingIds(id, siblings);
+  // The tapped card's photo grows into the plan's cover (D-234).
+  coverEntrance.arm(id);
   if (ids.length < 2) {
     router.push({ pathname: '/events/[id]', params: { id } });
     return;

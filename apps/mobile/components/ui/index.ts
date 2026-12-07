@@ -14,6 +14,8 @@ export { Text, type TextProps, type TextVariant } from './Text';
 export { TextField, type TextFieldProps } from './TextField';
 export {
   AnimatedPressable,
+  COVER_ENTER_SCALE,
+  CoverEnter,
   FadeIn,
   Pop,
   Pulse,

@@ -1,6 +1,6 @@
 import { type EventDetail, media } from '@touchgrass/shared';
 import { LinearGradient } from 'expo-linear-gradient';
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Animated,
@@ -11,6 +11,7 @@ import {
   type HostInstance,
   type ScrollViewInstance,
 } from 'react-native';
+import { coverEntrance } from '../../src/features/events/cover-entrance';
 import { formatWhen } from '../../src/features/events/format';
 import { rememberScrollOffset, useKeyboardLift } from '../../src/hooks/use-keyboard-lift';
 import { useTheme, TOUCH_TARGET } from '../../src/theme/theme';
@@ -20,7 +21,7 @@ import { EventComments } from '../EventComments';
 import { EventDetailView } from '../EventDetailView';
 import { ChevronDown, ShareIcon, type GlyphIcon } from '../icons';
 import { PlanCover } from '../PlanCover';
-import { Icon, Pressable, Skeleton, Text } from '../ui';
+import { CoverEnter, Icon, Pressable, Skeleton, Text } from '../ui';
 
 /** The cover is a 4:5 portrait, like the cards on Explore (D-233). */
 const MEDIA_ASPECT = 4 / 5;
@@ -64,14 +65,18 @@ function MediaButton({
 function PlanMedia({
   event,
 }: {
-  event: Pick<EventDetail, 'title' | 'cover' | 'coverPhoto' | 'mystery' | 'category'>;
+  event: Pick<EventDetail, 'id' | 'title' | 'cover' | 'coverPhoto' | 'mystery' | 'category'>;
 }) {
+  // Opened by tapping its card: the photo grows into place (D-234).
+  const [enter] = useState(() => coverEntrance.take(event.id));
   return (
     <View style={styles.media}>
       {/* Decorative: the sheet below reads the plan's title and details. */}
-      <View style={StyleSheet.absoluteFill} testID={event.cover ? undefined : 'event-art'}>
-        <PlanCover plan={event} size="lg" />
-      </View>
+      <CoverEnter play={enter} style={StyleSheet.absoluteFill} testID="cover-enter">
+        <View style={StyleSheet.absoluteFill} testID={event.cover ? undefined : 'event-art'}>
+          <PlanCover plan={event} size="lg" />
+        </View>
+      </CoverEnter>
       <LinearGradient colors={[media.scrimTop, media.clear]} style={styles.topScrim} />
     </View>
   );

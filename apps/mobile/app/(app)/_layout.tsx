@@ -1,4 +1,5 @@
 import { Stack, useRouter } from 'expo-router';
+import { motion } from '@touchgrass/shared';
 import { useEffect, useRef } from 'react';
 import { UpdatePrompt } from '../../components/UpdatePrompt';
 import { useTrack } from '../../src/features/analytics/analytics';
@@ -56,7 +57,11 @@ export default function AppLayout() {
         <Stack.Screen name="contacts" options={{ title: t('squad.findContacts') }} />
         <Stack.Screen name="plot" options={{ title: '' }} />
         <Stack.Screen name="search" options={{ title: t('discover.search') }} />
-        <Stack.Screen name="events/[id]/index" options={{ title: '' }} />
+        <Stack.Screen
+          name="events/[id]/index"
+          // Card-to-plan (D-234): a short cross-fade while the cover settles from the card's scale (CoverEnter).
+          options={{ title: '', animation: 'fade', animationDuration: motion.normal }}
+        />
         <Stack.Screen name="events/[id]/cancel" options={{ title: '', presentation: 'modal' }} />
         <Stack.Screen name="events/[id]/invite" options={{ title: t('events.inviteTitle') }} />
         <Stack.Screen name="events/[id]/ticket" options={{ title: t('events.ticket') }} />

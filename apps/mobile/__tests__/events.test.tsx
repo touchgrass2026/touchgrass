@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { coverEntrance } from '../src/features/events/cover-entrance';
 import type { EventDetail } from '@touchgrass/shared';
 import { ImageManipulator } from 'expo-image-manipulator';
 import * as Haptics from 'expo-haptics';
@@ -278,6 +279,14 @@ describe('Plans tab', () => {
 });
 
 describe('Event detail', () => {
+  it('opened from a card, the cover plays the card-to-plan entrance once (D-234)', async () => {
+    api.on('GET', `/v1/events/${EVENT_ID}`, { status: 200, body: eventFixture() });
+    coverEntrance.arm(EVENT_ID);
+    await renderWithProviders(<EventScreen />, { fetchFn: api.fetch });
+    expect(await screen.findByTestId('cover-enter')).toBeOnTheScreen();
+    expect(coverEntrance.take(EVENT_ID)).toBe(false);
+  });
+
   it('a held plan tells its host why: payments go through TouchGrass, or no phone numbers (D-228)', async () => {
     api.on('GET', `/v1/events/${EVENT_ID}`, {
       status: 200,

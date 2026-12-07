@@ -34,7 +34,8 @@ import { PersonRow } from './PersonRow';
 import { FriendsGoingRow } from './FriendsGoing';
 import { useTrack } from '../src/features/analytics/analytics';
 import { haptics } from '../src/lib/haptics';
-import { Button, Card, FadeIn, IconText, Pill, Pop, Text, TextField } from './ui';
+import { Button, Card, CoverEnter, FadeIn, IconText, Pill, Pop, Text, TextField } from './ui';
+import { coverEntrance } from '../src/features/events/cover-entrance';
 import { CategoryPill } from './CategoryPill';
 import { PlanCover } from './PlanCover';
 import { MYSTERY_AREA, PlanMarker } from './PlanMarker';
@@ -102,6 +103,8 @@ export function EventDetailView({
   const track = useTrack();
   const liveLocation = useFlag('live_location');
   const [error, setError] = useState<string | null>(null);
+  // Opened by tapping its card, the cover grows into place (D-234); a card layout draws its own cover.
+  const [coverEnter] = useState(() => !card && coverEntrance.take(event.id));
   const [notice, setNotice] = useState<string | null>(null);
   const [guestLink, setGuestLink] = useState<string | null>(null);
   const v = event.viewer;
@@ -327,12 +330,14 @@ export function EventDetailView({
           {/* On a card the cover runs full-bleed above the sheet instead (D-219). */}
           {card ? null : (
             // Its own cover, else its category's stock photo (D-231); decorative, the screen reads the details.
-            <View
-              style={[styles.cover, styles.coverArt, { borderRadius: theme.radii.lg }]}
-              testID="event-art"
-            >
-              <PlanCover plan={event} size="lg" />
-            </View>
+            <CoverEnter play={coverEnter} testID="cover-enter">
+              <View
+                style={[styles.cover, styles.coverArt, { borderRadius: theme.radii.lg }]}
+                testID="event-art"
+              >
+                <PlanCover plan={event} size="lg" />
+              </View>
+            </CoverEnter>
           )}
           <View style={styles.tags}>
             <CategoryPill category={event.category} testID="event-category" />

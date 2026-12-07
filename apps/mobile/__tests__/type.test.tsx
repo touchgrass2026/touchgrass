@@ -5,7 +5,9 @@ import { StyleSheet } from 'react-native';
 import { initialsOf } from '../components/Avatar';
 import { Text } from '../components/ui';
 import { haptics } from '../src/lib/haptics';
-import { hasNativeModule } from '../src/lib/native-modules';
+import type { BottomTabBarProps } from 'expo-router/tabs';
+import { DockTabBar } from '../components/DockTabBar';
+import { hasNativeModule, hasNativeView } from '../src/lib/native-modules';
 import { fontFamilyFor, scriptOf } from '../src/theme/fonts';
 import { renderWithProviders } from '../test-utils';
 
@@ -132,5 +134,70 @@ describe('haptics (D-233)', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(Haptics.impactAsync).not.toHaveBeenCalled();
     expect(Haptics.notificationAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe('dock glass (D-234)', () => {
+  const routes = ['discover', 'plans', 'chats', 'squad'].map((name) => ({
+    key: `${name}-k`,
+    name,
+  }));
+  const props = {
+    state: { index: 0, routes },
+    descriptors: Object.fromEntries(routes.map((r) => [r.key, { options: { title: r.name } }])),
+    emitter: { emit: () => ({ defaultPrevented: false }) },
+    navigateToTab: jest.fn(),
+    insets: { top: 0, bottom: 0, left: 0, right: 0 },
+  } as unknown as BottomTabBarProps;
+
+  it("blurs under the tint when the build ships expo-blur's native view", async () => {
+    await renderWithProviders(<DockTabBar {...props} />);
+    expect(hasNativeView).toHaveBeenCalledWith('ExpoBlur', 'ExpoBlurView');
+    expect(screen.getByTestId('dock-blur')).toBeOnTheScreen();
+    expect(screen.getByTestId('dock-tint')).toBeOnTheScreen();
+  });
+
+  it('keeps the tint alone on an older build without the view (over-the-air safe)', async () => {
+    jest.mocked(hasNativeView).mockReturnValue(false);
+    try {
+      await renderWithProviders(<DockTabBar {...props} />);
+      expect(screen.queryByTestId('dock-blur')).toBeNull();
+      expect(screen.getByTestId('dock-tint')).toBeOnTheScreen();
+      expect(screen.getByTestId('dock-plot')).toBeOnTheScreen();
+    } finally {
+      jest.mocked(hasNativeView).mockReturnValue(true);
+    }
+  });
+
+  describe('hasNativeView', () => {
+    const real = jest.requireActual<typeof import('../src/lib/native-modules')>(
+      '../src/lib/native-modules',
+    );
+    const g = globalThis as { expo?: unknown };
+    let saved: unknown;
+    beforeEach(() => {
+      saved = g.expo;
+    });
+    afterEach(() => {
+      g.expo = saved;
+    });
+
+    it('asks the native view registry', () => {
+      const getViewConfig = jest.fn((m: string, v?: string) =>
+        m === 'ExpoBlur' && v === 'ExpoBlurView' ? { validAttributes: {} } : null,
+      );
+      g.expo = { getViewConfig };
+      expect(real.hasNativeView('ExpoBlur', 'ExpoBlurView')).toBe(true);
+      expect(real.hasNativeView('ExpoBlur', 'ExpoBlurTargetView')).toBe(false);
+    });
+
+    it('says no when the registry throws', () => {
+      g.expo = {
+        getViewConfig: () => {
+          throw new Error('no view');
+        },
+      };
+      expect(real.hasNativeView('ExpoBlur', 'ExpoBlurView')).toBe(false);
+    });
   });
 });

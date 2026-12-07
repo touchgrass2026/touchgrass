@@ -1,3 +1,4 @@
+import { coverEntrance } from './src/features/events/cover-entrance';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient } from '@tanstack/react-query';
 import type { SupportedLanguage } from '@touchgrass/shared';
@@ -65,4 +66,5 @@ export function resetStores(): void {
   useAuthFlowStore.setState({ pendingLink: null });
   useSettingsStore.setState({ language: null, appearance: 'system', hydrated: true });
   useBrowseStore.getState().reset();
+  coverEntrance.reset();
 }
