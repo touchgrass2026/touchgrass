@@ -1,10 +1,17 @@
 import type { PublicEventView } from '@touchgrass/shared';
-import { BRAND, formatPaise } from '@touchgrass/shared';
+import { formatPaise } from '@touchgrass/shared';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AppLinks } from '../../../components/AppLinks';
+import {
+  CoverHero,
+  FactChips,
+  MediaTag,
+  MetaRows,
+  PublicShell,
+  statusCard,
+} from '../../../components/public/PublicShell';
 import { resolveLanguage, strings } from '../../../lib/i18n';
 import { APP_SCHEME, fill, fillCount, formatWhen, publicEvent } from '../../../lib/public-api';
 
@@ -59,93 +66,91 @@ export default async function EventSharePage({ params, searchParams }: Props) {
   const invite = i && /^[A-Za-z0-9_-]{10,100}$/.test(i) ? `?i=${i}` : '';
   const deepLink = `${APP_SCHEME}e/${slug}${invite}`;
 
+  const when = formatWhen(e.startsAt, language, e.timezone);
+
   return (
-    <main lang={language} className="mx-auto flex min-h-dvh max-w-xl flex-col gap-8 px-4 py-8">
-      <Link href="/" className="text-xl font-extrabold tracking-tight text-text">
-        {BRAND.name}
-      </Link>
+    <PublicShell lang={language}>
       {e.access === 'teaser' ? (
-        <section className="flex flex-col gap-4">
-          <h1 className="text-3xl font-extrabold">
-            {fill(t.share.privateTitle, { name: e.hostName })}
-          </h1>
+        <>
+          <CoverHero src={null}>
+            <h1 className={heroTitle}>{fill(t.share.privateTitle, { name: e.hostName })}</h1>
+          </CoverHero>
           <p className="text-lg text-muted">{t.share.privateBody}</p>
-          <p>
-            <span className="font-semibold">{t.share.when}: </span>
-            {formatWhen(e.startsAt, language, e.timezone)}
-          </p>
-        </section>
+          <MetaRows rows={[{ label: t.share.when, value: when }]} />
+        </>
       ) : (
-        <article className="flex flex-col gap-5">
-          {e.cover || e.coverPhoto ? (
-            // Signed, expiring media URLs cannot go through the Next image optimiser's static allow-list; a plan
-            // without its own cover shows its stock photo from /covers (D-231).
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={e.cover ? e.cover.md : `/covers/${e.coverPhoto ?? ''}.webp`}
-              alt=""
-              className="aspect-[4/3] w-full rounded-card object-cover"
-            />
-          ) : null}
-          {e.type === 'curated' ? (
-            <p className="self-start rounded-chip bg-surface-alt px-3 py-1 text-sm font-semibold text-text">
-              {t.share.curated}
+        <article className="flex flex-col gap-6">
+          {/* The cover is the hero (D-234): its upload, else its stock photo; mystery plans have neither. */}
+          <CoverHero
+            src={e.cover ? e.cover.md : e.coverPhoto ? `/covers/${e.coverPhoto}.webp` : null}
+          >
+            {e.type === 'curated' ? <MediaTag>{t.share.curated}</MediaTag> : null}
+            <h1 className={heroTitle}>{e.title}</h1>
+          </CoverHero>
+          {e.status === 'cancelled' ? (
+            <p role="status" className={statusCard}>
+              {t.share.cancelled}
+            </p>
+          ) : e.status === 'completed' ? (
+            <p role="status" className={statusCard}>
+              {t.share.ended}
             </p>
           ) : null}
           {e.onlyFor ? (
             <div className="flex flex-col gap-1" data-testid="share-only-for">
-              <p className="self-start rounded-chip border border-border px-3 py-1 font-bold">
+              <p className="self-start rounded-chip border border-hairline bg-surface-raised px-3 py-1 text-sm font-semibold">
                 {e.onlyFor === 'man' ? t.share.menOnly : t.share.womenOnly}
               </p>
-              <p className="text-base text-muted">
+              <p className="text-sm text-muted">
                 {e.onlyFor === 'man' ? t.share.menOnlyNote : t.share.womenOnlyNote}
               </p>
             </div>
           ) : null}
-          <h1 className="text-4xl font-extrabold leading-tight">{e.title}</h1>
-          {e.status === 'cancelled' ? (
-            <p role="status" className="rounded-control border border-border px-4 py-3 font-bold">
-              {t.share.cancelled}
-            </p>
-          ) : e.status === 'completed' ? (
-            <p role="status" className="rounded-control border border-border px-4 py-3 font-bold">
-              {t.share.ended}
-            </p>
+          <MetaRows
+            rows={[
+              { label: t.share.when, value: when },
+              {
+                label: t.share.where,
+                value: (
+                  <>
+                    {e.mystery
+                      ? fill(t.share.mysteryArea, { area: placeLabel(e.areaName, e.cityName) })
+                      : placeLabel(e.areaName, e.cityName)}
+                    {e.mystery ? (
+                      <span className="mt-0.5 block text-sm text-muted">{t.share.mysteryNote}</span>
+                    ) : e.spotHidden === 'paid' ? (
+                      <span
+                        className="mt-0.5 block text-sm text-muted"
+                        data-testid="share-spot-note"
+                      >
+                        {t.share.paidNote}
+                      </span>
+                    ) : e.spotHidden === 'attendees' || e.spotHidden === 'approval' ? (
+                      <span
+                        className="mt-0.5 block text-sm text-muted"
+                        data-testid="share-spot-note"
+                      >
+                        {t.share.attendeesNote}
+                      </span>
+                    ) : null}
+                  </>
+                ),
+              },
+            ]}
+          />
+          <div className="flex flex-col gap-3">
+            <p className="font-semibold">{fill(t.share.hostedBy, { name: e.hostName })}</p>
+            <FactChips
+              items={[
+                fill(t.share.going, { count: e.goingCount }),
+                fillCount(t.share, 'spotsLeft', e.spotsLeft),
+                e.pricePaise === 0 ? t.share.free : formatPaise(e.pricePaise, language),
+              ]}
+            />
+          </div>
+          {e.description ? (
+            <p className="whitespace-pre-line leading-relaxed text-text">{e.description}</p>
           ) : null}
-          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-lg [overflow-wrap:anywhere]">
-            <dt className="font-semibold">{t.share.when}</dt>
-            <dd>{formatWhen(e.startsAt, language, e.timezone)}</dd>
-            <dt className="font-semibold">{t.share.where}</dt>
-            <dd>
-              {e.mystery
-                ? fill(t.share.mysteryArea, { area: placeLabel(e.areaName, e.cityName) })
-                : placeLabel(e.areaName, e.cityName)}
-              {e.mystery ? (
-                <span className="block text-base text-muted">{t.share.mysteryNote}</span>
-              ) : e.spotHidden === 'paid' ? (
-                <span className="block text-base text-muted" data-testid="share-spot-note">
-                  {t.share.paidNote}
-                </span>
-              ) : e.spotHidden === 'attendees' || e.spotHidden === 'approval' ? (
-                <span className="block text-base text-muted" data-testid="share-spot-note">
-                  {t.share.attendeesNote}
-                </span>
-              ) : null}
-            </dd>
-          </dl>
-          <p className="text-lg">{fill(t.share.hostedBy, { name: e.hostName })}</p>
-          <ul className="flex flex-wrap gap-2 font-semibold">
-            <li className="rounded-chip border border-border px-3 py-1">
-              {fill(t.share.going, { count: e.goingCount })}
-            </li>
-            <li className="rounded-chip border border-border px-3 py-1">
-              {fillCount(t.share, 'spotsLeft', e.spotsLeft)}
-            </li>
-            <li className="rounded-chip border border-border px-3 py-1">
-              {e.pricePaise === 0 ? t.share.free : formatPaise(e.pricePaise, language)}
-            </li>
-          </ul>
-          {e.description ? <p className="whitespace-pre-line text-muted">{e.description}</p> : null}
           <script
             type="application/ld+json"
             // Structured data for search: area only, never an address (mystery-safe, F-EVT-12).
@@ -154,9 +159,13 @@ export default async function EventSharePage({ params, searchParams }: Props) {
         </article>
       )}
       <AppLinks deepLink={deepLink} t={t.share} />
-    </main>
+    </PublicShell>
   );
 }
+
+/** The title on the hero photo: Inter Tight 700 at display size, white on the scrim. */
+const heroTitle =
+  'font-display text-[2.125rem] leading-[1.05] font-bold tracking-[-0.02em] text-white sm:text-[2.75rem]';
 
 /** "Gachibowli, Hyderabad"; just the city (or Hyderabad) when there is no area. */
 function placeLabel(area: string | null, city: string | null): string {

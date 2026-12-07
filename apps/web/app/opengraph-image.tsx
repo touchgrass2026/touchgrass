@@ -1,11 +1,13 @@
 import { BRAND, colors } from '@touchgrass/shared';
 import { ImageResponse } from 'next/og';
+import { CARD_DISPLAY, CARD_TEXT, cardFonts } from '../lib/og-card';
 
 export const alt = `${BRAND.name}: ${BRAND.tagline}`;
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
-export default function OpengraphImage(): ImageResponse {
+export default async function OpengraphImage(): Promise<ImageResponse> {
+  const fonts = await cardFonts();
   return new ImageResponse(
     <div
       style={{
@@ -18,16 +20,35 @@ export default function OpengraphImage(): ImageResponse {
         // Night Out (D-233): the dark page, chalk type, the lime only in the wordmark.
         background: colors.dark.background,
         color: colors.dark.text,
+        fontFamily: CARD_TEXT,
       }}
     >
-      <div style={{ fontSize: 44, fontWeight: 700, color: colors.dark.primary }}>{BRAND.name}</div>
-      <div style={{ fontSize: 110, fontWeight: 700, lineHeight: 1.05, letterSpacing: -2 }}>
+      <div
+        style={{
+          fontFamily: CARD_DISPLAY,
+          fontSize: 44,
+          fontWeight: 700,
+          letterSpacing: -0.5,
+          color: colors.dark.primary,
+        }}
+      >
+        {BRAND.name}
+      </div>
+      <div
+        style={{
+          fontFamily: CARD_DISPLAY,
+          fontSize: 110,
+          fontWeight: 700,
+          lineHeight: 1.04,
+          letterSpacing: -2.2,
+        }}
+      >
         {BRAND.tagline}
       </div>
-      <div style={{ fontSize: 40, marginTop: 24, color: colors.dark.textMuted }}>
+      <div style={{ fontSize: 40, fontWeight: 400, marginTop: 24, color: colors.dark.textMuted }}>
         {BRAND.storeSubtitle}
       </div>
     </div>,
-    size,
+    { ...size, fonts },
   );
 }

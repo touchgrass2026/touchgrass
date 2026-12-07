@@ -2,6 +2,7 @@ import { BRAND } from '@touchgrass/shared';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { THEME_CSS } from '../lib/theme';
+import { body, display } from './_landing/fonts';
 import './globals.css';
 
 // Link previews need absolute URLs; production builds don't always get NEXT_PUBLIC_WEB_URL, so fall back to the
@@ -35,7 +36,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={`${display.variable} ${body.variable}`} suppressHydrationWarning>
       <head>
         <style dangerouslySetInnerHTML={{ __html: THEME_CSS }} />
       </head>

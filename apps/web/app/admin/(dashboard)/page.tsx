@@ -107,7 +107,7 @@ export default async function AdminHome() {
                     q.count === '0' ? '' : 'border-selected'
                   }`}
                 >
-                  <span className="text-3xl font-extrabold">{q.count}</span>
+                  <span className="admin-figure">{q.count}</span>
                   <span className="text-sm font-semibold text-muted">{q.label}</span>
                 </Link>
               </li>
@@ -128,18 +128,18 @@ export default async function AdminHome() {
             {kpis.map((k) => (
               <div key={k.label} className="admin-card">
                 <dt className="text-sm font-semibold text-muted">{k.label}</dt>
-                <dd className="text-3xl font-extrabold">{k.value}</dd>
+                <dd className="admin-figure">{k.value}</dd>
               </div>
             ))}
           </dl>
           <figure className="admin-card flex flex-col gap-3">
             <figcaption className="flex flex-wrap gap-4 text-sm font-semibold">
               <span className="flex items-center gap-2">
-                <span aria-hidden="true" className="inline-block h-3 w-3 rounded-sm bg-primary" />
+                <span aria-hidden="true" className="inline-block h-3 w-3 rounded-sm bg-text" />
                 {t.console.metrics.pulled_up}
               </span>
               <span className="flex items-center gap-2">
-                <span aria-hidden="true" className="inline-block h-3 w-3 rounded-sm bg-accent" />
+                <span aria-hidden="true" className="inline-block h-3 w-3 rounded-sm bg-faint" />
                 {t.console.metrics.signed_up}
               </span>
             </figcaption>
@@ -148,11 +148,11 @@ export default async function AdminHome() {
               {overview.daily.map((d) => (
                 <div key={d.day} className="flex h-full flex-1 flex-col justify-end" title={d.day}>
                   <div
-                    className="rounded-t-sm bg-accent"
+                    className="rounded-t-sm bg-faint"
                     style={{ height: `${String((d.signedUp / peak) * 100)}%` }}
                   />
                   <div
-                    className="bg-primary"
+                    className="bg-text"
                     style={{ height: `${String((d.pulledUp / peak) * 100)}%` }}
                   />
                 </div>

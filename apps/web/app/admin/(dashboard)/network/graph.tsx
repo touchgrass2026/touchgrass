@@ -84,8 +84,8 @@ export function NetworkGraph({
                 cx={p.x}
                 cy={p.y}
                 r={7}
-                fill={n.entry === 'team' ? 'var(--tg-primary)' : 'var(--tg-surface)'}
-                stroke="var(--tg-primary)"
+                fill={n.entry === 'team' ? 'var(--tg-text)' : 'var(--tg-surface)'}
+                stroke="var(--tg-text)"
                 strokeWidth={2}
               />
               <text x={p.x + 12} y={p.y - 1} fontSize={13} fontWeight={600} fill="var(--tg-text)">

@@ -16,10 +16,10 @@ export function SidebarNav({ label, groups }: { label: string; groups: SidebarGr
       ? pathname === '/admin'
       : pathname === href || pathname.startsWith(`${href}/`);
   return (
-    <nav aria-label={label} className="flex flex-col gap-5">
+    <nav aria-label={label} className="flex flex-col gap-4">
       {groups.map((g) => (
         <div key={g.title} className="flex flex-col gap-1">
-          <p className="px-3 text-[13px] font-semibold text-muted">{g.title}</p>
+          <p className="px-3 pb-0.5 text-xs font-semibold text-muted">{g.title}</p>
           <ul className="flex flex-col gap-0.5">
             {g.items.map((n) => {
               const current = isCurrent(n.href);
@@ -28,8 +28,10 @@ export function SidebarNav({ label, groups }: { label: string; groups: SidebarGr
                   <Link
                     href={n.href}
                     aria-current={current ? 'page' : undefined}
-                    className={`flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold ${
-                      current ? 'bg-selected text-on-selected' : 'text-text hover:bg-surface-alt'
+                    className={`flex min-h-11 items-center rounded-control px-3 text-sm md:min-h-9 ${
+                      current
+                        ? 'bg-selected font-semibold text-on-selected'
+                        : 'font-medium text-text hover:bg-surface-raised'
                     }`}
                   >
                     {n.label}

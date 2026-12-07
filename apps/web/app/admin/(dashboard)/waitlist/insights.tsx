@@ -88,18 +88,18 @@ export function WaitlistInsightsPanel({
         ].map(([label, value]) => (
           <div key={String(label)} className="admin-card">
             <dt className="text-sm font-semibold text-muted">{label}</dt>
-            <dd className="text-3xl font-extrabold">{value}</dd>
+            <dd className="admin-figure">{value}</dd>
           </div>
         ))}
       </dl>
       <figure className="admin-card flex flex-col gap-3">
         <figcaption className="flex flex-wrap gap-4 text-sm font-semibold">
           <span className="flex items-center gap-2">
-            <span aria-hidden="true" className="inline-block h-3 w-3 rounded-sm bg-primary" />
+            <span aria-hidden="true" className="inline-block h-3 w-3 rounded-sm bg-text" />
             {t.signedUp}
           </span>
           <span className="flex items-center gap-2">
-            <span aria-hidden="true" className="inline-block h-3 w-3 rounded-sm bg-accent" />
+            <span aria-hidden="true" className="inline-block h-3 w-3 rounded-sm bg-faint" />
             {t.invited}
           </span>
         </figcaption>
@@ -115,11 +115,11 @@ export function WaitlistInsightsPanel({
               title={`${d.day}: ${String(d.signedUp)} / ${String(d.invited)}`}
             >
               <div
-                className="flex-1 rounded-t-sm bg-primary"
+                className="flex-1 rounded-t-sm bg-text"
                 style={{ height: `${String((d.signedUp / peak) * 100)}%` }}
               />
               <div
-                className="flex-1 rounded-t-sm bg-accent"
+                className="flex-1 rounded-t-sm bg-faint"
                 style={{ height: `${String((d.invited / peak) * 100)}%` }}
               />
             </div>

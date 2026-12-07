@@ -41,7 +41,7 @@ export function AdminNotice() {
       <button
         type="button"
         onClick={dismiss}
-        className="min-h-11 rounded-lg px-3 text-sm font-semibold underline"
+        className="min-h-11 rounded-control px-3 text-sm font-semibold underline"
       >
         {t.dismiss}
       </button>

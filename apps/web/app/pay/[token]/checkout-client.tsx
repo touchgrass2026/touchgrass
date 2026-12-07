@@ -66,13 +66,19 @@ export function CheckoutClient({
     setPhase(res.ok && outcome === 'success' ? 'paid' : 'failed');
   };
 
+  // One lime action (pay, or the test bank's success); everything else is a quiet outlined button (D-234).
   const button =
-    'min-h-11 rounded-control bg-primary px-6 font-semibold text-on-primary disabled:opacity-50';
-  const ghost = 'min-h-11 rounded-chip border border-border px-6 font-semibold';
+    'min-h-12 rounded-control bg-primary px-6 font-semibold text-on-primary disabled:opacity-50';
+  const ghost =
+    'min-h-11 rounded-control border border-hairline bg-surface-raised px-5 text-sm font-semibold text-text';
   return (
     <div className="flex flex-col gap-4" lang={language}>
       {phase === 'paid' ? (
-        <p role="status" className="text-lg font-semibold text-text" data-testid="checkout-paid">
+        <p
+          role="status"
+          className="rounded-card border border-hairline bg-surface-raised px-4 py-3 text-lg font-semibold text-text"
+          data-testid="checkout-paid"
+        >
           {t.paid}
         </p>
       ) : phase === 'failed' ? (
@@ -87,8 +93,8 @@ export function CheckoutClient({
       {phase !== 'paid' ? (
         page.simulate ? (
           <>
-            <p className="text-muted">{t.testMode}</p>
-            <div className="flex flex-wrap gap-3">
+            <p className="text-sm text-muted">{t.testMode}</p>
+            <div className="grid gap-3 sm:grid-cols-2">
               <button
                 type="button"
                 className={button}
@@ -128,10 +134,7 @@ export function CheckoutClient({
           </>
         )
       ) : null}
-      <a
-        href={page.returnUrl}
-        className={`${ghost} inline-flex items-center justify-center self-start`}
-      >
+      <a href={page.returnUrl} className={`${ghost} inline-flex items-center justify-center`}>
         {t.returnToApp}
       </a>
     </div>

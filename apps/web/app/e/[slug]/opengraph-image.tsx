@@ -20,7 +20,7 @@ export default async function PlanOgImage({ params }: { params: Promise<{ slug: 
   const area = e.areaName ?? 'Hyderabad';
   const photo = e.mystery ? null : await coverBytes(e);
   return asJpeg(
-    ogCard(
+    await ogCard(
       e.title,
       `${formatWhen(e.startsAt, 'en')} · ${e.mystery ? fill(t.mysteryArea, { area }) : area}`,
       { photo },

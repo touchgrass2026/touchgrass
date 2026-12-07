@@ -60,7 +60,7 @@ export function TimeSlider({
         onKeyUp={() => {
           go(value);
         }}
-        className="min-h-11 w-full accent-[var(--tg-primary)]"
+        className="min-h-11 w-full accent-[var(--tg-selected)]"
       />
     </div>
   );

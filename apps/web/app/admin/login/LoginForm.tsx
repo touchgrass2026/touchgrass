@@ -107,17 +107,21 @@ export function LoginForm({ firebase }: { firebase: FirebaseWebConfig | null }) 
     });
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 px-6">
-      <h1 className="text-3xl font-extrabold">{t.title}</h1>
-      <p className="text-muted">{t.signInBody}</p>
+    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-5 px-4">
+      <div className="flex flex-col gap-2">
+        <h1 className="font-display text-[1.75rem] leading-tight font-bold tracking-[-0.02em]">
+          {t.title}
+        </h1>
+        <p className="text-muted">{t.signInBody}</p>
+      </div>
       <form
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-4 rounded-card border border-hairline bg-surface p-5"
         onSubmit={(e) => {
           e.preventDefault();
           void (sent ? verify() : sendCode());
         }}
       >
-        <label className="flex flex-col gap-1 font-semibold" htmlFor="phone">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold" htmlFor="phone">
           {t.phone}
           <input
             id="phone"
@@ -130,11 +134,11 @@ export function LoginForm({ firebase }: { firebase: FirebaseWebConfig | null }) 
             onChange={(e) => {
               setPhone(e.target.value);
             }}
-            className="min-h-11 rounded-control border-2 border-input bg-surface px-3 text-text"
+            className="min-h-11 rounded-control border border-input bg-bg px-3 font-normal text-text"
           />
         </label>
         {sent ? (
-          <label className="flex flex-col gap-1 font-semibold" htmlFor="code">
+          <label className="flex flex-col gap-1.5 text-sm font-semibold" htmlFor="code">
             {t.code}
             <input
               id="code"
@@ -147,7 +151,7 @@ export function LoginForm({ firebase }: { firebase: FirebaseWebConfig | null }) 
               onChange={(e) => {
                 setCode(e.target.value.replace(/\D/g, '').slice(0, 6));
               }}
-              className="min-h-11 rounded-control border-2 border-input bg-surface px-3 text-text"
+              className="min-h-11 rounded-control border border-input bg-bg px-3 font-normal text-text"
             />
           </label>
         ) : null}
@@ -159,7 +163,7 @@ export function LoginForm({ firebase }: { firebase: FirebaseWebConfig | null }) 
         <button
           type="submit"
           disabled={busy}
-          className="min-h-11 rounded-control bg-primary px-6 font-semibold text-on-primary disabled:opacity-50"
+          className="min-h-12 rounded-control bg-primary px-6 font-semibold text-on-primary disabled:opacity-50"
         >
           {sent ? t.verify : t.sendCode}
         </button>

@@ -14,6 +14,7 @@ import {
   istDateTime,
   labelClass,
   NoAccess,
+  filterButton,
   primaryButton,
 } from '../../../../lib/admin-ui';
 
@@ -49,7 +50,7 @@ export default async function EventsPage({
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-extrabold">{c.events}</h1>
-        <Link href="/admin/events/new" className={`${primaryButton} flex items-center`}>
+        <Link href="/admin/events/new" className={primaryButton}>
           {c.createCurated}
         </Link>
       </div>
@@ -111,7 +112,7 @@ export default async function EventsPage({
           />
           {c.flaggedOnly}
         </label>
-        <button type="submit" className={primaryButton}>
+        <button type="submit" className={filterButton}>
           {c.search}
         </button>
       </form>

@@ -1,8 +1,7 @@
-import { BRAND } from '@touchgrass/shared';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
-import Link from 'next/link';
 import { AppLinks } from '../../../components/AppLinks';
+import { displayTitle, MetaRows, PublicShell } from '../../../components/public/PublicShell';
 import { resolveLanguage, strings } from '../../../lib/i18n';
 import { APP_SCHEME, fill, formatWhen, plusOnePreview } from '../../../lib/public-api';
 
@@ -20,31 +19,27 @@ export default async function ClaimPage({ params, searchParams }: Props) {
   const t = strings(language).share;
   const preview = await plusOnePreview(token);
   return (
-    <main lang={language} className="mx-auto flex min-h-dvh max-w-xl flex-col gap-8 px-4 py-8">
-      <Link href="/" className="text-xl font-extrabold tracking-tight text-text">
-        {BRAND.name}
-      </Link>
+    <PublicShell lang={language}>
       {preview ? (
-        <section className="flex flex-col gap-4">
-          <h1 className="text-3xl font-extrabold">
-            {fill(t.claimTitle, { name: preview.inviterName })}
-          </h1>
+        <section className="flex flex-col gap-6">
+          <h1 className={displayTitle}>{fill(t.claimTitle, { name: preview.inviterName })}</h1>
           {preview.event.access === 'full' ? (
             <>
-              <p className="text-lg">{fill(t.claimBody, { title: preview.event.title })}</p>
-              <p>
-                <span className="font-semibold">{t.when}: </span>
-                {formatWhen(preview.event.startsAt, language)}
+              <p className="text-lg text-muted">
+                {fill(t.claimBody, { title: preview.event.title })}
               </p>
+              <MetaRows
+                rows={[{ label: t.when, value: formatWhen(preview.event.startsAt, language) }]}
+              />
             </>
           ) : null}
           <AppLinks deepLink={`${APP_SCHEME}claim/${token}`} t={t} />
         </section>
       ) : (
         <section className="flex flex-col gap-4">
-          <h1 className="text-3xl font-extrabold">{t.claimGone}</h1>
+          <h1 className={displayTitle}>{t.claimGone}</h1>
         </section>
       )}
-    </main>
+    </PublicShell>
   );
 }

@@ -7,7 +7,7 @@ import {
 } from '@touchgrass/shared';
 import { canOpen } from '../../../../lib/admin-nav';
 import { adminApi } from '../../../../lib/admin-session';
-import { inputClass, labelClass, NoAccess, primaryButton } from '../../../../lib/admin-ui';
+import { inputClass, labelClass, NoAccess, filterButton } from '../../../../lib/admin-ui';
 
 const c = resources.en.admin.console;
 const PERIODS = [7, 30, 90] as const;
@@ -57,7 +57,7 @@ export default async function AnalyticsPage({
             ))}
           </select>
         </label>
-        <button type="submit" className={primaryButton}>
+        <button type="submit" className={filterButton}>
           {c.search}
         </button>
       </form>
@@ -116,7 +116,7 @@ export default async function AnalyticsPage({
                     <span className="flex items-center gap-2">
                       <span
                         aria-hidden="true"
-                        className="inline-block h-3 rounded bg-primary"
+                        className="inline-block h-3 rounded bg-text"
                         style={{ width: `${String(Math.round((d.pulledUp / peak) * 120))}px` }}
                       />
                       {d.pulledUp}

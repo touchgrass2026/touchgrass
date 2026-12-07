@@ -10,9 +10,9 @@ import {
 } from './actions';
 
 const inputClass =
-  'min-h-11 rounded-control border-2 border-input bg-surface px-3 text-2xl tracking-widest text-text';
+  'min-h-12 rounded-control border border-input bg-surface px-4 font-mono text-2xl tracking-[0.2em] text-text';
 const buttonClass =
-  'min-h-11 self-start rounded-control bg-primary px-6 font-semibold text-on-primary disabled:opacity-50';
+  'min-h-12 rounded-control bg-primary px-6 font-semibold text-on-primary disabled:opacity-50 sm:self-start';
 
 function messageFor(t: Translation, key: string | null): string | null {
   if (!key) return null;

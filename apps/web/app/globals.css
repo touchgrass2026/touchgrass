@@ -34,6 +34,9 @@
   --radius-control: 12px;
   --radius-card: 16px;
   --radius-sheet: 22px;
+  /* Type (D-234): Inter for text, Inter Tight for display (self-hosted by next/font, see app/_landing/fonts.ts). */
+  --font-sans: var(--font-lp-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-lp-display), var(--font-lp-body), ui-sans-serif, system-ui, sans-serif;
 }
 
 html {
@@ -61,23 +64,44 @@ body {
 }
 
 /*
- * Admin console (D-184). One look for every section without restyling each page: headings, cards, tables,
+ * Admin console (D-184, D-234). One look for every section without restyling each page: headings, cards, tables,
  * form controls and status notes inside `.admin-main`. Unlayered on purpose, so it wins over the utility
- * classes the pages already carry.
+ * classes the pages already carry. D-234: calmer and denser. Page titles in Inter Tight at one size, section
+ * titles a clear step down, hairline edges instead of heavy borders, 14 px tables with compact rows and
+ * sentence-case headers, cells that wrap between words (never mid-word), and the ink for selection.
  */
+.admin-main {
+  font-size: 0.9375rem;
+}
 .admin-main h1 {
+  font-family: var(--font-display);
   font-size: 1.75rem;
-  line-height: 2.25rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  line-height: 2.125rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 .admin-main h2 {
+  font-family: var(--font-display);
   font-size: 1.125rem;
-  line-height: 1.75rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.admin-main h3 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+/* Big numbers on cards (dashboard, waitlist): Inter Tight, tabular. */
+.admin-figure {
+  font-family: var(--font-display);
+  font-size: 1.875rem;
+  line-height: 2.25rem;
   font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 .admin-card {
-  border: 1px solid var(--tg-border);
+  border: 1px solid var(--tg-hairline);
   border-radius: 16px;
   background: var(--tg-surface);
   padding: 1rem 1.125rem;
@@ -86,34 +110,45 @@ body {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   background: var(--tg-surface);
-  border: 1px solid var(--tg-border);
-  border-radius: 16px;
+  border: 1px solid var(--tg-hairline);
+  border-radius: 12px;
   overflow: hidden;
 }
 .admin-main thead th {
-  background: var(--tg-surface-alt);
+  background: var(--tg-surface);
   color: var(--tg-text-muted);
   /* Sentence case at normal tracking (D-233: no tracked all-caps). */
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
+  border-bottom: 1px solid var(--tg-border);
 }
 .admin-main th,
 .admin-main td {
-  padding: 0.75rem 1rem;
+  padding: 0.5rem 0.875rem;
   vertical-align: middle;
   text-align: left;
+  /* Wrap between words: the page-wide `anywhere` would split "Hyderabad" and "Published" mid-word. */
+  overflow-wrap: break-word;
 }
 .admin-main tr {
   border: 0;
 }
 .admin-main tbody tr > * {
-  border-top: 1px solid var(--tg-border);
+  border-top: 1px solid var(--tg-hairline);
+}
+.admin-main tbody tr:first-child > * {
+  border-top: 0;
 }
 .admin-main tbody tr:hover > * {
-  background: var(--tg-surface-alt);
+  background: var(--tg-surface-raised);
+}
+.admin-main tbody td a {
+  font-weight: 600;
+  text-underline-offset: 3px;
 }
 .admin-main input:not([type='checkbox']):not([type='radio']),
 .admin-main select,

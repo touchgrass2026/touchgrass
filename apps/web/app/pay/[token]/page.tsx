@@ -1,6 +1,12 @@
 import { BRAND, formatPaise } from '@touchgrass/shared';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
+import {
+  displayTitle,
+  MetaRows,
+  PublicShell,
+  statusCard,
+} from '../../../components/public/PublicShell';
 import { resolveLanguage, strings } from '../../../lib/i18n';
 import { checkoutPage, fill, formatWhen } from '../../../lib/public-api';
 import { CheckoutClient } from './checkout-client';
@@ -19,34 +25,40 @@ export default async function PayPage({ params, searchParams }: Props) {
   const t = strings(language);
   const page = await checkoutPage(token);
   return (
-    <main lang={language} className="mx-auto flex min-h-dvh max-w-xl flex-col gap-6 px-4 py-8">
-      <span className="text-xl font-extrabold tracking-tight text-text">{BRAND.name}</span>
+    <PublicShell lang={language} home={null}>
       {page ? (
-        <section className="flex flex-col gap-4">
-          <h1 className="text-3xl font-extrabold">{page.eventTitle}</h1>
-          <p>{formatWhen(page.eventStartsAt, language)}</p>
-          <p className="text-2xl font-bold" data-testid="checkout-amount">
-            {formatPaise(page.amountPaise, language)}
-          </p>
-          <p className="text-muted">{t.payments.secureCheckout}</p>
+        <section className="flex flex-col gap-6">
+          <h1 className={displayTitle}>{page.eventTitle}</h1>
+          <div className="flex flex-col gap-1 rounded-card border border-hairline bg-surface px-5 py-5">
+            <p
+              className="font-display text-[2.5rem] leading-none font-bold tracking-[-0.02em]"
+              data-testid="checkout-amount"
+            >
+              {formatPaise(page.amountPaise, language)}
+            </p>
+            <p className="text-sm text-muted">{t.payments.secureCheckout}</p>
+          </div>
+          <MetaRows
+            rows={[{ label: t.share.when, value: formatWhen(page.eventStartsAt, language) }]}
+          />
           {page.status === 'created' || page.status === 'failed' || page.status === 'captured' ? (
             <>
               {page.status !== 'captured' ? (
-                <p>
+                <p className="text-sm text-muted">
                   {fill(t.payments.holdNotice, { time: formatWhen(page.holdExpiresAt, language) })}
                 </p>
               ) : null}
               <CheckoutClient token={token} page={page} t={t.payments} language={language} />
             </>
           ) : (
-            <p role="alert" className="font-semibold">
+            <p role="alert" className={statusCard}>
               {t.payments.holdExpired}
             </p>
           )}
         </section>
       ) : (
-        <h1 className="text-3xl font-extrabold">{t.errors.NOT_FOUND}</h1>
+        <h1 className={displayTitle}>{t.errors.NOT_FOUND}</h1>
       )}
-    </main>
+    </PublicShell>
   );
 }

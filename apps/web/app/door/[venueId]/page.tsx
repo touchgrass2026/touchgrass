@@ -2,6 +2,7 @@ import { BRAND } from '@touchgrass/shared';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
+import { displayTitle, PublicShell } from '../../../components/public/PublicShell';
 import { resolveLanguage, strings } from '../../../lib/i18n';
 import { fill, formatWhen } from '../../../lib/public-api';
 import { doorSignOutAction } from './actions';
@@ -29,52 +30,62 @@ export default async function DoorPage({ params, searchParams }: Props) {
   const t = strings(language);
   const list = await doorList();
   return (
-    <main lang={language} className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 px-4 py-8">
-      <span className="text-xl font-extrabold tracking-tight text-text">{BRAND.name}</span>
+    <PublicShell lang={language} home={null} wide>
       {list === null ? (
         <section className="flex flex-col gap-4">
-          <h1 className="text-3xl font-extrabold">{t.door.signInTitle}</h1>
+          <h1 className={displayTitle}>{t.door.signInTitle}</h1>
           <p className="text-muted">{t.door.signInBody}</p>
           <DoorSignInForm venueId={venueId} t={t} />
         </section>
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-3xl font-extrabold">
+            <h1 className={displayTitle}>
               {t.door.title} · {list.venueName}
             </h1>
             <form action={doorSignOutAction}>
               <input type="hidden" name="venueId" value={venueId} />
-              <button type="submit" className="min-h-11 font-semibold underline">
+              <button type="submit" className="min-h-11 text-sm font-semibold text-text underline">
                 {t.door.signOut}
               </button>
             </form>
           </div>
           <DoorCheckInForm venueId={venueId} t={t} />
           {list.plans.length === 0 ? (
-            <p data-testid="door-empty">{t.door.empty}</p>
+            <p
+              className="rounded-card border border-hairline bg-surface px-4 py-5 text-muted"
+              data-testid="door-empty"
+            >
+              {t.door.empty}
+            </p>
           ) : (
             list.plans.map((plan) => (
               <section
                 key={plan.eventId}
-                className="flex flex-col gap-3 rounded-card border-2 border-border p-4"
+                className="flex flex-col gap-3 rounded-card border border-hairline bg-surface p-4 sm:p-5"
                 aria-labelledby={`plan-${plan.eventId}`}
                 data-testid={`door-plan-${plan.eventId}`}
               >
-                <h2 id={`plan-${plan.eventId}`} className="text-2xl font-bold">
+                <h2
+                  id={`plan-${plan.eventId}`}
+                  className="font-display text-2xl font-bold tracking-[-0.01em]"
+                >
                   {plan.title}
                 </h2>
                 <p className="text-muted">{formatWhen(plan.startsAt, language, plan.timezone)}</p>
-                <ul className="flex flex-wrap gap-2 font-semibold" data-testid="door-counts">
-                  <li className="rounded-chip border border-border px-3 py-1">
+                <ul
+                  className="flex flex-wrap gap-2 text-sm font-semibold"
+                  data-testid="door-counts"
+                >
+                  <li className="rounded-chip border border-hairline bg-surface-raised px-3 py-1">
                     {fill(plan.paid ? t.door.paid : t.door.confirmed, { count: plan.confirmed })}
                   </li>
-                  <li className="rounded-chip border border-border px-3 py-1">
+                  <li className="rounded-chip border border-hairline bg-surface-raised px-3 py-1">
                     {fill(t.door.checkedIn, { checked: plan.checkedIn, total: plan.confirmed })}
                   </li>
                 </ul>
                 {plan.checkInOpen ? null : <p className="text-muted">{t.door.notOpen}</p>}
-                <ul className="flex flex-col divide-y-2 divide-border">
+                <ul className="flex flex-col divide-y divide-hairline">
                   {plan.people.map((p) => (
                     <li
                       key={p.userId}
@@ -92,7 +103,7 @@ export default async function DoorPage({ params, searchParams }: Props) {
                       ) : (
                         <span
                           aria-hidden="true"
-                          className="flex size-12 items-center justify-center rounded-chip border border-border text-xl font-bold"
+                          className="flex size-12 items-center justify-center rounded-full bg-surface-high text-lg font-bold"
                         >
                           {p.firstName.slice(0, 1)}
                         </span>
@@ -101,8 +112,8 @@ export default async function DoorPage({ params, searchParams }: Props) {
                       <span
                         className={
                           p.checkedIn
-                            ? 'rounded-chip bg-selected px-3 py-1 font-bold text-on-selected'
-                            : 'rounded-chip border border-border px-3 py-1'
+                            ? 'rounded-chip bg-selected px-3 py-1 text-sm font-semibold text-on-selected'
+                            : 'rounded-chip border border-hairline px-3 py-1 text-sm text-muted'
                         }
                       >
                         {p.checkedIn ? t.door.in : t.door.notYet}
@@ -115,6 +126,6 @@ export default async function DoorPage({ params, searchParams }: Props) {
           )}
         </>
       )}
-    </main>
+    </PublicShell>
   );
 }
