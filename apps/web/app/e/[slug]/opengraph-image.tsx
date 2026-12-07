@@ -1,9 +1,9 @@
 import { strings } from '../../../lib/i18n';
-import { coverBytes, OG_SIZE, ogCard } from '../../../lib/og-card';
+import { asJpeg, coverBytes, OG_SIZE, ogCard } from '../../../lib/og-card';
 import { fill, formatWhen, publicEvent } from '../../../lib/public-api';
 
 export const size = OG_SIZE;
-export const contentType = 'image/png';
+export const contentType = 'image/jpeg';
 export const alt = 'TouchGrass plan';
 
 /**
@@ -19,9 +19,11 @@ export default async function PlanOgImage({ params }: { params: Promise<{ slug: 
     return ogCard(fill(t.privateTitle, { name: e.hostName }), formatWhen(e.startsAt, 'en'));
   const area = e.areaName ?? 'Hyderabad';
   const photo = e.mystery ? null : await coverBytes(e);
-  return ogCard(
-    e.title,
-    `${formatWhen(e.startsAt, 'en')} · ${e.mystery ? fill(t.mysteryArea, { area }) : area}`,
-    { photo },
+  return asJpeg(
+    ogCard(
+      e.title,
+      `${formatWhen(e.startsAt, 'en')} · ${e.mystery ? fill(t.mysteryArea, { area }) : area}`,
+      { photo },
+    ),
   );
 }

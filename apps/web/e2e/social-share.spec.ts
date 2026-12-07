@@ -78,7 +78,12 @@ test('plan previews get a generated card; app links cover profiles and crews', a
 }) => {
   const card = await request.get('/e/seedev001/opengraph-image');
   expect(card.status()).toBe(200);
-  expect(card.headers()['content-type']).toContain('image/png');
+  // A photo card is a JPEG small enough for WhatsApp previews (D-233).
+  expect(card.headers()['content-type']).toContain('image/jpeg');
+  expect((await card.body()).byteLength).toBeLessThan(300_000);
+  // Crew cards render too (they once failed when sharp was bundled under a hashed name).
+  const crewCard = await request.get('/c/00000000-0000-0000-0000-000000000000/opengraph-image');
+  expect(crewCard.status()).toBe(200);
   const aasa = await request.get('/.well-known/apple-app-site-association');
   expect(aasa.status()).toBe(200);
 });

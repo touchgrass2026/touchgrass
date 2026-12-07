@@ -4,7 +4,12 @@ import type { ReactNode } from 'react';
 import { THEME_CSS } from '../lib/theme';
 import './globals.css';
 
-const siteUrl = process.env.NEXT_PUBLIC_WEB_URL ?? 'http://localhost:3000';
+// Link previews need absolute URLs; production builds don't always get NEXT_PUBLIC_WEB_URL, so fall back to the
+// public site there (never localhost in a share card).
+const siteUrl =
+  process.env.NEXT_PUBLIC_WEB_URL ||
+  process.env.WEB_PUBLIC_URL ||
+  (process.env.NODE_ENV === 'production' ? 'https://touchgrass.co.in' : 'http://localhost:3000');
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
