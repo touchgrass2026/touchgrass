@@ -32,9 +32,11 @@ name: Settings, language and logout
       id: 'open-settings'
 - tapOn:
     id: 'open-settings'
+# The dock floats over the bottom of the screen (D-233): bring the row to the middle before tapping it.
 - scrollUntilVisible:
     element: 'Log out'
     direction: DOWN
+    centerElement: true
 - tapOn: 'Log out'
 # Confirm in the system dialog ("Log out of TouchGrass on this phone?").
 - tapOn:
