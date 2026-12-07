@@ -1,10 +1,11 @@
-import { screen } from '@testing-library/react-native';
+import { screen, waitFor } from '@testing-library/react-native';
 import { typography } from '@touchgrass/shared';
 import * as Haptics from 'expo-haptics';
 import { StyleSheet } from 'react-native';
 import { initialsOf } from '../components/Avatar';
 import { Text } from '../components/ui';
 import { haptics } from '../src/lib/haptics';
+import { hasNativeModule } from '../src/lib/native-modules';
 import { fontFamilyFor, scriptOf } from '../src/theme/fonts';
 import { renderWithProviders } from '../test-utils';
 
@@ -104,17 +105,32 @@ describe('avatar initials (D-233)', () => {
 });
 
 describe('haptics (D-233)', () => {
-  it('buzzes for a seat, a check-in, a destructive confirm and a refresh only', () => {
+  it('buzzes for a seat, a check-in, a destructive confirm and a refresh only', async () => {
     haptics.refresh();
     haptics.pulledUp();
     haptics.checkedIn();
     haptics.destructive();
-    expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Light);
-    expect(Haptics.notificationAsync).toHaveBeenCalledWith(
-      Haptics.NotificationFeedbackType.Success,
-    );
+    await waitFor(() => {
+      expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Light);
+    });
+    await waitFor(() => {
+      expect(Haptics.notificationAsync).toHaveBeenCalledWith(
+        Haptics.NotificationFeedbackType.Success,
+      );
+    });
     expect(Haptics.notificationAsync).toHaveBeenCalledWith(
       Haptics.NotificationFeedbackType.Warning,
     );
+  });
+
+  it('does nothing on an older app build without the haptics module (over-the-air safe)', async () => {
+    jest.mocked(hasNativeModule).mockReturnValue(false);
+    jest.mocked(Haptics.impactAsync).mockClear();
+    jest.mocked(Haptics.notificationAsync).mockClear();
+    haptics.pulledUp();
+    haptics.checkedIn();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(Haptics.impactAsync).not.toHaveBeenCalled();
+    expect(Haptics.notificationAsync).not.toHaveBeenCalled();
   });
 });

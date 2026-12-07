@@ -131,6 +131,10 @@ jest.mock('expo-video', () => {
   };
 });
 // Floating chrome blur (D-233): a plain View in tests.
+// Test builds ship every native module; src/lib/native-modules.ts is checked because over-the-air updates also
+// reach older builds without some of them (D-233).
+jest.mock('./src/lib/native-modules', () => ({ hasNativeModule: jest.fn(() => true) }));
+
 jest.mock('expo-blur', () => {
   const { createElement } = jest.requireActual<typeof import('react')>('react');
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');

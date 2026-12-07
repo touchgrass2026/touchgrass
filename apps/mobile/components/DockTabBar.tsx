@@ -1,4 +1,3 @@
-import { BlurView } from 'expo-blur';
 import { useRouter } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { useTranslation } from 'react-i18next';
@@ -83,13 +82,8 @@ export function DockTabBar({
           },
         ]}
       >
-        {/* Blur only here and on sheets (D-233), always under a strong tint so the labels stay legible. */}
-        <BlurView
-          intensity={40}
-          tint={theme.scheme === 'dark' ? 'dark' : 'light'}
-          blurMethod="dimezisBlurViewSdk31Plus"
-          style={StyleSheet.absoluteFill}
-        />
+        {/* A strong tint keeps the labels legible over content (D-233). The blur under it waits for a store
+            build that ships expo-blur's native view: over-the-air updates also reach older builds. */}
         <View
           style={[StyleSheet.absoluteFill, { backgroundColor: theme.colors.chrome }]}
           accessible={false}

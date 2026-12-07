@@ -382,7 +382,9 @@ describe('Event detail', () => {
     expect(call?.headers['idempotency-key']).toMatch(/^rsvp-/);
     expect(await screen.findByTestId('rsvp-status')).toHaveTextContent("You're pulling up");
     // A seat confirmed is one of the few moments that buzz (D-233).
-    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('offers a +1 only while pulling up, never on a seat you already hold', async () => {
