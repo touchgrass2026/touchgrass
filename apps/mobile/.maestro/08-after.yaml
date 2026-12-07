@@ -24,19 +24,23 @@ name: Post-event feedback and Lore
     id: rate-event-5
 - tapOn: 'Great people'
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: send-feedback
 - tapOn:
     id: send-feedback
 # Sending keeps the scroll position, so the thanks note sits above and "People you met" below.
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: feedback-thanks
     direction: UP
 - scrollUntilVisible:
+    centerElement: true
     element: 'People you met'
     direction: DOWN
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: after-lore
 - tapOn:
@@ -55,6 +59,7 @@ name: Post-event feedback and Lore
 - back
 - back
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: after-done
 - tapOn:

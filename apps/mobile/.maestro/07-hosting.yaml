@@ -22,6 +22,7 @@ name: Hosting insights, payouts and receipts
     id: 'open-profile'
 # Shortcuts (Hosting, Badges, Safety…) sit under the profile card and upcoming plans.
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: open-hosting
     direction: DOWN
@@ -44,12 +45,14 @@ name: Hosting insights, payouts and receipts
     id: 'open-profile'
 # The profile keeps its scroll position from the Hosting tile, so Settings is above.
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: 'open-settings'
     direction: UP
 - tapOn:
     id: 'open-settings'
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: row-payments
     direction: DOWN

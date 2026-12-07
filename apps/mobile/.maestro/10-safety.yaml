@@ -32,6 +32,7 @@ name: Safety centre, trusted contacts and live location
 - assertVisible:
     id: helpline-emergency
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: safety-open-contacts
 - tapOn:
@@ -58,6 +59,7 @@ name: Safety centre, trusted contacts and live location
     id: share-ended
 - back
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: safety-verify-status
 - assertVisible:

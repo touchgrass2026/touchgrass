@@ -14,6 +14,7 @@ appId: app.touchgrass
     commands:
       # "Later" sits under the rating form, below the fold on a phone.
       - scrollUntilVisible:
+          centerElement: true
           element:
             id: after-later
           direction: DOWN

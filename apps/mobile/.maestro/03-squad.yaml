@@ -27,12 +27,14 @@ name: Squad, requests and reporting
     index: 0
 # Report sits under the profile details.
 - scrollUntilVisible:
+    centerElement: true
     element: 'Report profile'
     direction: DOWN
 - tapOn: 'Report profile'
 - tapOn: 'Spam'
 # The money reasons (D-228) push the button below the fold on small screens.
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: report-submit
     direction: DOWN

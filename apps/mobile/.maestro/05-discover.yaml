@@ -21,11 +21,13 @@ name: Discover, filter, map and search
     id: discover-screen
 # Explore is one list of photo cards with at most two short rows above it (each plan once, D-220, D-231).
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: '(tile-.*-seedev.*|event-seedev.*)'
     direction: DOWN
 # Back up to the filter row: Filters (first) opens one chip-based sheet (D-198, D-231); the time chips scroll sideways.
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: discover-chips
     direction: UP
@@ -54,6 +56,7 @@ name: Discover, filter, map and search
 - tapOn:
     id: when-weekend
 - scrollUntilVisible:
+    centerElement: true
     element: 'Map'
     direction: UP
 - tapOn: 'Map'
@@ -80,6 +83,7 @@ name: Discover, filter, map and search
     id: discover-map
 - tapOn: 'List'
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: open-search
     direction: UP
@@ -91,6 +95,7 @@ name: Discover, filter, map and search
 # Plan results are a vertical list under the type chips (D-231): close the keyboard, then find the card.
 - hideKeyboard
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: 'event-seedev.*'
     direction: DOWN

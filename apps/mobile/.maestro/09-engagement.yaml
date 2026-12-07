@@ -26,6 +26,7 @@ name: Free now, crews, plan votes, badges and referrals
     id: tab-crews
 # The list sits under the search box and tabs, so the row can start below the fold.
 - scrollUntilVisible:
+    centerElement: true
     element: 'Sunday Run Club.*'
     direction: DOWN
 - tapOn: 'Sunday Run Club.*'
@@ -47,16 +48,23 @@ name: Free now, crews, plan votes, badges and referrals
     id: 'open-profile'
 # The streak card sits above the shortcut rows (D-200): check it on the way down.
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: streak-card
+# The dock floats over the bottom of the screen (D-233): centre each row before tapping it.
 - scrollUntilVisible:
     element:
       id: open-badges
+    centerElement: true
 - tapOn:
     id: open-badges
 - assertVisible:
     id: badge-plug
 - back
+- scrollUntilVisible:
+    element:
+      id: open-challenges
+    centerElement: true
 - tapOn:
     id: open-challenges
 - assertVisible: '.*Café crawl'
@@ -64,6 +72,7 @@ name: Free now, crews, plan votes, badges and referrals
 - scrollUntilVisible:
     element:
       id: open-referrals
+    centerElement: true
 - tapOn:
     id: open-referrals
 - assertVisible:

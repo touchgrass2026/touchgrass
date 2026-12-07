@@ -8,6 +8,7 @@ name: Settings, language and logout
 - tapOn:
     id: 'open-profile'
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: 'open-settings'
 - tapOn:
@@ -18,6 +19,7 @@ name: Settings, language and logout
 - tapOn: 'English'
 - back
 - scrollUntilVisible:
+    centerElement: true
     element: 'Replay tutorial'
     direction: DOWN
 - tapOn: 'Replay tutorial'
@@ -28,6 +30,7 @@ name: Settings, language and logout
 - tapOn:
     id: 'open-profile'
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: 'open-settings'
 - tapOn:

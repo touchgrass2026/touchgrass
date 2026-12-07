@@ -32,6 +32,7 @@ name: Inbox, quiet hours, calendar feed and sharing
 - tapOn:
     id: 'open-profile'
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: 'open-settings'
 - tapOn:

@@ -34,6 +34,7 @@ name: Plot a plan and manage it
 - tapOn: '.*Chai runs.*'
 # Where is a setting row too: place search opens in a sheet that stays above the keyboard.
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: plot-where
     direction: DOWN
@@ -43,6 +44,7 @@ name: Plot a plan and manage it
     id: plot-place-search
 - inputText: 'mall'
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: 'place-.*'
     direction: DOWN
@@ -52,6 +54,7 @@ name: Plot a plan and manage it
 - assertVisible:
     id: plot-picked
 - scrollUntilVisible:
+    centerElement: true
     element: 'Tomorrow'
     direction: DOWN
 - tapOn: 'Tomorrow'
@@ -69,6 +72,7 @@ name: Plot a plan and manage it
 - assertVisible: 'Maestro chai walk'
 - assertVisible: "You're hosting."
 - scrollUntilVisible:
+    centerElement: true
     element:
       id: who-is-going
 - tapOn:
@@ -78,6 +82,7 @@ name: Plot a plan and manage it
 # Hosts check guests in; they have no check-in code of their own.
 # Edit sits just below Scan (48dp buttons on Android), so scroll to it and check both.
 - scrollUntilVisible:
+    centerElement: true
     element: 'Edit plan'
     direction: DOWN
 - assertVisible: 'Scan check-ins'
@@ -86,10 +91,12 @@ name: Plot a plan and manage it
 - tapOn:
     id: dock-plans
 - scrollUntilVisible:
+    centerElement: true
     element: 'Hosting'
     direction: DOWN
 # Keep scrolling until the new plan's own title is on screen, not just the row heading.
 - scrollUntilVisible:
+    centerElement: true
     element: 'Maestro chai walk'
     direction: DOWN
 - assertVisible: 'Maestro chai walk'
