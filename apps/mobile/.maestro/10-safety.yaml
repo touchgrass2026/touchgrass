@@ -20,11 +20,12 @@ name: Safety centre, trusted contacts and live location
     id: 'dock-discover'
 - tapOn:
     id: 'open-profile'
-# The dock floats over the bottom of the screen (D-233): bring the row to the middle before tapping it.
+# Safety is the last row on the profile, so it can't be scrolled to the middle (D-233): bring it into view,
+# then scroll once more so it sits above the floating dock whatever the screen height.
 - scrollUntilVisible:
     element:
       id: open-safety
-    centerElement: true
+- scroll
 - tapOn:
     id: open-safety
 - assertVisible:
