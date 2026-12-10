@@ -141,7 +141,11 @@ jest.mock('./src/lib/native-modules', () => ({
 jest.mock('expo-blur', () => {
   const { createElement } = jest.requireActual<typeof import('react')>('react');
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
-  return { BlurView: (props: object) => createElement(View, props) };
+  // BlurTargetView (Android blur target, D-235) forwards its ref to the View, as the native one does.
+  return {
+    BlurView: (props: object) => createElement(View, props),
+    BlurTargetView: (props: object) => createElement(View, props),
+  };
 });
 // Haptics for Pull up, check-in and destructive confirms (D-233).
 jest.mock('expo-haptics', () => ({

@@ -421,6 +421,12 @@ importers:
 
   apps/web:
     dependencies:
+      '@fontsource/anek-devanagari':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/anek-telugu':
+        specifier: 5.3.0
+        version: 5.3.0
       '@fontsource/inter':
         specifier: 5.3.0
         version: 5.3.0
@@ -1672,6 +1678,12 @@ packages:
 
   '@firebase/webchannel-wrapper@1.0.7':
     resolution: {integrity: sha512-phBFwieDLvkZGYN9CE9ZFNEIoBVksprzsnCzQejCmCHtgwCXReeuRpoEGN9C4EbhONztv8NRV1tau6Rb9pONwQ==}
+
+  '@fontsource/anek-devanagari@5.3.0':
+    resolution: {integrity: sha512-xm1njSXuFruCRCv747+fUcI8fluLn0lTxsHOeHGC/17zVH5D3FuSSttN9vNCvDrtopLLAiL4lvG65WErCWX85A==}
+
+  '@fontsource/anek-telugu@5.3.0':
+    resolution: {integrity: sha512-j+NnRscV0+WtzwKkxCtxsiTubrin7CrtMHUEUF1NOmmjH3WNc7FB6OQZ9j2HGy57a4WV4x5A5IzUIhbIsmxwMw==}
 
   '@fontsource/inter-tight@5.3.0':
     resolution: {integrity: sha512-uRwIrjKSUcCKIFeO2qm3yECA9phwge6Y1qQZvUmwqFgiIVWUELwwuq7pFlmlpPtO33ZtFQVOXQGNuvna1JPs6A==}
@@ -10774,6 +10786,10 @@ snapshots:
       tslib: 2.9.1
 
   '@firebase/webchannel-wrapper@1.0.7': {}
+
+  '@fontsource/anek-devanagari@5.3.0': {}
+
+  '@fontsource/anek-telugu@5.3.0': {}
 
   '@fontsource/inter-tight@5.3.0': {}
 

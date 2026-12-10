@@ -1,10 +1,9 @@
 import { useRouter } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { useTranslation } from 'react-i18next';
-import type * as ExpoBlur from 'expo-blur';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { DockBackdrop } from './DockGlass';
 import { CalendarDays, Compass, MessageCircle, Plus, Users } from './icons';
-import { hasNativeView } from '../src/lib/native-modules';
 import { notifyTabPress } from '../src/lib/tab-press';
 import { DOCK_HEIGHT, dockBottom } from '../src/theme/dock';
 import { useTheme } from '../src/theme/theme';
@@ -84,7 +83,7 @@ export function DockTabBar({
           },
         ]}
       >
-        <DockBackdrop />
+        <DockBackdrop focusedRouteKey={state.routes[state.index]?.key} />
         {visible.slice(0, half).map(tab)}
         <View style={styles.plotSlot}>
           <AnimatedPressable
@@ -117,46 +116,6 @@ export function DockTabBar({
         {visible.slice(half).map(tab)}
       </View>
     </View>
-  );
-}
-
-let blurModule: typeof ExpoBlur | null = null;
-
-/**
- * expo-blur's view, only when this build ships it (D-234). Over-the-air updates also reach store builds made
- * before expo-blur was added, where rendering the view would crash, so the module is loaded on first use only and
- * only after the native view registry says it is there. Android blurs only with a `blurTarget` wrapping the content
- * behind (expo-blur 58 falls back to no blur without one), which the tab navigator does not offer, so the dock
- * keeps the tint alone there.
- */
-export function dockBlurView(): typeof ExpoBlur.BlurView | null {
-  if (Platform.OS !== 'ios' || !hasNativeView('ExpoBlur', 'ExpoBlurView')) return null;
-  // eslint-disable-next-line @typescript-eslint/no-require-imports -- native view checked above, loaded lazily
-  blurModule ??= require('expo-blur') as typeof ExpoBlur;
-  return blurModule.BlurView;
-}
-
-/** The dock's glass: the blur (when the build has it) under a strong tint that keeps labels legible (D-233). */
-function DockBackdrop() {
-  const theme = useTheme();
-  const BlurView = dockBlurView();
-  return (
-    <>
-      {BlurView ? (
-        <BlurView
-          intensity={40}
-          tint={theme.scheme === 'dark' ? 'dark' : 'light'}
-          style={StyleSheet.absoluteFill}
-          testID="dock-blur"
-        />
-      ) : null}
-      <View
-        style={[StyleSheet.absoluteFill, { backgroundColor: theme.colors.chrome }]}
-        accessible={false}
-        importantForAccessibility="no"
-        testID="dock-tint"
-      />
-    </>
   );
 }
 

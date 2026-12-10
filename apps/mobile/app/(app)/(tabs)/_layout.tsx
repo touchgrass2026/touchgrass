@@ -1,7 +1,9 @@
 import { Tabs } from 'expo-router';
+import { type ReactElement, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DockBlurTarget, dockBlurMode } from '../../../components/DockGlass';
 import { DockGuide } from '../../../components/DockGuide';
 import { DockTabBar } from '../../../components/DockTabBar';
 import { useAuthStore } from '../../../src/stores/auth-store';
@@ -15,16 +17,33 @@ import { useTheme } from '../../../src/theme/theme';
 /** Explore is home. Without this the tabs opened on the first file alphabetically (Chats). */
 export const unstable_settings = { initialRouteName: 'discover' };
 
+/**
+ * On Android the dock blurs a `BlurTargetView` around each tab scene (D-235). Builds without expo-blur's views get
+ * no wrapper at all, so their scenes render exactly as before.
+ */
+function blurTargetLayout({
+  route,
+  children,
+}: {
+  route: { key: string };
+  children: ReactElement;
+}): ReactElement {
+  return <DockBlurTarget routeKey={route.key}>{children}</DockBlurTarget>;
+}
+
 export default function TabsLayout() {
   const { t } = useTranslation();
   const theme = useTheme();
   const tutorialDone = useAuthStore((s) => s.session?.user.tutorialComplete === true);
   const insets = useSafeAreaInsets();
+  // The build's native views don't change while it runs.
+  const [wrapScenes] = useState(() => dockBlurMode() === 'android');
   return (
     <DockInsetContext.Provider value={dockInset(insets.bottom)}>
       <View style={styles.fill}>
         <Tabs
           tabBar={(props) => <DockTabBar {...props} />}
+          screenLayout={wrapScenes ? blurTargetLayout : undefined}
           screenOptions={{
             headerShown: false,
             sceneStyle: { backgroundColor: theme.colors.background },
