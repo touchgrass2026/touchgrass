@@ -21,6 +21,7 @@ export interface CompanyDetails {
   entity: string;
   address: string | null;
   supportEmail: string | null;
+  supportPhone: string | null;
   grievanceName: string | null;
   grievanceEmail: string | null;
 }
@@ -38,6 +39,7 @@ export function companyDetails(
     entity: v('LEGAL_ENTITY_NAME') ?? BRAND.name,
     address: v('LEGAL_ADDRESS'),
     supportEmail,
+    supportPhone: v('SUPPORT_PHONE'),
     grievanceName: v('GRIEVANCE_OFFICER_NAME'),
     grievanceEmail: v('GRIEVANCE_OFFICER_EMAIL') ?? supportEmail,
   };
@@ -64,7 +66,7 @@ export function privacyPolicy(c: CompanyDetails): LegalDocument {
           'Location: your approximate area to show nearby plans; your precise location only when you check in at a venue or choose to share live location with trusted contacts.',
           "Contacts, only if you allow it: phone numbers are turned into one-way hashes on your phone before upload and used only to find friends already on the app. We never store your contacts' names or numbers.",
           'A verification selfie, only if you choose to get verified. It is compared with your profile photos and deleted once reviewed (and within a day if you never submit it).',
-          'Payments for paid plans: Razorpay handles card, UPI and bank details; we keep the amount, status and receipt.',
+          'Payments for paid plans: our payment partner, Cashfree Payments, handles card, UPI and bank details; we keep the amount, status and receipt. Hosts who sell tickets share payout details (bank account or UPI ID, and PAN) so Cashfree can verify them and pay them.',
           'Device and diagnostics: a push notification token, crash reports and product analytics that carry no names, messages or contact details.',
         ],
       },
@@ -81,7 +83,7 @@ export function privacyPolicy(c: CompanyDetails): LegalDocument {
         heading: 'Who sees what',
         paragraphs: [
           'Other members see your public profile. Plans, stories and Lore follow the audience you or the host pick. Exact locations of mystery plans are revealed only to confirmed attendees, close to the start.',
-          'Processors that act on our behalf under contract: Amazon Web Services (hosting, storage, image checks), MSG91 (SMS), Razorpay (payments), Expo (push notifications), Google Maps (places), OpenWeather (weather), PostHog (analytics) and Sentry (crash reports).',
+          'Processors that act on our behalf under contract: Amazon Web Services (hosting, storage, image checks), MSG91 (SMS), Cashfree Payments (payments and host payouts), Expo (push notifications), Google Maps (places), OpenWeather (weather), PostHog (analytics) and Sentry (crash reports).',
           'We disclose data to authorities only when Indian law requires it.',
         ],
       },
@@ -220,8 +222,81 @@ export function refundPolicy(c: CompanyDetails): LegalDocument {
       {
         heading: 'How long it takes',
         paragraphs: [
-          'Refunds go back to the original payment method through Razorpay, usually within 5 to 7 working days depending on your bank.',
+          'Refunds go back to the original payment method through our payment partner, Cashfree Payments, usually within 5 to 7 working days depending on your bank.',
           `Questions about a payment: ${c.supportEmail ?? 'see the contact page'}.`,
+        ],
+      },
+    ],
+  };
+}
+
+/** Updated when the pricing and delivery pages were added for the payment partner's review (D-236). */
+const COMMERCE_UPDATED = '15 December 2026';
+
+/** What things cost (payment partner requirement, D-236). Fees come from the shared defaults. */
+export function pricingPage(c: CompanyDetails): LegalDocument {
+  const fee = LIMITS.payments.defaultPlatformFeeBps / 100;
+  const gst = LIMITS.payments.gstBps / 100;
+  return {
+    title: 'Pricing',
+    updated: COMMERCE_UPDATED,
+    intro: `${BRAND.name}, operated by ${c.entity}, is free to download and free to use. You only pay when you choose to join a paid plan.`,
+    sections: [
+      {
+        heading: 'For members',
+        paragraphs: [
+          'Creating an account, browsing plans, joining free plans, chatting with your squad and using the safety tools cost nothing. There is no subscription.',
+          'Paid plans (for example a pottery class, a guided trek or a workshop) have a ticket price set by the host, shown in Indian rupees (₹) on the plan before you pay. The price includes all taxes; there are no booking or convenience fees on top.',
+          'Ticket prices on paid plans typically range from ₹99 to ₹5,000 per person, depending on the activity, venue and what is included.',
+        ],
+      },
+      {
+        heading: 'For hosts',
+        paragraphs: [
+          'Hosting free plans is free.',
+          `For paid plans, ${BRAND.name} keeps a platform fee of ${String(fee)}% of each ticket sold, plus ${String(gst)}% GST on that fee. The host receives the rest. The exact fee is shown before a paid plan is published and on every payout statement.`,
+          'Host earnings are paid to the bank account or UPI ID the host has verified with our payment partner, Cashfree Payments, after the plan has taken place. See the terms of use for details.',
+        ],
+      },
+      {
+        heading: 'Payments',
+        paragraphs: [
+          'Payments are processed securely by Cashfree Payments. You can pay with UPI, debit or credit cards, net banking and supported wallets.',
+          'Cancellations and refunds follow the refund and cancellation policy.',
+        ],
+      },
+    ],
+  };
+}
+
+/** How a ticket is delivered: digital service, nothing is shipped (payment partner requirement, D-236). */
+export function deliveryPolicy(c: CompanyDetails): LegalDocument {
+  const contact = c.supportEmail ?? 'the contact page';
+  return {
+    title: 'Shipping and delivery policy',
+    updated: COMMERCE_UPDATED,
+    intro: `${BRAND.name}, operated by ${c.entity}, sells tickets to in-person plans. Nothing physical is shipped: your ticket is delivered digitally in the app.`,
+    sections: [
+      {
+        heading: 'How your ticket is delivered',
+        paragraphs: [
+          'After your payment is confirmed by our payment partner, your seat is confirmed instantly and your ticket appears in the app under Plans, usually within a minute. You also receive a notification and an email receipt if you have added an email address.',
+          'Your ticket is a check-in code in the app. Show it at the venue on the day of the plan; there is nothing to print and no physical delivery.',
+        ],
+      },
+      {
+        heading: 'When the service is delivered',
+        paragraphs: [
+          'The service is the in-person plan itself, delivered on the date, time and place shown on the plan. The exact spot of mystery plans is shown in the app before the start, as described on the plan.',
+          'If the host changes the time or place, you are notified in the app straight away and can cancel under the refund policy.',
+        ],
+      },
+      {
+        heading: 'If something goes wrong',
+        paragraphs: [
+          'If you were charged but do not see your ticket within 1 hour, write to us with the payment reference and we will confirm your seat or refund you in full.',
+          'If the plan does not take place, you are refunded in full as described in the refund and cancellation policy.',
+          `Contact: ${contact}${c.supportPhone ? `, ${c.supportPhone}` : ''}.`,
         ],
       },
     ],

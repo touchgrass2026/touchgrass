@@ -27,8 +27,26 @@ export default function ContactPage() {
         <h2 id="contact-support" className="text-xl font-bold">
           Support
         </h2>
+        <p>
+          Legal name: <span data-testid="contact-entity">{c.entity}</span>
+        </p>
         {c.supportEmail ? <p data-testid="contact-support">{mail(c.supportEmail)}</p> : null}
-        {c.address ? <p className="whitespace-pre-line">{c.address}</p> : null}
+        {c.supportPhone ? (
+          <p data-testid="contact-phone">
+            <a
+              className="font-semibold text-text underline"
+              href={`tel:${c.supportPhone.replace(/\s+/g, '')}`}
+            >
+              {c.supportPhone}
+            </a>{' '}
+            (Monday to Saturday, 10 am to 7 pm IST)
+          </p>
+        ) : null}
+        {c.address ? (
+          <p className="whitespace-pre-line" data-testid="contact-address">
+            {c.address}
+          </p>
+        ) : null}
       </section>
       <section aria-labelledby="contact-grievance" className="flex flex-col gap-2">
         <h2 id="contact-grievance" className="text-xl font-bold">

@@ -5,6 +5,8 @@ const pages = [
   { path: '/privacy', title: 'Privacy policy' },
   { path: '/terms', title: 'Terms of use' },
   { path: '/refunds', title: 'Refund and cancellation policy' },
+  { path: '/pricing', title: 'Pricing' },
+  { path: '/shipping', title: 'Shipping and delivery policy' },
   { path: '/contact', title: 'Contact and grievances' },
 ];
 

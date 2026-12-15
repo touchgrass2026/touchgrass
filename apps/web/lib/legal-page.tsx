@@ -48,7 +48,9 @@ export function LegalFooter() {
     { href: '/about', label: 'About us' },
     { href: '/privacy', label: 'Privacy' },
     { href: '/terms', label: 'Terms' },
-    { href: '/refunds', label: 'Refunds' },
+    { href: '/pricing', label: 'Pricing' },
+    { href: '/refunds', label: 'Refunds and cancellations' },
+    { href: '/shipping', label: 'Shipping and delivery' },
     { href: '/contact', label: 'Contact' },
     { href: '/delete-account', label: 'Delete account' },
   ];
