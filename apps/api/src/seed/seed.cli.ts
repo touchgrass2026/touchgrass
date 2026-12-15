@@ -1,6 +1,6 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { buildAdapters } from '../adapters/adapters.module.js';
-import { loadEnv } from '../config/env.js';
+import { loadEnv, payoutDetailsKeyOf } from '../config/env.js';
 import * as schema from '../infra/database/schema/index.js';
 import { seed } from './seed.js';
 import { poolFromEnv } from '../infra/database/database.module.js';
@@ -20,6 +20,7 @@ try {
   const summary = await seed(drizzle(pool, { schema }), {
     tokenPepper: env.TOKEN_HASH_PEPPER,
     storage,
+    payoutDetailsKey: payoutDetailsKeyOf(env),
   });
   process.stdout.write(`seeded: ${JSON.stringify(summary)}\n`);
 } finally {

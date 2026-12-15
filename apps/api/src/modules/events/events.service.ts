@@ -165,7 +165,8 @@ export class EventsService {
     // Curated plans are published by the team on TouchGrass's behalf, not as a personal plan.
     if (!curated && (await this.flags.isEnabled('require_verification_to_host')) && !ctx.verified)
       throw new AppError('VERIFICATION_REQUIRED', 'Get verified to plot');
-    if (body.pricePaise > 0) await this.assertPaidAllowed(userId, body.allowPlusOnes);
+    if (body.pricePaise > 0)
+      await this.assertPaidAllowed(userId, body.allowPlusOnes, new Date(body.startsAt));
     if (!matchesGenderOnly(body.visibility, ctx)) throw genderOnlyError(body.visibility);
     this.assertTiming(new Date(body.startsAt), now);
     await this.assertTaxonomy(body.categoryInterestId, body.interestIds, body.vibeTagIds);
@@ -302,7 +303,11 @@ export class EventsService {
           reason: 'PRICE_LOCKED',
         });
       if (body.pricePaise > 0)
-        await this.assertPaidAllowed(userId, body.allowPlusOnes ?? before.allowPlusOnes);
+        await this.assertPaidAllowed(
+          userId,
+          body.allowPlusOnes ?? before.allowPlusOnes,
+          body.startsAt ? new Date(body.startsAt) : before.startsAt,
+        );
     } else if (price > 0 && body.allowPlusOnes === true) {
       throw new AppError('NOT_ELIGIBLE', 'Paid plans have no +1s', { reason: 'NO_PLUS_ONES' });
     }
@@ -684,11 +689,25 @@ export class EventsService {
   }
 
   /** Paid plans (F-HST-01): approved hosts only, and no +1s (every seat is a ticket). */
-  private async assertPaidAllowed(userId: string, allowPlusOnes: boolean): Promise<void> {
+  private async assertPaidAllowed(
+    userId: string,
+    allowPlusOnes: boolean,
+    startsAt: Date,
+  ): Promise<void> {
     if (!(await this.hooks.canHostPaid(userId)))
       throw new AppError('NOT_ELIGIBLE', 'Paid plans need an approved host application', {
         reason: 'PAID_NEEDS_HOST_APPROVAL',
       });
+    // Cashfree holds hosts' money a fixed number of days; Easy Split needs an active payout account (D-236).
+    const block = await this.hooks.paidPlanBlock(userId, startsAt);
+    if (block)
+      throw new AppError(
+        'NOT_ELIGIBLE',
+        block === 'PAID_TOO_FAR_AHEAD'
+          ? 'Paid plans can only be sold a limited number of days ahead'
+          : 'Paid plans need an active payout account',
+        { reason: block },
+      );
     if (allowPlusOnes)
       throw new AppError('NOT_ELIGIBLE', 'Paid plans have no +1s', { reason: 'NO_PLUS_ONES' });
   }

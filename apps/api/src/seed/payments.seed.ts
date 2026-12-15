@@ -3,6 +3,7 @@ import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { uuidv7 } from 'uuidv7';
 import { mysteryCenter } from '../modules/events/mystery.js';
 import { SEED_MYSTERY_SECRET } from './events.seed.js';
+import { seedFinance } from './finance.seed.js';
 import { seedInterestId } from './taxonomy.js';
 import { pepperedHash, randomToken } from '../common/auth/hashing.js';
 import type { Tx } from '../infra/database/database.module.js';
@@ -36,6 +37,8 @@ export interface PaymentsSeedContext {
   interestIds: string[];
   /** TOKEN_HASH_PEPPER: needed to store staff PINs the API can check. Without it PINs are left unset. */
   tokenPepper?: string;
+  /** Seals the seeded hosts' payout details (the API must use the same key to read them). */
+  payoutDetailsKey: string;
 }
 
 export interface PaymentsSeedSummary {
@@ -47,6 +50,8 @@ export interface PaymentsSeedSummary {
   perks: number;
   /** Payouts held for an admin's review (D-229). */
   heldPayouts: number;
+  /** Finance console plans, one per payout state (D-236). */
+  financePayouts: number;
 }
 
 const PERKS = [
@@ -448,6 +453,22 @@ export async function seedPayments(
       });
   }
 
+  // The finance console and host dashboard (D-236): a payout in every state, two hosts with payout details.
+  const financeVenue = venueOfKind('Third Wave Coffee', 1);
+  if (financeVenue)
+    await seedFinance(
+      tx,
+      {
+        cityId: ctx.cityId,
+        interestIds: ctx.interestIds,
+        hosts: hosts.slice(0, 3),
+        buyers: attendeesPool.slice(70, 91),
+        venue: financeVenue,
+        payoutDetailsKey: ctx.payoutDetailsKey,
+      },
+      now,
+    );
+
   const res = await tx.execute<Record<keyof PaymentsSeedSummary, number>>(sql`
     SELECT (SELECT count(*)::int FROM host_applications) AS "hostApplications",
            (SELECT count(*)::int FROM events WHERE slug LIKE 'seedpd%') AS "paidEvents",
@@ -455,7 +476,8 @@ export async function seedPayments(
            (SELECT count(*)::int FROM payouts p JOIN events e ON e.id = p.event_id WHERE e.slug LIKE 'seedpd%') AS payouts,
            (SELECT count(*)::int FROM venues WHERE is_partner AND google_place_id LIKE 'seed\\_%') AS "partnerVenues",
            (SELECT count(*)::int FROM venue_perks k JOIN venues v ON v.id = k.venue_id WHERE v.google_place_id LIKE 'seed\\_%') AS perks,
-           (SELECT count(*)::int FROM payouts p JOIN events e ON e.id = p.event_id WHERE e.slug = ${HELD_SLUG} AND p.status = 'on_hold') AS "heldPayouts"`);
+           (SELECT count(*)::int FROM payouts p JOIN events e ON e.id = p.event_id WHERE e.slug = ${HELD_SLUG} AND p.status = 'on_hold') AS "heldPayouts",
+           (SELECT count(*)::int FROM payouts p JOIN events e ON e.id = p.event_id WHERE e.slug LIKE 'seedfin%') AS "financePayouts"`);
   const row = res.rows[0];
   return {
     hostApplications: row?.hostApplications ?? 0,
@@ -465,5 +487,6 @@ export async function seedPayments(
     partnerVenues: row?.partnerVenues ?? 0,
     perks: row?.perks ?? 0,
     heldPayouts: row?.heldPayouts ?? 0,
+    financePayouts: row?.financePayouts ?? 0,
   };
 }

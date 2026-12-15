@@ -47,7 +47,7 @@ const H = 3_600_000;
 const DAY = 24 * H;
 
 beforeAll(async () => {
-  h = await createHarness({ payments: gateway });
+  h = await createHarness({ payments: gateway }, { PAYOUT_METHOD: 'route' });
   const s = await signIn(h);
   await onboard(h, s.accessToken);
   await h.app.get(UsersService).grantRole(s.user.id, 'admin', null);

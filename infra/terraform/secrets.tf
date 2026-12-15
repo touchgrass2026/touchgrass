@@ -57,6 +57,9 @@ resource "aws_secretsmanager_secret_version" "providers" {
     RAZORPAY_KEY_ID         = ""
     RAZORPAY_KEY_SECRET     = ""
     RAZORPAY_WEBHOOK_SECRET = ""
+    CASHFREE_APP_ID         = ""
+    CASHFREE_SECRET_KEY     = ""
+    PAYOUT_DETAILS_KEY      = ""
     EXPO_ACCESS_TOKEN       = ""
     GOOGLE_MAPS_API_KEY     = ""
     OPENWEATHER_API_KEY     = ""
@@ -77,7 +80,8 @@ locals {
   provider_secret_keys = [
     "MSG91_AUTH_KEY", "MSG91_OTP_TEMPLATE_ID", "MSG91_SMS_FLOW_ID", "RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET",
     "RAZORPAY_WEBHOOK_SECRET", "EXPO_ACCESS_TOKEN", "GOOGLE_MAPS_API_KEY", "OPENWEATHER_API_KEY", "POSTHOG_API_KEY",
-    "SENTRY_DSN", "STORE_REVIEW_PHONE", "STORE_REVIEW_OTP",
+    "SENTRY_DSN", "STORE_REVIEW_PHONE", "STORE_REVIEW_OTP", "CASHFREE_APP_ID", "CASHFREE_SECRET_KEY",
+    "PAYOUT_DETAILS_KEY",
   ]
   task_secrets = concat(
     [for k in local.app_secret_keys : { name = k, valueFrom = "${aws_secretsmanager_secret.app.arn}:${k}::" }],

@@ -113,6 +113,7 @@ describe('API app in production mode', () => {
         RAZORPAY_KEY_ID: 'k',
         RAZORPAY_KEY_SECRET: 's',
         RAZORPAY_WEBHOOK_SECRET: 'w',
+        PAYOUT_DETAILS_KEY: 'p'.repeat(48),
         PUSH_PROVIDER: 'expo',
         STORAGE_PROVIDER: 's3',
         MAPS_PROVIDER: 'google',

@@ -1,6 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { EnvValidationError, loadEnv } from './env.js';
+import {
+  DEV_PAYOUT_DETAILS_KEY,
+  EnvValidationError,
+  loadEnv,
+  payoutDetailsKeyOf,
+  payoutMethodOf,
+} from './env.js';
 import { testEnv } from '../test-support/env.js';
 
 const base = {
@@ -32,6 +38,47 @@ describe('env', () => {
     expect(() => loadEnv({ ...base, PAYMENTS_PROVIDER: 'razorpay', RAZORPAY_KEY_ID: 'k' })).toThrow(
       /RAZORPAY_KEY_SECRET/,
     );
+  });
+  it('cashfree needs its keys, pays hosts manually and seals payout details in production (D-236)', () => {
+    expect(() => loadEnv({ ...base, PAYMENTS_PROVIDER: 'cashfree', CASHFREE_APP_ID: 'a' })).toThrow(
+      /CASHFREE_SECRET_KEY/,
+    );
+    const cf = loadEnv({
+      ...base,
+      PAYMENTS_PROVIDER: 'cashfree',
+      CASHFREE_APP_ID: 'a',
+      CASHFREE_SECRET_KEY: 's',
+    });
+    expect(cf.CASHFREE_ENV).toBe('sandbox');
+    expect(payoutMethodOf(cf)).toBe('manual');
+    expect(payoutMethodOf({ PAYMENTS_PROVIDER: 'razorpay', PAYOUT_METHOD: undefined })).toBe(
+      'route',
+    );
+    expect(payoutMethodOf({ PAYMENTS_PROVIDER: 'fake', PAYOUT_METHOD: 'route' })).toBe('route');
+    expect(() =>
+      loadEnv({
+        ...base,
+        PAYMENTS_PROVIDER: 'cashfree',
+        CASHFREE_APP_ID: 'a',
+        CASHFREE_SECRET_KEY: 's',
+        PAYOUT_METHOD: 'route',
+      }),
+    ).toThrow(/Cashfree payouts are manual/);
+    expect(() =>
+      loadEnv({
+        ...base,
+        NODE_ENV: 'production',
+        PAYMENTS_PROVIDER: 'cashfree',
+        CASHFREE_APP_ID: 'a',
+        CASHFREE_SECRET_KEY: 's',
+      }),
+    ).toThrow(/PAYOUT_DETAILS_KEY is required/);
+    expect(payoutDetailsKeyOf({ NODE_ENV: 'test', PAYOUT_DETAILS_KEY: undefined })).toBe(
+      DEV_PAYOUT_DETAILS_KEY,
+    );
+    expect(() =>
+      payoutDetailsKeyOf({ NODE_ENV: 'production', PAYOUT_DETAILS_KEY: undefined }),
+    ).toThrow(/required in production/);
   });
   it('test sign-ins: valid pairs only, never 000000, never in production (staging)', () => {
     expect(loadEnv({ ...base }).OTP_DEV_BYPASS).toBe(true);

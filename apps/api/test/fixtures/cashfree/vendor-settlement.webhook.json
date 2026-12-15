@@ -1,0 +1,30 @@
+{
+  "data": {
+    "settlement": {
+      "settlement_id": 5463910,
+      "status": "SUCCESS",
+      "utr": "{{utr}}",
+      "payment_amount": 898.2,
+      "settlement_initiated_on": "2026-12-17T10:00:00+05:30",
+      "settlement_type": "NORMAL_SETTLEMENT",
+      "settled_on": "2026-12-17T10:05:00+05:30",
+      "reason": null,
+      "adjustment": 0,
+      "settlement_amount": 898.2,
+      "service_charge": 0,
+      "service_tax": 0,
+      "amount_settled": 898.2,
+      "payment_from": "2026-12-14T00:00:00+05:30",
+      "payment_till": "{{payment_till}}",
+      "vendor_id": "{{vendor_id}}",
+      "vendor_transaction_amount": 898.2,
+      "account_mode": "BANK",
+      "settled_orders_count": 2,
+      "account_number": "XXXXXXXX6789",
+      "ifsc": "HDFC0001234",
+      "vpa": null
+    }
+  },
+  "event_time": "2026-12-17T10:05:02+05:30",
+  "type": "{{type}}"
+}

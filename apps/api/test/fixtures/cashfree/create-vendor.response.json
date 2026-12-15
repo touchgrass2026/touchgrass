@@ -1,0 +1,21 @@
+{
+  "email": "host@example.com",
+  "status": "IN_BENE_CREATION",
+  "phone": "9000010003",
+  "name": "Ravi Kumar",
+  "vendor_id": "{{vendor_id}}",
+  "added_on": "2026-12-15T15:00:00+05:30",
+  "updated_on": "2026-12-15T15:00:00+05:30",
+  "bank": {
+    "account_number": "XXXXXXXX6789",
+    "account_holder": "Ravi Kumar",
+    "ifsc": "HDFC0001234"
+  },
+  "upi": null,
+  "schedule_option": null,
+  "vendor_type": "ADVANCED",
+  "account_type": "INDIVIDUAL",
+  "business_type": null,
+  "remarks": null,
+  "related_docs": []
+}

@@ -1,0 +1,23 @@
+{
+  "cf_order_id": "2149460581",
+  "created_at": "2026-12-15T12:36:13+05:30",
+  "customer_details": {
+    "customer_id": "0193f1c2a7b87d4a9c3e5f6a7b8c9d0e",
+    "customer_name": null,
+    "customer_email": null,
+    "customer_phone": "9000010010",
+    "customer_uid": null
+  },
+  "entity": "order",
+  "order_amount": 499,
+  "order_currency": "INR",
+  "order_expiry_time": "2027-01-14T12:36:13+05:30",
+  "order_id": "{{order_id}}",
+  "order_meta": { "return_url": null, "notify_url": null, "payment_methods": null },
+  "order_note": null,
+  "order_splits": [],
+  "order_status": "ACTIVE",
+  "order_tags": { "eventId": "e", "kind": "seat" },
+  "payment_session_id": "session_a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0paymentsessionid",
+  "terminal_data": null
+}

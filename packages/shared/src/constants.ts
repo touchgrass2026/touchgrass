@@ -120,6 +120,14 @@ export const LIMITS = {
     gstBps: 1800,
     defaultPlatformFeeBps: 1000,
     defaultPayoutDelayHours: 24,
+    /** Manual payouts reach the host within this many hours of the plan ending (D-236). */
+    defaultPayoutDueHours: 48,
+    /** Cashfree accepts a split until T+1 after the payment unless the account's split delay is raised. */
+    defaultCashfreeSplitDelayHours: 24,
+    /** Paid plans can be sold at most this far ahead (Cashfree holds vendor money that long, D-236). */
+    defaultMaxPaidSaleDays: 45,
+    /** Cashfree vendor settlement cycle id: 2 = T+2. */
+    defaultCashfreeVendorSchedule: 2,
     maxRefundCutoffHours: 168,
     /** Perk passes work from the start of the plan's day until it ends plus this long. */
     perkGraceMs: 6 * HOUR_MS,

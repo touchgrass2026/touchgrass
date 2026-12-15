@@ -201,6 +201,12 @@ export const CheckoutPage = z.object({
   holdExpiresAt: z.iso.datetime(),
   providerOrderId: z.string(),
   keyId: z.string(),
+  /** Which checkout the page opens (D-236). */
+  provider: z.enum(['razorpay', 'cashfree', 'fake', 'disabled']).default('razorpay'),
+  /** Cashfree: the order's `payment_session_id` for the JS SDK. */
+  paymentSessionId: z.string().nullable().default(null),
+  /** Cashfree: which environment the JS SDK talks to. */
+  gatewayMode: z.enum(['sandbox', 'production']).nullable().default(null),
   /** Development only: the fake gateway lets the page simulate the bank's answer. */
   simulate: z.boolean(),
   returnUrl: z.string(),
@@ -265,7 +271,20 @@ export const HostStatus = z.object({
 });
 export type HostStatus = z.infer<typeof HostStatus>;
 
-export const PayoutStatus = z.enum(['pending', 'on_hold', 'processing', 'paid', 'failed']);
+/**
+ * `pending` / `processing` / `failed`: Razorpay Route payouts. `scheduled` → `due` → `paid`: manual payouts an admin
+ * sends by bank transfer or UPI; `scheduled` → `settling` → `paid`: Cashfree Easy Split (D-236). `on_hold`: any.
+ */
+export const PayoutStatus = z.enum([
+  'pending',
+  'scheduled',
+  'due',
+  'settling',
+  'on_hold',
+  'processing',
+  'paid',
+  'failed',
+]);
 export type PayoutStatus = z.infer<typeof PayoutStatus>;
 export const PayoutView = z.object({
   id: z.uuid(),
@@ -281,6 +300,10 @@ export const PayoutView = z.object({
   holdReason: z.string().nullable(),
   createdAt: z.iso.datetime(),
   paidAt: z.iso.datetime().nullable(),
+  /** `route` (Razorpay transfers) or `manual` (bank transfer / UPI by an admin, D-236). */
+  method: z.enum(['route', 'manual', 'easy_split']).default('route'),
+  /** Manual payouts: when the money is due to reach the host. */
+  dueAt: z.iso.datetime().nullable().default(null),
 });
 export type PayoutView = z.infer<typeof PayoutView>;
 export const PayoutLedger = z.object({

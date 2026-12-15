@@ -39,7 +39,7 @@ export class DisabledPaymentsGateway extends PaymentsGateway {
   directTransfer(_input: DirectTransferInput): Promise<{ providerTransferId: string }> {
     return Promise.reject(new Error(this.reason()));
   }
-  verifyWebhookSignature(_rawBody: string, _signature: string): boolean {
+  verifyWebhookSignature(_rawBody: string, _signature: string, _timestamp?: string): boolean {
     return false;
   }
   parseWebhook(_rawBody: string): PaymentWebhookEvent {

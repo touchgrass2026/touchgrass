@@ -99,7 +99,11 @@ export default function AppLayout() {
         <Stack.Screen name="hosting/index" options={{ title: t('hosting.title') }} />
         <Stack.Screen name="hosting/apply" options={{ title: t('hosting.applyTitle') }} />
         <Stack.Screen name="hosting/account" options={{ title: t('hosting.payoutSetup') }} />
-        <Stack.Screen name="hosting/payouts" options={{ title: t('hosting.payouts') }} />
+        <Stack.Screen name="hosting/payouts" options={{ title: t('hosting.earnings') }} />
+        <Stack.Screen
+          name="hosting/payout-details"
+          options={{ title: t('hosting.payoutMethod') }}
+        />
         <Stack.Screen name="hosting/event/[id]" options={{ title: t('hosting.analytics') }} />
         <Stack.Screen name="after/[id]" options={{ title: '', presentation: 'modal' }} />
         <Stack.Screen name="events/[id]/lore" options={{ title: t('lore.title') }} />

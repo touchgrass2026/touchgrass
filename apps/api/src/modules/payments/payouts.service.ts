@@ -5,6 +5,8 @@ import {
   decodeCursor,
   encodeCursor,
   feeBreakdown,
+  formatPaise,
+  PAYOUT_METHOD_SETTING,
   type HostAccount,
   type PayoutLedger,
   type PayoutView,
@@ -15,15 +17,21 @@ import { uuidv7 } from 'uuidv7';
 import { PaymentsGateway } from '../../adapters/payments/payments.port.js';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { AppError } from '../../common/errors/app-error.js';
+import { ENV } from '../../config/config.module.js';
+import { type Env, payoutMethodOf } from '../../config/env.js';
 import { DB, type Database, type Tx } from '../../infra/database/database.module.js';
 import {
   hostAccounts,
+  hostPayoutDetails,
   paymentDisputes,
   payments,
+  paymentSplits,
+  payoutCarryOvers,
   payouts,
   payoutTransfers,
   refunds,
 } from '../../infra/database/schema/index.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { EventSearchService } from '../events/event-search.service.js';
 import { EventStore } from '../events/event-store.service.js';
 import { AppSettingsService } from '../platform/app-settings.service.js';
@@ -33,8 +41,12 @@ import { CheckInSignals } from './check-in-signals.js';
 import {
   adjustBlock,
   allocateTransfers,
+  carryOverDeduction,
+  easySplitPortions,
   type EscrowLedger,
   escrowLedger,
+  manualStatus,
+  payoutDueAt,
   payoutHold,
   releaseBlock,
 } from './payment.policy.js';
@@ -111,7 +123,36 @@ export class PayoutsService {
     private readonly checkIns: CheckInSignals,
     private readonly people: PeopleService,
     private readonly audit: AuditService,
+    @Inject(ENV) private readonly env: Env,
+    private readonly notifications: NotificationsService,
   ) {}
+
+  /**
+   * How new payouts go out (D-236): Route transfers with Razorpay; otherwise a manual bank transfer / UPI by an
+   * admin, or Cashfree Easy Split when the admin setting `payout_method` asks for it and the gateway splits.
+   */
+  async newPayoutMethod(db: Database | Tx = this.db): Promise<'route' | 'manual' | 'easy_split'> {
+    if (payoutMethodOf(this.env) === 'route') return 'route';
+    const setting = await this.settings.get('payout_method', db);
+    return setting === PAYOUT_METHOD_SETTING.easy_split && this.gateway.supportsSplits
+      ? 'easy_split'
+      : 'manual';
+  }
+
+  /** What a host still owes back for refunds after earlier payouts, net of what unsent payouts already reserve. */
+  async owedBack(hostId: string, db: Database | Tx = this.db): Promise<number> {
+    const [row] = await db
+      .select({
+        owed: sql<number>`coalesce(sum(${payoutCarryOvers.amountPaise}), 0)::int`,
+      })
+      .from(payoutCarryOvers)
+      .where(eq(payoutCarryOvers.hostUserId, hostId));
+    const [taken] = await db
+      .select({ n: sql<number>`coalesce(sum(${payouts.carryOverPaise}), 0)::int` })
+      .from(payouts)
+      .where(eq(payouts.hostUserId, hostId));
+    return Math.max(0, (row?.owed ?? 0) - (taken?.n ?? 0));
+  }
 
   // ---------- host account (KYC) ----------
 
@@ -263,53 +304,140 @@ export class PayoutsService {
    * platform fee. Open headcount flags or disputes hold it for an admin; a missing payout account holds it for
    * KYC (D-229).
    */
-  async createFor(eventId: string): Promise<boolean> {
+  async createFor(eventId: string, now: Date = new Date()): Promise<boolean> {
     const hosts = await this.store.hosts(eventId);
     const core = await this.store.core(eventId);
     const hostId = hosts.find((h) => h.role === 'host')?.userId ?? core?.creatorUserId;
-    if (!hostId) return false;
+    if (!hostId || !core) return false;
     const flags = await this.checkIns.openFlags(eventId);
-    return this.db.transaction(async (tx) => {
+    const [dueHours, delayHours] = await Promise.all([
+      this.settings.get('payout_due_hours'),
+      this.settings.get('payout_delay_hours'),
+    ]);
+    const created = await this.db.transaction(async (tx) => {
+      const mode = await this.newPayoutMethod(tx);
       const ledger = await this.escrowFor(eventId, tx);
       const [account] = await tx
         .select({ status: hostAccounts.status })
         .from(hostAccounts)
         .where(eq(hostAccounts.userId, hostId));
+      const [details] = await tx
+        .select({ vendorStatus: hostPayoutDetails.vendorStatus })
+        .from(hostPayoutDetails)
+        .where(eq(hostPayoutDetails.userId, hostId));
+      // A host's lock: two plans' payouts cannot both take the same refund balance off.
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`payout-host:${hostId}`}))`);
+      const carry =
+        mode === 'route' ? 0 : carryOverDeduction(await this.owedBack(hostId, tx), ledger.net);
+      const net = ledger.net - carry;
+      const allocations = allocateTransfers(ledger.shares, ledger.net);
+      // Easy Split (D-236): seats whose payment was split are paid by Cashfree, the rest by hand.
+      const split =
+        mode === 'route'
+          ? []
+          : await tx
+              .select({ paymentId: paymentSplits.paymentId })
+              .from(paymentSplits)
+              .where(and(eq(paymentSplits.eventId, eventId), eq(paymentSplits.status, 'split')));
+      const portions = easySplitPortions({
+        allocations,
+        splitPaymentIds: new Set(split.map((x) => x.paymentId)),
+        carryOverPaise: carry,
+      });
+      const method = mode === 'route' ? 'route' : split.length > 0 ? 'easy_split' : 'manual';
+      const manualPart = method === 'easy_split' ? portions.manualPaise : net;
+      const fallbackReason =
+        mode === 'easy_split' && manualPart > 0
+          ? details?.vendorStatus === 'active'
+            ? 'SPLIT_WINDOW_CLOSED'
+            : 'VENDOR_NOT_ACTIVE'
+          : null;
       const hold = payoutHold({
         openFlags: flags.length,
         openDisputes: await this.openDisputes(eventId, tx),
         paidSeats: ledger.paidSeats,
         checkedInSeats: ledger.checkedInSeats,
         accountActive: account?.status === 'activated',
-        netPaise: ledger.net,
+        netPaise: method === 'route' ? net : manualPart,
+        method,
+        hasPayoutDetails: details !== undefined,
       });
+      const dueAt = method === 'route' ? null : payoutDueAt(core.endsAt, dueHours, delayHours);
       const id = uuidv7();
-      const status = hold ? 'on_hold' : ledger.net === 0 ? 'paid' : 'pending';
+      const status = hold
+        ? 'on_hold'
+        : net === 0 && (method !== 'easy_split' || split.length === 0)
+          ? 'paid'
+          : method === 'route'
+            ? 'pending'
+            : method === 'manual' && dueAt
+              ? manualStatus(dueAt, now)
+              : 'scheduled';
       const inserted = await tx
         .insert(payouts)
         .values({
           id,
           eventId,
           hostUserId: hostId,
+          method,
           status,
           holdReason: hold,
+          dueAt,
           grossPaise: ledger.gross,
           refundsPaise: ledger.refunds,
           platformFeePaise: ledger.fee,
           gstPaise: ledger.gst,
-          netPaise: ledger.net,
+          netPaise: net,
+          carryOverPaise: carry,
+          manualPaise: method === 'easy_split' ? portions.manualPaise : 0,
+          fallbackReason,
           paidSeats: ledger.paidSeats,
           checkedInSeats: ledger.checkedInSeats,
           withheldPaise: ledger.withheld,
           maxNetPaise: ledger.maxNet,
-          paidAt: status === 'paid' ? new Date() : null,
+          paidAt: status === 'paid' ? now : null,
         })
         .onConflictDoNothing()
         .returning({ id: payouts.id });
-      if (inserted.length === 0) return false;
-      await this.writeTransfers(tx, id, allocateTransfers(ledger.shares, ledger.net));
-      return true;
+      if (inserted.length === 0) return null;
+      // Route sends the net (after nothing is carried); manual and Easy Split record each seat's earned share.
+      await this.writeTransfers(
+        tx,
+        id,
+        method === 'route' ? allocateTransfers(ledger.shares, net) : allocations,
+      );
+      return { id, status, net, dueAt, method, hold };
     });
+    if (!created) return false;
+    if (created.method !== 'route' && created.net > 0)
+      await this.notifyHost(hostId, created.id, core.title, created);
+    return true;
+  }
+
+  /** Tells the host what is coming and when (once), or that it waits on something (D-236). */
+  private async notifyHost(
+    hostId: string,
+    payoutId: string,
+    title: string,
+    p: { status: string; net: number; dueAt: Date | null; hold: string | null },
+  ): Promise<void> {
+    if (p.hold) {
+      await this.notifications.notify([hostId], 'payout_held', { title, payoutId });
+      return;
+    }
+    if (!p.dueAt) return;
+    const claimed = await this.db
+      .update(payouts)
+      .set({ scheduledNotifiedAt: new Date() })
+      .where(and(eq(payouts.id, payoutId), sql`${payouts.scheduledNotifiedAt} IS NULL`))
+      .returning({ id: payouts.id });
+    if (claimed.length === 0) return;
+    await this.notifications.notify(
+      [hostId],
+      'payout_scheduled',
+      { amount: formatPaise(p.net, 'en'), title, date: { at: p.dueAt.toISOString() } },
+      { collapseKey: `payout-${payoutId}` },
+    );
   }
 
   private async writeTransfers(
@@ -338,8 +466,11 @@ export class PayoutsService {
         and(
           eq(payouts.eventId, eventId),
           or(
-            inArray(payouts.status, ['pending', 'failed']),
-            and(eq(payouts.status, 'on_hold'), eq(payouts.holdReason, 'KYC_REQUIRED')),
+            inArray(payouts.status, ['pending', 'failed', 'scheduled', 'due']),
+            and(
+              eq(payouts.status, 'on_hold'),
+              inArray(payouts.holdReason, ['KYC_REQUIRED', 'MISSING_PAYOUT_DETAILS']),
+            ),
           ),
           sql`NOT EXISTS (SELECT 1 FROM payout_transfers t WHERE t.payout_id = ${payouts.id} AND t.status IN ('processing', 'processed'))`,
         ),
@@ -353,7 +484,8 @@ export class PayoutsService {
   async rebuild(eventId: string): Promise<boolean> {
     const removed = await this.db.transaction(async (tx) => {
       const [p] = await tx.select().from(payouts).where(eq(payouts.eventId, eventId)).for('update');
-      if (!p || !['pending', 'on_hold', 'failed'].includes(p.status)) return false;
+      if (!p || !['pending', 'on_hold', 'failed', 'scheduled', 'due'].includes(p.status))
+        return false;
       const sent = await tx
         .select({ id: payoutTransfers.id })
         .from(payoutTransfers)
@@ -433,20 +565,45 @@ export class PayoutsService {
       });
       if (block)
         throw new AppError('CONFLICT', 'This payout cannot be released', { reason: block });
-      const [account] = await tx
-        .select({ status: hostAccounts.status })
-        .from(hostAccounts)
-        .where(eq(hostAccounts.userId, p.hostUserId));
-      const kyc = p.netPaise > 0 && account?.status !== 'activated';
-      await tx
-        .update(payouts)
-        .set({
-          status: kyc ? 'on_hold' : p.netPaise === 0 ? 'paid' : 'pending',
-          holdReason: kyc ? 'KYC_REQUIRED' : null,
-          paidAt: !kyc && p.netPaise === 0 ? now : null,
-          reviewedAt: now,
-        })
-        .where(eq(payouts.id, p.id));
+      if (p.method === 'route') {
+        const [account] = await tx
+          .select({ status: hostAccounts.status })
+          .from(hostAccounts)
+          .where(eq(hostAccounts.userId, p.hostUserId));
+        const kyc = p.netPaise > 0 && account?.status !== 'activated';
+        await tx
+          .update(payouts)
+          .set({
+            status: kyc ? 'on_hold' : p.netPaise === 0 ? 'paid' : 'pending',
+            holdReason: kyc ? 'KYC_REQUIRED' : null,
+            paidAt: !kyc && p.netPaise === 0 ? now : null,
+            reviewedAt: now,
+          })
+          .where(eq(payouts.id, p.id));
+      } else {
+        // Manual and Easy Split (D-236): back to the schedule (still needing details if there are none).
+        const [details] = await tx
+          .select({ userId: hostPayoutDetails.userId })
+          .from(hostPayoutDetails)
+          .where(eq(hostPayoutDetails.userId, p.hostUserId));
+        const missing = p.netPaise > 0 && !details;
+        await tx
+          .update(payouts)
+          .set({
+            status: missing
+              ? 'on_hold'
+              : p.netPaise === 0
+                ? 'paid'
+                : p.method === 'manual' && p.dueAt
+                  ? manualStatus(p.dueAt, now)
+                  : 'scheduled',
+            holdReason: missing ? 'MISSING_PAYOUT_DETAILS' : null,
+            holdNote: null,
+            paidAt: !missing && p.netPaise === 0 ? now : null,
+            reviewedAt: now,
+          })
+          .where(eq(payouts.id, p.id));
+      }
       await this.audit.record(
         {
           adminUserId: adminId,
@@ -706,10 +863,11 @@ export class PayoutsService {
       holdReason: p.holdReason,
       createdAt: p.createdAt.toISOString(),
       paidAt: p.paidAt?.toISOString() ?? null,
+      method: p.method,
+      dueAt: p.dueAt?.toISOString() ?? null,
     }));
   }
 
-  /** Account data: KYC details are the provider's; we keep only what payouts need, anonymised on erasure. */
   /** Net paid out to one host so far (Customer 360, D-192). */
   async earnedBy(hostId: string): Promise<number> {
     const [row] = await this.db
@@ -719,6 +877,7 @@ export class PayoutsService {
     return row?.n ?? 0;
   }
 
+  /** Account data: KYC details are the provider's; we keep only what payouts need, anonymised on erasure. */
   async exportFor(userId: string): Promise<Record<string, unknown>> {
     const rows = await this.db.select().from(payouts).where(eq(payouts.hostUserId, userId));
     return { hostAccount: await this.account(userId), payouts: await this.views(rows) };

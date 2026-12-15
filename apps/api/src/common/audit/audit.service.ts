@@ -6,7 +6,7 @@ import {
   type Paginated,
   TimeIdCursor,
 } from '@touchgrass/shared';
-import { desc, eq, lt, or, and, sql } from 'drizzle-orm';
+import { desc, eq, inArray, lt, or, and, sql } from 'drizzle-orm';
 import { uuidv7 } from 'uuidv7';
 import { DB, type Database } from '../../infra/database/database.module.js';
 import { adminActions, profiles } from '../../infra/database/schema/index.js';
@@ -29,6 +29,36 @@ export class AuditService {
   async record(entry: AuditRecord, db: DbOrTx = this.db): Promise<void> {
     await db.insert(adminActions).values({ id: uuidv7(), ...entry, details: entry.details ?? {} });
     markAudited();
+  }
+
+  /** Entries about these targets, oldest first (a payout's trail on the finance console, D-236). */
+  async forTargets(
+    targetType: string,
+    targetIds: string[],
+  ): Promise<
+    {
+      action: string;
+      adminName: string | null;
+      details: Record<string, unknown>;
+      createdAt: Date;
+    }[]
+  > {
+    if (targetIds.length === 0) return [];
+    const rows = await this.db
+      .select({ a: adminActions, adminName: profiles.displayName })
+      .from(adminActions)
+      .leftJoin(profiles, eq(profiles.userId, adminActions.adminUserId))
+      .where(
+        and(eq(adminActions.targetType, targetType), inArray(adminActions.targetId, targetIds)),
+      )
+      .orderBy(adminActions.createdAt, adminActions.id)
+      .limit(200);
+    return rows.map(({ a, adminName }) => ({
+      action: a.action,
+      adminName,
+      details: a.details,
+      createdAt: a.createdAt,
+    }));
   }
 
   async list(cursor: string | undefined, limit: number): Promise<Paginated<AuditEntry>> {

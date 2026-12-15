@@ -21,6 +21,7 @@ import {
 import { and, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { CitiesService } from '../cities/cities.service.js';
 import { uuidv7 } from 'uuidv7';
+import { CashfreePaymentsGateway } from '../../adapters/payments/cashfree.payments.js';
 import { PaymentsGateway } from '../../adapters/payments/payments.port.js';
 import { pepperedHash, randomToken } from '../../common/auth/hashing.js';
 import { PaymentCredits } from './payment-credits.js';
@@ -205,13 +206,17 @@ export class PaymentsService {
     const [created] = await this.db.select().from(payments).where(eq(payments.id, paymentId));
     if (!created) throw new AppError('INTERNAL', 'Checkout vanished');
     let orderId: string;
+    let sessionId: string | null = null;
     try {
+      const buyer = created.userId ? await this.users.findById(created.userId) : null;
       const order = await this.gateway.createOrder({
         amountPaise: created.amountPaise,
         receipt: paymentId,
         notes: { eventId: created.eventId, paymentId, kind: created.kind },
+        customer: buyer ? { id: buyer.id, phoneE164: buyer.phoneE164 } : undefined,
       });
       orderId = order.providerOrderId;
+      sessionId = order.sessionId ?? null;
     } catch (err) {
       this.logger.error(`Order creation failed for ${paymentId}: ${String(err)}`);
       await this.release(created, 'failed', now);
@@ -222,7 +227,7 @@ export class PaymentsService {
     }
     const [p] = await this.db
       .update(payments)
-      .set({ providerOrderId: orderId })
+      .set({ providerOrderId: orderId, providerSessionId: sessionId })
       .where(eq(payments.id, paymentId))
       .returning();
     return p ?? created;
@@ -382,6 +387,9 @@ export class PaymentsService {
       holdExpiresAt: p.holdExpiresAt.toISOString(),
       providerOrderId: p.providerOrderId,
       keyId: this.gateway.publicKeyId,
+      provider: this.env.PAYMENTS_PROVIDER,
+      paymentSessionId: p.providerSessionId,
+      gatewayMode: this.gateway instanceof CashfreePaymentsGateway ? this.gateway.mode : null,
       kind: p.kind,
       simulate: this.canSimulate(),
       returnUrl: `touchgrass://payments/${p.id}`,

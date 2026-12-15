@@ -27,6 +27,11 @@ export interface EventHookSet {
   lore?: (userId: string, core: EventCore, facts: EventViewerFacts) => Promise<LoreSummary | null>;
   /** The crew a crew session belongs to (F-ENG-02). */
   crew?: (eventId: string) => Promise<{ id: string; name: string } | null>;
+  /**
+   * Why this host may not sell a paid plan starting then (payments, D-236): too far ahead for Cashfree's deferred
+   * settlement, or no active payout account with Easy Split. Null when fine.
+   */
+  paidPlanBlock?: (userId: string, startsAt: Date) => Promise<string | null>;
   /** Refundable deposit a free plan asks for right now (payments, D-229), or null. */
   depositRequired?: (eventId: string) => Promise<number | null>;
 }
@@ -50,6 +55,12 @@ export class EventHooks {
   /** Without the hosting module nobody is barred from plotting. */
   assertCanHost(userId: string): Promise<void> {
     return this.hooks.assertCanHost ? this.hooks.assertCanHost(userId) : Promise.resolve();
+  }
+
+  paidPlanBlock(userId: string, startsAt: Date): Promise<string | null> {
+    return this.hooks.paidPlanBlock
+      ? this.hooks.paidPlanBlock(userId, startsAt)
+      : Promise.resolve(null);
   }
 
   hasPayments(eventId: string): Promise<boolean> {

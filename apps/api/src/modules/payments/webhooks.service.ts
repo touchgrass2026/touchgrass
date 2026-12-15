@@ -17,6 +17,8 @@ import {
   PaymentsService,
   TICKET_KINDS,
 } from './payments.service.js';
+import { ManualPayoutsService } from './manual-payouts.service.js';
+import { PayoutDetailsService } from './payout-details.service.js';
 import { PayoutsService } from './payouts.service.js';
 import { RefundsService } from './refunds.service.js';
 import { TransfersService } from './transfers.service.js';
@@ -25,7 +27,7 @@ const MAX_ATTEMPTS = 10;
 const STALE_MS = 2 * 60_000;
 
 /**
- * Razorpay webhooks (F-PAY-01..03). The HTTP handler only verifies the signature, records the delivery once
+ * Gateway webhooks (Razorpay or Cashfree, F-PAY-01..03, D-236). The HTTP handler only verifies the signature, records the delivery once
  * (by provider event id) and queues it; the worker applies it. Every handler is idempotent, so redeliveries,
  * retries and out-of-order events are harmless.
  */
@@ -42,6 +44,8 @@ export class WebhooksService {
     private readonly payouts: PayoutsService,
     private readonly rsvp: RsvpService,
     private readonly transfers: TransfersService,
+    private readonly manual: ManualPayoutsService,
+    private readonly details: PayoutDetailsService,
   ) {}
 
   /** Returns false for a duplicate delivery (already recorded). Throws on a bad signature. */
@@ -49,8 +53,9 @@ export class WebhooksService {
     rawBody: string,
     signature: string,
     providerEventId: string | null,
+    timestamp?: string,
   ): Promise<boolean> {
-    if (!signature || !this.gateway.verifyWebhookSignature(rawBody, signature))
+    if (!signature || !this.gateway.verifyWebhookSignature(rawBody, signature, timestamp))
       throw new AppError('WEBHOOK_SIGNATURE_INVALID', 'Invalid webhook signature');
     let parsed: PaymentWebhookEvent;
     let body: unknown;
@@ -74,7 +79,7 @@ export class WebhooksService {
   private async enqueue(id: string): Promise<void> {
     await this.queues
       .get(QUEUES.webhooks)
-      .add('razorpay', { id }, { jobId: `wh-${id.replace(/:/g, '_')}` });
+      .add('payment-webhook', { id }, { jobId: `wh-${id.replace(/:/g, '_')}` });
   }
 
   /** Worker: apply one recorded delivery. Throws on failure so the queue retries it. */
@@ -111,11 +116,33 @@ export class WebhooksService {
       case 'payment.failed':
         return e.providerOrderId ? this.failed(e.providerOrderId) : false;
       case 'refund.processed':
-      case 'refund.failed':
-        return e.providerRefundId
-          ? this.refunds.settle(
-              e.providerRefundId,
-              e.type === 'refund.processed' ? 'processed' : 'failed',
+      case 'refund.failed': {
+        if (!e.providerRefundId) return false;
+        const settled = await this.refunds.settle(
+          e.providerRefundId,
+          e.type === 'refund.processed' ? 'processed' : 'failed',
+          now,
+        );
+        // A refund after a manual payout was sent is owed back by the host (D-236).
+        if (settled && e.type === 'refund.processed')
+          await this.manual.onRefundSettled(e.providerRefundId);
+        return settled;
+      }
+      case 'vendor.status':
+        return e.vendorId && e.vendorStatus
+          ? this.details.onVendorStatus(e.vendorId, e.vendorStatus)
+          : false;
+      case 'vendor.settlement.processed':
+      case 'vendor.settlement.failed':
+        return e.vendorId
+          ? this.manual.onVendorSettlement(
+              {
+                vendorId: e.vendorId,
+                outcome: e.type === 'vendor.settlement.processed' ? 'processed' : 'failed',
+                settlementId: e.settlementId,
+                utr: e.utr,
+                settledTill: e.settledTill,
+              },
               now,
             )
           : false;

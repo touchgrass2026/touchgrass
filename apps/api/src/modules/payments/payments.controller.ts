@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   HttpCode,
   NotFoundException,
   Param,
@@ -15,6 +16,20 @@ import type { RawBodyRequest } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type * as Dto from '@touchgrass/shared';
 import {
+  ADMIN_SECTIONS,
+  FinanceBadge,
+  FinanceEventDetail,
+  FinanceHostDetail,
+  FinancePayoutList,
+  FinancePeriodQuery,
+  FinanceSummary,
+  HoldPayoutBody,
+  HostEarnings,
+  MarkPayoutPaidBody,
+  PayoutDetailsBody,
+  PayoutDetailsState,
+  PayoutDetailsView,
+  RevealedPayoutDetails,
   AdminPaymentsOverview,
   CheckoutBody,
   CheckoutPage,
@@ -42,6 +57,9 @@ import { RateLimit } from '../../common/rate-limit/rate-limit.decorator.js';
 import { ZodPipe } from '../../common/validation/zod.js';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { AdminPaymentsService } from './admin-payments.service.js';
+import { FinanceService } from './finance.service.js';
+import { ManualPayoutsService } from './manual-payouts.service.js';
+import { PayoutDetailsService } from './payout-details.service.js';
 import { PaymentsService } from './payments.service.js';
 import { PayoutsService } from './payouts.service.js';
 import { RefundsService } from './refunds.service.js';
@@ -208,22 +226,51 @@ export class WebhooksController {
 
   private async receive(req: RawBodyRequest<Request>): Promise<{ ok: true }> {
     const raw = req.rawBody?.toString('utf8') ?? '';
-    const { signature, eventId } = this.gateway.webhookHeaders;
+    const { signature, eventId, timestamp } = this.gateway.webhookHeaders;
     await this.webhooks.ingest(
       raw,
       req.header(signature) ?? '',
       eventId ? (req.header(eventId) ?? null) : null,
+      timestamp ? (req.header(timestamp) ?? '') : undefined,
     );
     return { ok: true };
   }
 }
 
-/** Host payout setup and ledger (F-PAY-03). */
+/** Host payout setup and ledger (F-PAY-03), earnings dashboard and payout details (D-236). */
 @ApiTags('hosting')
 @ApiBearerAuth()
 @Controller({ path: 'host', version: '1' })
 export class HostPayoutsController {
-  constructor(private readonly payouts: PayoutsService) {}
+  constructor(
+    private readonly payouts: PayoutsService,
+    private readonly finance: FinanceService,
+    private readonly details: PayoutDetailsService,
+  ) {}
+
+  @Get('earnings')
+  @ApiZodResponse(200, HostEarnings)
+  earnings(@CurrentUser() user: AuthPrincipal): Promise<Dto.HostEarnings> {
+    return this.finance.hostEarnings(user.userId);
+  }
+
+  @Get('payout-details')
+  @ApiZodResponse(200, PayoutDetailsState)
+  async payoutDetails(@CurrentUser() user: AuthPrincipal): Promise<Dto.PayoutDetailsState> {
+    return { details: await this.details.view(user.userId) };
+  }
+
+  @Put('payout-details')
+  @Idempotent()
+  @RateLimit({ name: 'payout-details', limit: 10, windowSeconds: 86_400, by: 'user' })
+  @ApiZodBody(PayoutDetailsBody)
+  @ApiZodResponse(200, PayoutDetailsView)
+  setPayoutDetails(
+    @CurrentUser() user: AuthPrincipal,
+    @Body(new ZodPipe(PayoutDetailsBody)) body: Dto.PayoutDetailsBody,
+  ): Promise<Dto.PayoutDetailsView> {
+    return this.details.set(user.userId, body);
+  }
 
   @Get('payouts')
   @ApiZodQuery(PaginationQuery)
@@ -297,5 +344,121 @@ export class AdminPaymentsController {
       targetType: 'payout',
       targetId: id,
     });
+  }
+}
+
+/**
+ * The finance console (D-236): reading follows `ADMIN_SECTIONS.payments`; anything that moves money or shows a
+ * host's full bank details (mark paid, hold, reveal, the bank-upload export) needs `payoutReview`. Money has no
+ * city, so curator scope does not apply.
+ */
+@ApiTags('admin')
+@ApiBearerAuth()
+@Controller({ path: 'admin/finance', version: '1' })
+export class AdminFinanceController {
+  constructor(
+    private readonly finance: FinanceService,
+    private readonly manual: ManualPayoutsService,
+    private readonly details: PayoutDetailsService,
+  ) {}
+
+  @Get('summary')
+  @Roles(...ADMIN_SECTIONS.payments)
+  @ApiZodQuery(FinancePeriodQuery)
+  @ApiZodResponse(200, FinanceSummary)
+  summary(
+    @Query(new ZodPipe(FinancePeriodQuery)) q: Dto.FinancePeriodQuery,
+  ): Promise<Dto.FinanceSummary> {
+    return this.finance.summary(q.from, q.to);
+  }
+
+  @Get('badge')
+  @Roles(...ADMIN_SECTIONS.payments)
+  @ApiZodResponse(200, FinanceBadge)
+  badge(): Promise<Dto.FinanceBadge> {
+    return this.manual.badge();
+  }
+
+  @Get('payouts')
+  @Roles(...ADMIN_SECTIONS.payments)
+  @ApiZodResponse(200, FinancePayoutList)
+  async payouts(@CurrentUser() user: AuthPrincipal): Promise<Dto.FinancePayoutList> {
+    return { items: await this.finance.open(user.userId) };
+  }
+
+  @Get('export/due')
+  @Roles(...ADMIN_SECTIONS.payoutReview)
+  @Header('content-type', 'text/csv; charset=utf-8')
+  @Header('content-disposition', 'attachment; filename="touchgrass-payouts-due.csv"')
+  @Header('cache-control', 'private, no-store')
+  dueCsv(@CurrentUser() user: AuthPrincipal): Promise<string> {
+    return this.finance.dueCsv(user.userId);
+  }
+
+  @Get('export/ledger')
+  @Roles(...ADMIN_SECTIONS.payments)
+  @ApiZodQuery(FinancePeriodQuery)
+  @Header('content-type', 'text/csv; charset=utf-8')
+  @Header('content-disposition', 'attachment; filename="touchgrass-ledger.csv"')
+  @Header('cache-control', 'private, no-store')
+  ledgerCsv(@Query(new ZodPipe(FinancePeriodQuery)) q: Dto.FinancePeriodQuery): Promise<string> {
+    return this.finance.ledgerCsv(q.from, q.to);
+  }
+
+  @Get('events/:id')
+  @Roles(...ADMIN_SECTIONS.payments)
+  @ApiZodResponse(200, FinanceEventDetail)
+  event(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ): Promise<Dto.FinanceEventDetail> {
+    return this.finance.eventDetail(user.userId, id);
+  }
+
+  @Get('hosts/:id')
+  @Roles(...ADMIN_SECTIONS.payments)
+  @ApiZodResponse(200, FinanceHostDetail)
+  host(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ): Promise<Dto.FinanceHostDetail> {
+    return this.finance.hostDetail(user.userId, id);
+  }
+
+  @Post('hosts/:id/reveal')
+  @Roles(...ADMIN_SECTIONS.payoutReview)
+  @HttpCode(200)
+  @RateLimit({ name: 'payout-details-reveal', limit: 60, windowSeconds: 3600, by: 'user' })
+  @ApiZodResponse(200, RevealedPayoutDetails)
+  reveal(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ): Promise<Dto.RevealedPayoutDetails> {
+    return this.details.reveal(user.userId, id);
+  }
+
+  @Post('payouts/:id/mark-paid')
+  @Roles(...ADMIN_SECTIONS.payoutReview)
+  @Idempotent()
+  @HttpCode(204)
+  @ApiZodBody(MarkPayoutPaidBody)
+  async markPaid(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ZodPipe(MarkPayoutPaidBody)) body: Dto.MarkPayoutPaidBody,
+  ): Promise<void> {
+    await this.manual.markPaid(user.userId, id, body);
+  }
+
+  @Post('payouts/:id/hold')
+  @Roles(...ADMIN_SECTIONS.payoutReview)
+  @HttpCode(204)
+  @ApiZodBody(HoldPayoutBody)
+  async hold(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ZodPipe(HoldPayoutBody)) body: Dto.HoldPayoutBody,
+  ): Promise<void> {
+    await this.manual.hold(user.userId, id, body.note);
   }
 }

@@ -1,0 +1,26 @@
+{
+  "data": {
+    "refund": {
+      "cf_refund_id": 6534927,
+      "cf_payment_id": 5114915405847,
+      "refund_id": "{{refund_id}}",
+      "order_id": "{{order_id}}",
+      "refund_amount": 499.0,
+      "refund_currency": "INR",
+      "entity": "Refund",
+      "refund_type": "MERCHANT_INITIATED",
+      "refund_arn": "205907959314",
+      "refund_status": "{{refund_status}}",
+      "status_description": "Refund processed successfully",
+      "created_at": "2026-12-15T13:00:00+05:30",
+      "processed_at": "2026-12-15T13:05:00+05:30",
+      "refund_charge": 0,
+      "refund_note": "TouchGrass refund HOST_CANCELLED",
+      "refund_splits": [],
+      "metadata": null,
+      "refund_mode": "STANDARD"
+    }
+  },
+  "event_time": "2026-12-15T13:05:02+05:30",
+  "type": "REFUND_STATUS_WEBHOOK"
+}

@@ -355,6 +355,25 @@ export const NOTIFICATION_TEMPLATES = {
     body: 'notifications.kinds.paymentDisputeResolved.body',
     link: 'payments/{{paymentId}}',
   },
+  // ---------- host payouts (D-236) ----------
+  payout_scheduled: {
+    category: 'event_updates',
+    title: 'notifications.kinds.payoutScheduled.title',
+    body: 'notifications.kinds.payoutScheduled.body',
+    link: 'hosting/payouts',
+  },
+  payout_sent: {
+    category: 'event_updates',
+    title: 'notifications.kinds.payoutSent.title',
+    body: 'notifications.kinds.payoutSent.body',
+    link: 'hosting/payouts',
+  },
+  payout_held: {
+    category: 'event_updates',
+    title: 'notifications.kinds.payoutHeld.title',
+    body: 'notifications.kinds.payoutHeld.body',
+    link: 'hosting/payouts',
+  },
   // ---------- cities (F-GRW-03) ----------
   city_launched: {
     category: 'event_updates',

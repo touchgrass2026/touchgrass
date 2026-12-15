@@ -26,6 +26,7 @@ import {
   PaymentsService,
   REFUND_REQUESTED_EVENT,
 } from './payments.service.js';
+import { EasySplitService } from './easy-split.service.js';
 import { receiptEmail } from './receipt-email.js';
 import { RefundsService } from './refunds.service.js';
 
@@ -46,6 +47,7 @@ export class PaymentsHandlers {
     private readonly notifications: NotificationsService,
     private readonly profiles: ProfilesService,
     private readonly store: EventStore,
+    private readonly easySplit: EasySplitService,
   ) {}
 
   private async names(...ids: unknown[]): Promise<Map<string, string>> {
@@ -83,6 +85,10 @@ export class PaymentsHandlers {
     });
     bus.subscribe(RSVP_CHECKED_IN_EVENT, 'payments.deposit-returned', async (e) => {
       await this.paidSeats.onCheckedIn(e.aggregateId, String(e.payload.userId));
+    });
+    // Easy Split (D-236): queue the seat's split to the host's Cashfree vendor (run by the split job).
+    bus.subscribe(PAYMENT_CAPTURED_EVENT, 'payments.schedule-split', async (e) => {
+      await this.easySplit.schedule(String(e.payload.paymentId));
     });
     bus.subscribe(EVENT_COMPLETED_EVENT, 'payments.deposits-settled', async (e) => {
       await this.paidSeats.onCompleted(e.aggregateId);

@@ -59,6 +59,8 @@ export const payments = pgTable('payments', {
   feeBps: integer('fee_bps').notNull(),
   providerOrderId: text('provider_order_id').unique(),
   providerPaymentId: text('provider_payment_id').unique(),
+  /** Cashfree's `payment_session_id` for the order (D-236). */
+  providerSessionId: text('provider_session_id'),
   method: text('method'),
   checkoutTokenHash: text('checkout_token_hash').notNull().unique(),
   holdExpiresAt: ts('hold_expires_at').notNull(),
@@ -107,9 +109,25 @@ export const payouts = pgTable('payouts', {
   eventId: uuid('event_id').notNull().unique(),
   hostUserId: uuid('host_user_id').notNull(),
   status: text('status', {
-    enum: ['pending', 'on_hold', 'processing', 'paid', 'failed'],
+    enum: ['pending', 'scheduled', 'due', 'settling', 'on_hold', 'processing', 'paid', 'failed'],
   }).notNull(),
+  /** `route`: Razorpay transfers; `manual`: an admin sends it by bank transfer / UPI (D-236). */
+  method: text('method', { enum: ['route', 'manual', 'easy_split'] })
+    .notNull()
+    .default('route'),
+  dueAt: ts('due_at'),
   holdReason: text('hold_reason'),
+  holdNote: text('hold_note'),
+  paidReference: text('paid_reference'),
+  paidOn: date('paid_on'),
+  paidNote: text('paid_note'),
+  markedPaidByUserId: uuid('marked_paid_by_user_id'),
+  carryOverPaise: integer('carry_over_paise').notNull().default(0),
+  scheduledNotifiedAt: ts('scheduled_notified_at'),
+  fallbackReason: text('fallback_reason'),
+  releasedAt: ts('released_at'),
+  manualPaise: integer('manual_paise').notNull().default(0),
+  settlementId: text('settlement_id'),
   grossPaise: integer('gross_paise').notNull(),
   refundsPaise: integer('refunds_paise').notNull(),
   platformFeePaise: integer('platform_fee_paise').notNull(),
@@ -125,6 +143,51 @@ export const payouts = pgTable('payouts', {
   adjustmentNote: text('adjustment_note'),
   reviewedAt: ts('reviewed_at'),
   ...timestamps,
+});
+
+/** Where a host's manual payouts go (D-236); the number / UPI ID is sealed. Owner: `payments`. */
+export const hostPayoutDetails = pgTable('host_payout_details', {
+  userId: uuid('user_id').primaryKey(),
+  kind: text('kind', { enum: ['bank', 'upi'] }).notNull(),
+  holderName: text('holder_name').notNull(),
+  sealed: text('sealed').notNull(),
+  last4: text('last4').notNull(),
+  ifsc: text('ifsc'),
+  email: text('email'),
+  vendorId: text('vendor_id').unique(),
+  vendorStatus: text('vendor_status', { enum: ['pending', 'active', 'rejected'] }),
+  ...timestamps,
+});
+
+/** Easy Split: one split per paid seat, sent to the host's vendor minutes after payment (D-236). Owner: `payments`. */
+export const paymentSplits = pgTable('payment_splits', {
+  paymentId: uuid('payment_id').primaryKey(),
+  eventId: uuid('event_id').notNull(),
+  hostUserId: uuid('host_user_id').notNull(),
+  vendorId: text('vendor_id').notNull(),
+  providerOrderId: text('provider_order_id').notNull(),
+  amountPaise: integer('amount_paise').notNull(),
+  status: text('status', {
+    enum: ['pending', 'failed', 'split', 'expired', 'released', 'debited'],
+  }).notNull(),
+  attempts: integer('attempts').notNull().default(0),
+  nextAttemptAt: ts('next_attempt_at').notNull(),
+  deadlineAt: ts('deadline_at').notNull(),
+  lastError: text('last_error'),
+  splitAt: ts('split_at'),
+  releasedAt: ts('released_at'),
+  debitedPaise: integer('debited_paise').notNull().default(0),
+  ...timestamps,
+});
+
+/** Refunds after a payout was sent, owed back from the host's next payouts (D-236). Owner: `payments`. */
+export const payoutCarryOvers = pgTable('payout_carry_overs', {
+  id: uuid('id').primaryKey(),
+  hostUserId: uuid('host_user_id').notNull(),
+  sourcePayoutId: uuid('source_payout_id').notNull(),
+  refundId: uuid('refund_id'),
+  amountPaise: integer('amount_paise').notNull(),
+  createdAt: ts('created_at').notNull().defaultNow(),
 });
 
 /** In-app ticket transfers (D-229). Owner: `payments`. */

@@ -21,29 +21,33 @@ The code, infrastructure-as-code, tests and docs are complete (see `FEATURES.md`
 - [ ] MSG91 account, KYC, credits; put `MSG91_AUTH_KEY`, `MSG91_OTP_TEMPLATE_ID`, `MSG91_SMS_FLOW_ID` in the providers secret.
 - [ ] Test delivery to Jio, Airtel, Vi and BSNL numbers from production.
 
-## 3. Payments (Razorpay or PayU)
+## 3. Payments (Cashfree)
 
-Production runs free plans only (`PAYMENTS_PROVIDER=disabled`, D-165) until this section is done. Pick **one** gateway. Everything money-related (escrow payouts from check-ins, refunds, ticket transfers, paid +1s, deposits, disputes; D-229) goes through the gateway port, so the choice only changes the adapter and the settings below.
+Production runs free plans only (`PAYMENTS_PROVIDER=disabled`, D-165) until this section is done. The gateway is **Cashfree** (D-236); Razorpay still works as an alternative (`PAYMENTS_PROVIDER=razorpay`, Route payouts). Every ticket's money lands in the TouchGrass Cashfree account; hosts are paid automatically through **Easy Split** once Cashfree enables it, and by hand (bank transfer / UPI from the admin console) until then or whenever Easy Split cannot carry a seat.
 
-**Razorpay (implemented):**
+**Account and keys**
 
-- [ ] ⏱ Razorpay account and **KYC** (business documents, bank account, website with the policy pages above).
-- [ ] ⏱ Enable **Route** (linked accounts, the marketplace product) for split host payouts; hosts complete their own KYC from the hosting dashboard. Ask Razorpay to allow **direct transfers** from your balance too (credit-paid seats and admin-adjusted payouts use them).
-- [ ] Live API keys → `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` in the providers secret.
-- [ ] Webhook at `https://api.<domain>/v1/webhooks/payments` (the older `/v1/webhooks/razorpay` works too) with a secret you choose → `RAZORPAY_WEBHOOK_SECRET`; subscribe to `payment.captured`, `payment.failed`, `order.paid`, `refund.processed`, `refund.failed`, `transfer.processed`, `transfer.failed`, `account.activated`, `account.needs_clarification`, `account.rejected`.
-- [ ] Switch on: `PAYMENTS_PROVIDER=razorpay` (and leave `PAYMENTS_FAKE_AUTO_SETTLE` unset) in `infra/railway/production-variables.env`; set the platform fee and payout delay in Admin → Settings.
+- [ ] ⏱ Cashfree Payment Gateway account and **KYC** (business PAN, bank account, GSTIN if registered, website with the policy pages above). Whitelist the website domain (`touchgrass.co.in`) for checkout in the dashboard.
+- [ ] Sandbox first: Dashboard (Test mode) → Developers → API Keys → **App ID** and **Secret Key** → on staging set `PAYMENTS_PROVIDER=cashfree`, `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_ENV=sandbox`.
+- [ ] Production keys from the same page in Live mode → Railway variables on **both the API and the worker** services: `PAYMENTS_PROVIDER=cashfree`, `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_ENV=production`, and `PAYOUT_DETAILS_KEY` (`openssl rand -base64 48`; it seals hosts' bank details: store it in the password manager and never change it, or hosts must re-enter their details). Leave `PAYMENTS_FAKE_AUTO_SETTLE` and `PAYOUT_METHOD` unset.
+- [ ] Webhook: Dashboard → Developers → Webhooks → add `https://api.touchgrass.co.in/v1/webhooks/payments` (webhook version 2025-01-01 or later; signed with the Secret Key, nothing else to configure) and enable: **Payment** success, failed and user dropped; **Refund** status; and, for Easy Split, **Vendor status update** and **Vendor settlement** (initiated, success, failed, reversed). Use the dashboard's "Test" button: the API answers 200 for a signed delivery and 401 otherwise.
 
-**PayU (not implemented yet; a developer task before launch):**
+**Easy Split (automatic payouts)**
 
-- [ ] ⏱ PayU business account and **KYC**; enable **split settlements / marketplace** (PayU "Split Payments") so each host gets a child merchant account with their own KYC.
-- [ ] A developer adds `adapters/payments/payu.payments.ts` implementing the `PaymentsGateway` port (orders via PayU's hash-based payment request, refunds, split settlement to the host's child account, `webhookHeaders` and signature check for PayU's callback hash) plus a fake-compatible test, adds `payu` to `PAYMENTS_PROVIDER`, and maps its callbacks onto the same webhook types. Nothing else in the app changes.
-- [ ] Live merchant key and salt in the providers secret (names chosen by that adapter); webhook / callback URL `https://api.<domain>/v1/webhooks/payments`.
+- [ ] ⏱ Ask Cashfree (account manager or support) to **activate Easy Split** on the account, in sandbox and production.
+- [ ] Settings → Easy Split → Feature configuration: **Order split delay** at least T+1 (we split each seat within minutes; the default T+1 is fine, longer is safer). If it is set longer, raise Admin → Settings → "Cashfree split window" (`cashfree_split_delay_hours`, default 24) to match.
+- [ ] Settings → **Defer Settlement** on, **Defer by days ≥ 47** (`max_paid_sale_days` 45 + 2). Paid plans cannot be sold more than `max_paid_sale_days` ahead, so the vendor's money is always still held when the plan ends; we release it 48 hours after the plan.
+- [ ] Vendor settlement cycle: leave Admin → Settings → `cashfree_vendor_schedule` at 2 (T+2) unless Cashfree approved another.
+- [ ] Admin → Settings → **payout_method = 1** (Easy Split). From then on approved hosts must add their payout details, PAN and email in the app (Hosting → Payout method) and wait for Cashfree to make their vendor account active before they can sell paid plans.
+- [ ] Sandbox test run: a host adds a UPI ID + PAN (sandbox vendors turn active in about 10 minutes), plots a ₹1 plan, a buyer pays, check the split in Easy Split → Transactions after ~3 minutes, end the plan (or move it back in time on staging), check in one buyer, and confirm the release and the no-show debit after the due time, then the settlement webhook marks the payout paid with its UTR.
 
-**Either gateway:**
+**Manual payouts (until Easy Split is on, and for anything it cannot carry)**
 
+- [ ] Brief whoever pays hosts (admin role). The routine, every morning: open **Admin → Finance**. The banner says how many payouts are due today or overdue. For each card under "To pay": press **Reveal** (logged) or use **Export due payouts (CSV)** (logged) for a bulk upload in the bank portal (beneficiary, NEFT/UPI, account, IFSC, UPI ID, amount in rupees, the payout id as the reference). Send the money, then **Mark as paid** with the bank's UTR and date. The host is told. A payout is due 48 hours after its plan ends (`payout_due_hours`); overdue cards are red.
+- [ ] Holds: "Payout details changed" means the host changed their bank/UPI while money was waiting: call the host on their registered number before pressing **Release**. "No payout method" clears itself when the host adds one. Use **Hold** with a reason for anything suspicious; disputes and headcount flags are answered in Admin → Payments as before.
+- [ ] Refunds after a host was paid are taken off their next payout automatically (shown as "Earlier refunds").
 - [ ] Decide whether to switch on `refundable_deposits` (Admin → Feature flags, default off). Forfeited deposits stay with the platform (D-229).
-- [ ] Brief support: held payouts and payment disputes are answered in Admin → Payments (releasing, adjusting and refunding need the `admin` role).
-- [ ] One real ₹1 plan end to end in production: pay, receipt email, check-in, payout transfer after the plan, a refund, a ticket transfer and a paid +1 claimed by a second account.
+- [ ] One real ₹1 plan end to end in production: pay, receipt email, check-in, payout (split + release, or a manual transfer marked paid), a refund, a ticket transfer and a paid +1 claimed by a second account. Export the month's ledger CSV for the accountant.
 
 ## 4. Other provider accounts and keys
 

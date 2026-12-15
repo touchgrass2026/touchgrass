@@ -56,7 +56,7 @@ let admin: Member;
 const PRICE = 50_000;
 
 beforeAll(async () => {
-  h = await createHarness({ payments: gateway, email });
+  h = await createHarness({ payments: gateway, email }, { PAYOUT_METHOD: 'route' });
   const s = await signIn(h);
   await onboard(h, s.accessToken);
   await h.app.get(UsersService).grantRole(s.user.id, 'admin', null);

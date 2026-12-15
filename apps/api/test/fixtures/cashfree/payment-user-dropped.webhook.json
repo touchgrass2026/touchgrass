@@ -1,0 +1,37 @@
+{
+  "data": {
+    "order": {
+      "order_id": "{{order_id}}",
+      "order_amount": 499.0,
+      "order_currency": "INR",
+      "order_tags": null,
+      "order_note": null
+    },
+    "payment": {
+      "cf_payment_id": 5114915406000,
+      "payment_status": "USER_DROPPED",
+      "payment_amount": 499.0,
+      "payment_currency": "INR",
+      "payment_message": "User dropped and did not complete the two factor authentication",
+      "payment_time": "2026-12-15T12:37:02+05:30",
+      "bank_reference": null,
+      "auth_id": null,
+      "payment_method": {
+        "netbanking": {
+          "channel": null,
+          "netbanking_bank_code": "3044",
+          "netbanking_bank_name": "State Bank Of India"
+        }
+      },
+      "payment_group": "net_banking"
+    },
+    "customer_details": {
+      "customer_name": null,
+      "customer_id": "c1",
+      "customer_email": null,
+      "customer_phone": "9000010010"
+    }
+  },
+  "event_time": "2026-12-15T12:37:05+05:30",
+  "type": "PAYMENT_USER_DROPPED_WEBHOOK"
+}
