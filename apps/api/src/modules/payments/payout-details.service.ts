@@ -51,11 +51,11 @@ export function toDetailsView(row: DetailsRow): PayoutDetailsView {
 @Injectable()
 export class PayoutDetailsService {
   private readonly logger = new Logger(PayoutDetailsService.name);
-  private readonly sealer: Sealer;
+  private sealerInstance: Sealer | null = null;
 
   constructor(
     @Inject(DB) private readonly db: Database,
-    @Inject(ENV) env: Env,
+    @Inject(ENV) private readonly env: Env,
     private readonly gateway: PaymentsGateway,
     private readonly payouts: PayoutsService,
     private readonly users: UsersService,
@@ -63,8 +63,15 @@ export class PayoutDetailsService {
     private readonly store: EventStore,
     private readonly notifications: NotificationsService,
     private readonly settings: AppSettingsService,
-  ) {
-    this.sealer = new Sealer(payoutDetailsKeyOf(env));
+  ) {}
+
+  /**
+   * Built on first use, not at boot: production runs with payments off and no PAYOUT_DETAILS_KEY, and the API
+   * must still start (D-236). With payments on, env validation already requires the key.
+   */
+  private get sealer(): Sealer {
+    this.sealerInstance ??= new Sealer(payoutDetailsKeyOf(this.env));
+    return this.sealerInstance;
   }
 
   private async row(userId: string, db: Database | Tx = this.db): Promise<DetailsRow | null> {
