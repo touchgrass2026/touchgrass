@@ -1,5 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { type AppSettingKey, APP_SETTING_KEYS, LIMITS } from '@touchgrass/shared';
+import {
+  type AppSettingKey,
+  APP_SETTING_KEYS,
+  LIMITS,
+  PAYOUT_METHOD_SETTING,
+} from '@touchgrass/shared';
 import { inArray } from 'drizzle-orm';
 import { DB, type Database } from '../../infra/database/database.module.js';
 import { appSettings } from '../../infra/database/schema/index.js';
@@ -10,6 +15,11 @@ export const APP_SETTING_DEFAULTS: Record<AppSettingKey, number> = {
   waitlist_claim_minutes: LIMITS.waitlist.claimWindowMs / 60_000,
   platform_fee_bps: LIMITS.payments.defaultPlatformFeeBps,
   payout_delay_hours: LIMITS.payments.defaultPayoutDelayHours,
+  payout_due_hours: LIMITS.payments.defaultPayoutDueHours,
+  payout_method: PAYOUT_METHOD_SETTING.manual,
+  cashfree_split_delay_hours: LIMITS.payments.defaultCashfreeSplitDelayHours,
+  max_paid_sale_days: LIMITS.payments.defaultMaxPaidSaleDays,
+  cashfree_vendor_schedule: LIMITS.payments.defaultCashfreeVendorSchedule,
   referral_priority_passes: LIMITS.referrals.defaultPriorityPasses,
   referral_credits: LIMITS.referrals.defaultCredits,
   referral_credit_max_rupees: LIMITS.referrals.defaultCreditMaxRupees,

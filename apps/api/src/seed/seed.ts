@@ -14,6 +14,7 @@ import {
 } from '../infra/database/schema/index.js';
 import { type ChatSeedSummary, seedChat } from './chat.seed.js';
 import { type EventSeedSummary, seedEvents } from './events.seed.js';
+import { DEV_PAYOUT_DETAILS_KEY } from '../config/env.js';
 import { type PaymentsSeedSummary, seedPayments } from './payments.seed.js';
 import { type AfterSeedSummary, seedAfter } from './after.seed.js';
 import { type EngagementSeedSummary, seedEngagement } from './engagement.seed.js';
@@ -58,7 +59,7 @@ export interface SeedSummary {
  */
 export async function seed(
   db: Database,
-  opts: { tokenPepper?: string; storage?: ObjectStorage } = {},
+  opts: { tokenPepper?: string; storage?: ObjectStorage; payoutDetailsKey?: string } = {},
 ): Promise<SeedSummary> {
   return db.transaction(async (tx) => {
     const { cityId, hoodIds, interestIds, vibeIds } = await seedReference(tx);
@@ -199,6 +200,7 @@ export async function seed(
       memberIds,
       interestIds,
       tokenPepper: opts.tokenPepper,
+      payoutDetailsKey: opts.payoutDetailsKey ?? DEV_PAYOUT_DETAILS_KEY,
     });
     const afterSummary = await seedAfter(tx, { storage: opts.storage });
     const engagementSummary = await seedEngagement(tx, {

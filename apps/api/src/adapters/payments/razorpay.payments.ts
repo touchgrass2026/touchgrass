@@ -138,7 +138,7 @@ export class RazorpayPaymentsGateway extends PaymentsGateway {
     return { providerTransferId: res.id };
   }
 
-  verifyWebhookSignature(rawBody: string, signature: string): boolean {
+  verifyWebhookSignature(rawBody: string, signature: string, _timestamp?: string): boolean {
     return constantTimeEqualHex(hmacSha256Hex(this.config.webhookSecret, rawBody), signature);
   }
 

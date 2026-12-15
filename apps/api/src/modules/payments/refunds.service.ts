@@ -276,6 +276,8 @@ export class RefundsService {
     try {
       const res = await this.gateway.refund({
         providerPaymentId: payment.providerPaymentId,
+        providerOrderId: payment.providerOrderId,
+        refundId: refund.id,
         amountPaise: refund.amountPaise,
         notes: { refundId: refund.id, reason: refund.reason },
       });

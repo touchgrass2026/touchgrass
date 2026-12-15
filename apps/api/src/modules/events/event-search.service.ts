@@ -311,6 +311,17 @@ export class EventSearchService {
     return res.rows.map((r) => r.id);
   }
 
+  /** Paid plans a member is the primary host of, newest first (the host earnings dashboard, D-236). */
+  async paidHostedBy(userId: string, limit = 100): Promise<string[]> {
+    const res = await this.db.execute<{ id: string }>(sql`
+      SELECT e.id FROM events e
+      JOIN event_hosts h ON h.event_id = e.id AND h.user_id = ${userId} AND h.role = 'host'
+      WHERE e.price_paise > 0
+      ORDER BY e.starts_at DESC, e.id DESC
+      LIMIT ${limit}`);
+    return res.rows.map((r) => r.id);
+  }
+
   /** Completed paid plans that ended in [after, before) (payout candidates, F-PAY-03). */
   async completedPaidEndedBetween(after: Date, before: Date): Promise<string[]> {
     const res = await this.replica.execute<{ id: string }>(sql`

@@ -10,11 +10,24 @@ interface RazorpayInstance {
 }
 type RazorpayCtor = new (options: Record<string, unknown>) => RazorpayInstance;
 
+/** Cashfree JS SDK v3 (sdk.cashfree.com/js/v3/cashfree.js): `Cashfree({ mode }).checkout({ … })` (D-236). */
+interface CashfreeResult {
+  error?: { message?: string };
+  paymentDetails?: { paymentMessage?: string };
+}
+type CashfreeFactory = (options: { mode: 'sandbox' | 'production' }) => {
+  checkout: (options: {
+    paymentSessionId: string;
+    redirectTarget: '_modal';
+  }) => Promise<CashfreeResult>;
+};
+
 type Phase = 'ready' | 'paid' | 'failed' | 'dismissed';
 
 /**
- * Opens Razorpay Checkout (UPI first). The page only reports what the person did: the ticket is confirmed by
- * the API when Razorpay's signed webhook arrives, never by this page.
+ * Opens the gateway's checkout: Cashfree's (in a modal, with the order's payment session, D-236) or Razorpay's
+ * (UPI first). The page only reports what the person did: the ticket is confirmed by the API when the gateway's
+ * signed webhook arrives, never by this page.
  */
 export function CheckoutClient({
   token,
@@ -57,6 +70,20 @@ export function CheckoutClient({
         setPhase('paid');
       },
     }).open();
+  };
+
+  const openCashfree = (): void => {
+    const factory = (window as unknown as { Cashfree?: CashfreeFactory }).Cashfree;
+    if (!factory || !page.paymentSessionId || !page.gatewayMode) return;
+    factory({ mode: page.gatewayMode })
+      .checkout({ paymentSessionId: page.paymentSessionId, redirectTarget: '_modal' })
+      .then((result) => {
+        if (result.error) setPhase('dismissed');
+        else if (result.paymentDetails) setPhase('paid');
+      })
+      .catch(() => {
+        setPhase('failed');
+      });
   };
 
   const simulate = async (outcome: 'success' | 'failure'): Promise<void> => {
@@ -112,6 +139,25 @@ export function CheckoutClient({
                 {t.simulateFailure}
               </button>
             </div>
+          </>
+        ) : page.provider === 'cashfree' ? (
+          <>
+            <Script
+              src="https://sdk.cashfree.com/js/v3/cashfree.js"
+              strategy="afterInteractive"
+              onLoad={() => {
+                setLoaded(true);
+              }}
+            />
+            <button
+              type="button"
+              className={button}
+              disabled={!loaded || !page.paymentSessionId}
+              onClick={openCashfree}
+              data-testid="open-cashfree"
+            >
+              {phase === 'dismissed' ? t.retry : t.payNow}
+            </button>
           </>
         ) : (
           <>

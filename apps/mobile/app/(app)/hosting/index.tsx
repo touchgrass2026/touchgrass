@@ -9,7 +9,12 @@ import {
   Screen,
   Text,
 } from '../../../components/ui';
-import { useHostAnalytics, useHostStatus } from '../../../src/features/payments/api';
+import {
+  useHostAnalytics,
+  useHostEarnings,
+  useHostStatus,
+} from '../../../src/features/payments/api';
+import { PayoutMethodCard } from '../../../components/hosting/PayoutMethodCard';
 import { money } from '../../../src/features/payments/format';
 import { useIsOffline } from '../../../src/hooks/use-is-offline';
 import { errorMessage } from '../../../src/lib/errors';
@@ -22,6 +27,8 @@ export default function HostingScreen() {
   const offline = useIsOffline();
   const status = useHostStatus();
   const analytics = useHostAnalytics();
+  // Manual / Easy Split payouts (D-236) take bank or UPI details here instead of Razorpay KYC.
+  const earnings = useHostEarnings(status.data?.canHostPaid === true);
   if (status.isPending) return <LoadingState />;
   if (status.isError)
     return offline ? (
@@ -76,7 +83,28 @@ export default function HostingScreen() {
           {t('hosting.ticketsOff')}
         </Text>
       )}
-      {s.canHostPaid ? (
+      {s.canHostPaid && earnings.data && earnings.data.payoutMethod !== 'route' ? (
+        <>
+          <PayoutMethodCard
+            details={earnings.data.details}
+            onEdit={() => {
+              router.push('/hosting/payout-details');
+            }}
+          />
+          {earnings.data.needsVendorKyc && earnings.data.details?.vendorStatus !== 'active' ? (
+            <Text tone="muted" testID="needs-payout-account">
+              {t('hosting.needsPayoutAccount')}
+            </Text>
+          ) : null}
+          <ListRow
+            label={t('hosting.earnings')}
+            onPress={() => {
+              router.push('/hosting/payouts');
+            }}
+            testID="open-payouts"
+          />
+        </>
+      ) : s.canHostPaid && earnings.data ? (
         <>
           <Text variant="heading" accessibilityRole="header">
             {t('hosting.payoutSetup')}

@@ -1,10 +1,11 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import type {
+  HostEarnings,
+  HostPlanEarnings,
   EventDetail,
   HostAnalytics,
   HostStatus,
   PaymentView,
-  PayoutLedger,
   Receipt,
 } from '@touchgrass/shared';
 import * as Linking from 'expo-linking';
@@ -14,6 +15,7 @@ import PerkScreen from '../app/(app)/events/[id]/perk';
 import HostAccountScreen from '../app/(app)/hosting/account';
 import HostApplyScreen from '../app/(app)/hosting/apply';
 import HostingScreen from '../app/(app)/hosting/index';
+import PayoutDetailsScreen from '../app/(app)/hosting/payout-details';
 import PayoutsScreen from '../app/(app)/hosting/payouts';
 import PlotScreen from '../app/(app)/plot';
 import PaymentStatusScreen from '../app/(app)/payments/[id]/index';
@@ -490,6 +492,26 @@ describe('payment status and receipts (F-PAY-01, F-PAY-05)', () => {
   });
 });
 
+const OTHER_ID = '0192f3a4-5b6c-7d8e-9f01-0000000e0101';
+const THIRD_ID = '0192f3a4-5b6c-7d8e-9f01-0000000e0102';
+function earnings(over: Partial<HostEarnings> = {}): HostEarnings {
+  return {
+    payoutMethod: 'manual',
+    needsVendorKyc: false,
+    totals: { earnedPaise: 0, paidOutPaise: 0, pendingPaise: 0, owedBackPaise: 0 },
+    details: {
+      kind: 'bank',
+      holderName: 'Ravi Kumar',
+      masked: '••••6789',
+      ifsc: 'HDFC0001234',
+      updatedAt: '2026-11-01T10:00:00.000Z',
+      vendorStatus: null,
+    },
+    plans: [],
+    ...over,
+  };
+}
+
 describe('hosting (F-HST-01/02, F-PAY-03)', () => {
   const analytics: HostAnalytics = {
     totals: {
@@ -573,7 +595,8 @@ describe('hosting (F-HST-01/02, F-PAY-03)', () => {
         status: 200,
         body: hostStatus({ canHostPaid: true, application: approved }),
       })
-      .on('GET', '/v1/host/analytics', { status: 200, body: { ...analytics, events: [] } });
+      .on('GET', '/v1/host/analytics', { status: 200, body: { ...analytics, events: [] } })
+      .on('GET', '/v1/host/earnings', { status: 200, body: earnings({ payoutMethod: 'route' }) });
     const first = await renderWithProviders(<HostingScreen />, { fetchFn: api.fetch });
     expect(await screen.findByTestId('host-approved')).toBeOnTheScreen();
     expect(screen.getByText('Plot something to see insights.')).toBeOnTheScreen();
@@ -663,34 +686,211 @@ describe('hosting (F-HST-01/02, F-PAY-03)', () => {
     });
   });
 
-  it('the payout ledger itemises sales, refunds, fee and GST', async () => {
-    const ledger: PayoutLedger = {
-      items: [
-        {
-          id: '0192f3a4-5b6c-7d8e-9f01-0000000f0001',
-          eventId: EVENT_ID,
-          eventTitle: 'Pottery wheel night',
-          status: 'on_hold',
-          grossPaise: 100_000,
-          refundsPaise: 10_000,
-          platformFeePaise: 9_000,
-          gstPaise: 1_620,
-          netPaise: 79_380,
-          holdReason: 'KYC_REQUIRED',
-          createdAt: '2026-11-09T10:00:00.000Z',
-          paidAt: null,
-        },
-      ],
-      nextCursor: null,
-      totals: { paidPaise: 0, pendingPaise: 79_380 },
+  it('the earnings dashboard totals every paid plan and says where each payout stands (D-236)', async () => {
+    const plan = (over: Partial<HostPlanEarnings>): HostPlanEarnings => ({
+      eventId: EVENT_ID,
+      title: 'Pottery wheel night',
+      startsAt: '2026-11-07T12:30:00.000Z',
+      endsAt: '2026-11-07T15:30:00.000Z',
+      eventStatus: 'completed',
+      ticketsSold: 3,
+      cancelled: 1,
+      refundedPaise: 49_900,
+      grossPaise: 149_700,
+      feePaise: 9_980,
+      gstPaise: 1_796,
+      netPaise: 88_024,
+      splitSeats: 0,
+      expectedPayoutAt: '2026-11-09T15:30:00.000Z',
+      payout: null,
+      ...over,
+    });
+    const payout = {
+      id: '0192f3a4-5b6c-7d8e-9f01-0000000f0001',
+      method: 'manual' as const,
+      holdReason: null,
+      dueAt: '2026-11-09T15:30:00.000Z',
+      paidAt: null,
+      referenceMasked: null,
+      releasedAt: null,
+      carryOverPaise: 0,
+      netPaise: 88_024,
     };
-    api.on('GET', '/v1/host/payouts', { status: 200, body: ledger });
+    api.on('GET', '/v1/host/earnings', {
+      status: 200,
+      body: earnings({
+        totals: {
+          earnedPaise: 176_048,
+          paidOutPaise: 88_024,
+          pendingPaise: 88_024,
+          owedBackPaise: 0,
+        },
+        plans: [
+          plan({
+            payout: {
+              ...payout,
+              status: 'paid',
+              paidAt: '2026-11-09T10:00:00.000Z',
+              referenceMasked: '••••7781',
+            },
+          }),
+          plan({
+            eventId: OTHER_ID,
+            title: 'Chai walk',
+            payout: { ...payout, status: 'on_hold', holdReason: 'DETAILS_CHANGED' },
+          }),
+          plan({
+            eventId: THIRD_ID,
+            title: 'Salsa social',
+            eventStatus: 'published',
+            splitSeats: 2,
+          }),
+        ],
+      }),
+    });
     await renderWithProviders(<PayoutsScreen />, { fetchFn: api.fetch });
-    expect(await screen.findByTestId('payout-totals')).toHaveTextContent(
-      'Paid out: ₹0 · Coming up: ₹793.80',
+    expect(await screen.findByLabelText('Earned: ₹1,760.48')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Paid out: ₹880.24')).toBeOnTheScreen();
+    expect(screen.getByTestId(`payout-status-${EVENT_ID}`)).toHaveTextContent(
+      /Paid .* · ref ••••7781/,
     );
-    expect(screen.getByText('Finish payout setup to release this.')).toBeOnTheScreen();
-    expect(screen.getByText('You get: ₹793.80')).toBeOnTheScreen();
+    expect(screen.getByTestId(`payout-status-${OTHER_ID}`)).toHaveTextContent(
+      'On hold: Your payout details changed. Our team checks the change, then sends it.',
+    );
+    expect(screen.getByTestId(`payout-status-${THIRD_ID}`)).toHaveTextContent(
+      'Held by Cashfree until 2 days after the plan',
+    );
+    expect(screen.getAllByLabelText('Your earnings: ₹880.24').length).toBe(3);
+    expect(screen.getByTestId('payout-method')).toHaveTextContent(
+      'Bank account ••••6789 · Ravi Kumar',
+    );
+    await fireEvent.press(screen.getByTestId('edit-payout-method'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/hosting/payout-details');
+  });
+
+  it('earnings: empty and error states', async () => {
+    api.on('GET', '/v1/host/earnings', { status: 200, body: earnings({ details: null }) });
+    const first = await renderWithProviders(<PayoutsScreen />, { fetchFn: api.fetch });
+    expect(
+      await screen.findByText(
+        'No paid plans yet. Your earnings show up here once someone buys a ticket.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('payout-method')).toHaveTextContent(/^No payout method yet/);
+    await first.unmount();
+    api.on('GET', '/v1/host/earnings', {
+      status: 500,
+      body: { error: { code: 'INTERNAL', message: 'x' } },
+    });
+    await renderWithProviders(<PayoutsScreen />, { fetchFn: api.fetch });
+    expect(await screen.findByRole('button', { name: /try again/i })).toBeOnTheScreen();
+  });
+
+  it('payout details: validates bank details, confirms the number, saves', async () => {
+    api
+      .on('GET', '/v1/host/payout-details', { status: 200, body: { details: null } })
+      .on('GET', '/v1/host/earnings', { status: 200, body: earnings({ details: null }) })
+      .on('PUT', '/v1/host/payout-details', {
+        status: 200,
+        body: {
+          kind: 'bank',
+          holderName: 'Ravi Kumar',
+          masked: '••••6789',
+          ifsc: 'HDFC0001234',
+          updatedAt: '2026-11-01T10:00:00.000Z',
+          vendorStatus: null,
+        },
+      });
+    await renderWithProviders(<PayoutDetailsScreen />, { fetchFn: api.fetch });
+    await fireEvent.changeText(await screen.findByTestId('payout-holderName'), 'Ravi Kumar');
+    await fireEvent.changeText(screen.getByTestId('payout-accountNumber'), '50100123456789');
+    await fireEvent.changeText(screen.getByTestId('payout-confirm'), '50100123456780');
+    await fireEvent.changeText(screen.getByTestId('payout-ifsc'), 'hdfc0001234');
+    await fireEvent.press(screen.getByTestId('payout-save'));
+    expect(await screen.findByText('The account numbers do not match.')).toBeOnTheScreen();
+    expect(screen.queryByTestId('payout-pan')).toBeNull();
+    await fireEvent.changeText(screen.getByTestId('payout-confirm'), '50100123456789');
+    await fireEvent.changeText(screen.getByTestId('payout-ifsc'), 'HDFC1001234');
+    await fireEvent.press(screen.getByTestId('payout-save'));
+    expect(await screen.findByText('Enter an IFSC like HDFC0001234')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByTestId('payout-ifsc'), 'hdfc0001234');
+    await fireEvent.press(screen.getByTestId('payout-save'));
+    await waitFor(() => {
+      expect(mockRouter.back).toHaveBeenCalled();
+    });
+    expect(api.callsTo('PUT', '/v1/host/payout-details')[0]?.body).toEqual({
+      kind: 'bank',
+      holderName: 'Ravi Kumar',
+      accountNumber: '50100123456789',
+      ifsc: 'HDFC0001234',
+    });
+  });
+
+  it('payout details: UPI, with PAN and email when Easy Split pays automatically; a change is warned about', async () => {
+    api
+      .on('GET', '/v1/host/payout-details', {
+        status: 200,
+        body: {
+          details: {
+            kind: 'bank',
+            holderName: 'Ravi Kumar',
+            masked: '••••6789',
+            ifsc: 'HDFC0001234',
+            updatedAt: '2026-11-01T10:00:00.000Z',
+            vendorStatus: 'active',
+          },
+        },
+      })
+      .on('GET', '/v1/host/earnings', {
+        status: 200,
+        body: earnings({ payoutMethod: 'easy_split', needsVendorKyc: true }),
+      })
+      .on('PUT', '/v1/host/payout-details', (c) => ({
+        status: 200,
+        body: {
+          kind: 'upi',
+          holderName: 'Ravi Kumar',
+          masked: '••••@ybl',
+          ifsc: null,
+          updatedAt: '2026-11-01T10:00:00.000Z',
+          vendorStatus: 'pending',
+          echo: c.body,
+        },
+      }));
+    await renderWithProviders(<PayoutDetailsScreen />, { fetchFn: api.fetch });
+    expect(await screen.findByTestId('payout-change-warning')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('payout-kind-upi'));
+    await fireEvent.changeText(screen.getByTestId('payout-holderName'), 'Ravi Kumar');
+    await fireEvent.changeText(screen.getByTestId('payout-upiId'), 'ravi@ybl');
+    await fireEvent.changeText(screen.getByTestId('payout-pan'), 'abcde1234f');
+    await fireEvent.changeText(screen.getByTestId('payout-email'), 'ravi@example.com');
+    await fireEvent.press(screen.getByTestId('payout-save'));
+    await waitFor(() => {
+      expect(mockRouter.back).toHaveBeenCalled();
+    });
+    expect(api.callsTo('PUT', '/v1/host/payout-details')[0]?.body).toEqual({
+      kind: 'upi',
+      holderName: 'Ravi Kumar',
+      upiId: 'ravi@ybl',
+      pan: 'ABCDE1234F',
+      email: 'ravi@example.com',
+    });
+  });
+
+  it('hosting shows the payout method card instead of KYC with manual payouts', async () => {
+    api
+      .on('GET', '/v1/host/status', { status: 200, body: hostStatus({ canHostPaid: true }) })
+      .on('GET', '/v1/host/analytics', { status: 200, body: { ...analytics, events: [] } })
+      .on('GET', '/v1/host/earnings', {
+        status: 200,
+        body: earnings({ payoutMethod: 'easy_split', needsVendorKyc: true, details: null }),
+      });
+    await renderWithProviders(<HostingScreen />, { fetchFn: api.fetch });
+    expect(await screen.findByTestId('payout-method-card')).toBeOnTheScreen();
+    expect(screen.getByTestId('needs-payout-account')).toBeOnTheScreen();
+    expect(screen.queryByTestId('start-kyc')).toBeNull();
+    await fireEvent.press(screen.getByTestId('open-payouts'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/hosting/payouts');
   });
 
   it('approved hosts set a price and refund policy when plotting, with their share shown', async () => {

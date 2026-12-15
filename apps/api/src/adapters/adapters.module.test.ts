@@ -20,6 +20,7 @@ import { S3ObjectStorage } from './storage/s3.storage.js';
 import { FakeWeatherProvider } from './weather/fake.weather.js';
 import { OpenWeatherProvider } from './weather/openweather.js';
 import { GoogleVisionModerationProvider } from './moderation/google-vision.js';
+import { CashfreePaymentsGateway } from './payments/cashfree.payments.js';
 import { DisabledPaymentsGateway } from './payments/disabled.payments.js';
 import { FakePhoneVerifier } from './phone-auth/fake.phone-auth.js';
 import { FirebasePhoneVerifier } from './phone-auth/firebase.phone-auth.js';
@@ -61,6 +62,19 @@ describe('buildAdapters', () => {
     const off = buildAdapters(testEnv({ WEATHER_PROVIDER: 'none', PHONE_AUTH_PROVIDER: 'fake' }));
     expect(off.weather).toBeInstanceOf(NoWeatherProvider);
     expect(off.phoneAuth).toBeInstanceOf(FakePhoneVerifier);
+  });
+  it('selects Cashfree (D-236)', () => {
+    const a = buildAdapters(
+      testEnv({
+        PAYMENTS_PROVIDER: 'cashfree',
+        CASHFREE_APP_ID: 'app',
+        CASHFREE_SECRET_KEY: 'secret',
+        CASHFREE_ENV: 'production',
+      }),
+    );
+    expect(a.payments).toBeInstanceOf(CashfreePaymentsGateway);
+    expect((a.payments as CashfreePaymentsGateway).mode).toBe('production');
+    expect(a.payments.webhookHeaders.timestamp).toBe('x-webhook-timestamp');
   });
   it('uses real providers when configured', () => {
     const a = buildAdapters(

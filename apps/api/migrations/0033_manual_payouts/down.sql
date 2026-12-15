@@ -1,0 +1,24 @@
+DROP TABLE IF EXISTS payment_splits;
+ALTER TABLE payouts DROP COLUMN IF EXISTS manual_paise;
+ALTER TABLE payouts DROP COLUMN IF EXISTS released_at;
+DROP TABLE IF EXISTS payout_carry_overs;
+DROP TABLE IF EXISTS host_payout_details;
+DROP INDEX IF EXISTS payouts_paid_at_idx;
+DROP INDEX IF EXISTS payouts_manual_due_idx;
+DELETE FROM payout_transfers WHERE payout_id IN (SELECT id FROM payouts WHERE method <> 'route');
+DELETE FROM payouts WHERE method <> 'route';
+ALTER TABLE payouts DROP COLUMN IF EXISTS settlement_id;
+ALTER TABLE payouts DROP COLUMN IF EXISTS fallback_reason;
+ALTER TABLE payouts DROP COLUMN IF EXISTS scheduled_notified_at;
+ALTER TABLE payouts DROP COLUMN IF EXISTS carry_over_paise;
+ALTER TABLE payouts DROP COLUMN IF EXISTS marked_paid_by_user_id;
+ALTER TABLE payouts DROP COLUMN IF EXISTS paid_note;
+ALTER TABLE payouts DROP COLUMN IF EXISTS paid_on;
+ALTER TABLE payouts DROP COLUMN IF EXISTS paid_reference;
+ALTER TABLE payouts DROP COLUMN IF EXISTS hold_note;
+ALTER TABLE payouts DROP COLUMN IF EXISTS due_at;
+ALTER TABLE payouts DROP CONSTRAINT payouts_status_check;
+ALTER TABLE payouts ADD CONSTRAINT payouts_status_check
+  CHECK (status IN ('pending', 'on_hold', 'processing', 'paid', 'failed'));
+ALTER TABLE payouts DROP COLUMN IF EXISTS method;
+ALTER TABLE payments DROP COLUMN IF EXISTS provider_session_id;

@@ -6,6 +6,10 @@ import {
   EventAnalytics,
   HostAccount,
   HostAnalytics,
+  HostEarnings,
+  type PayoutDetailsBody,
+  PayoutDetailsState,
+  PayoutDetailsView,
   HostApplication,
   HostStatus,
   PaymentList,
@@ -36,6 +40,8 @@ export const PAY_KEYS = {
   analytics: ['host', 'analytics'] as const,
   eventAnalytics: (id: string) => ['host', 'analytics', id] as const,
   payouts: ['host', 'payouts'] as const,
+  earnings: ['host', 'earnings'] as const,
+  payoutDetails: ['host', 'payout-details'] as const,
 };
 
 /** Polls while the bank has not answered yet (only verified webhooks change the status). */
@@ -225,5 +231,41 @@ export function usePayouts() {
         { signal },
       ),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+}
+
+// ---------- host earnings and payout details (D-236) ----------
+
+export function useHostEarnings(enabled = true) {
+  const { client } = useApi();
+  return useQuery({
+    queryKey: PAY_KEYS.earnings,
+    enabled,
+    queryFn: ({ signal }) => client.request('/v1/host/earnings', HostEarnings, { signal }),
+  });
+}
+
+export function usePayoutDetails() {
+  const { client } = useApi();
+  return useQuery({
+    queryKey: PAY_KEYS.payoutDetails,
+    queryFn: ({ signal }) =>
+      client.request('/v1/host/payout-details', PayoutDetailsState, { signal }),
+  });
+}
+
+export function useSetPayoutDetails() {
+  const { client } = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: PayoutDetailsBody) =>
+      client.request('/v1/host/payout-details', PayoutDetailsView, {
+        method: 'PUT',
+        body,
+        idempotencyKey: idem('payout-details'),
+      }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: PAY_KEYS.host });
+    },
   });
 }

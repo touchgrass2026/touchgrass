@@ -49,6 +49,21 @@ const adminLoginCsp = cspFor({
   frame: ['https://www.google.com', 'https://recaptcha.google.com', 'https://*.firebaseapp.com'],
 });
 
+/**
+ * The web checkout (D-236) alone loads Cashfree's JS SDK and opens its checkout in a frame: the SDK host for the
+ * script, Cashfree's sandbox and production API hosts for its requests and frames.
+ */
+const CASHFREE = [
+  'https://sdk.cashfree.com',
+  'https://sandbox.cashfree.com',
+  'https://api.cashfree.com',
+];
+const checkoutCsp = cspFor({
+  script: ['https://sdk.cashfree.com'],
+  connect: CASHFREE,
+  frame: CASHFREE,
+});
+
 const securityHeaders = [
   { key: 'Content-Security-Policy', value: cspFor() },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -70,6 +85,7 @@ const config: NextConfig = {
         source: '/admin/login',
         headers: [{ key: 'Content-Security-Policy', value: adminLoginCsp }],
       },
+      { source: '/pay/:path*', headers: [{ key: 'Content-Security-Policy', value: checkoutCsp }] },
     ]);
   },
 };

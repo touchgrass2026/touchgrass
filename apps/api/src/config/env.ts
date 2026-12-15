@@ -92,7 +92,23 @@ export const EnvSchema = z
       .optional(),
 
     // `disabled`: free plans only (D-165), allowed in production; no tickets can be sold.
-    PAYMENTS_PROVIDER: z.enum(['fake', 'razorpay', 'disabled']).default('fake'),
+    PAYMENTS_PROVIDER: z.enum(['fake', 'razorpay', 'cashfree', 'disabled']).default('fake'),
+    /** Cashfree Payment Gateway (D-236): App ID and Secret Key from the Cashfree dashboard (Developers → API keys). */
+    CASHFREE_APP_ID: z.string().optional(),
+    CASHFREE_SECRET_KEY: z.string().optional(),
+    /** `sandbox` (test keys, sandbox.cashfree.com) or `production` (live keys, api.cashfree.com). */
+    CASHFREE_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
+    /**
+     * How hosts are paid (D-236): `route` (Razorpay Route transfers) or `manual` (an admin sends a bank transfer or
+     * UPI payment and records its reference). Unset: `route` with Razorpay, `manual` otherwise (Cashfree has no Route).
+     */
+    PAYOUT_METHOD: z.enum(['route', 'manual']).optional(),
+    /**
+     * Seals hosts' bank account numbers and UPI IDs at rest (AES-256-GCM, D-236). Any random string of 32+
+     * characters (`openssl rand -base64 48`). Required in production when payments are on; changing it makes the
+     * stored details unreadable (hosts re-enter them).
+     */
+    PAYOUT_DETAILS_KEY: z.string().min(32).optional(),
     RAZORPAY_KEY_ID: z.string().optional(),
     RAZORPAY_KEY_SECRET: z.string().optional(),
     RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
@@ -180,6 +196,22 @@ export const EnvSchema = z
       ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RAZORPAY_WEBHOOK_SECRET'],
       'PAYMENTS_PROVIDER=razorpay',
     );
+    requireKeys(
+      env.PAYMENTS_PROVIDER === 'cashfree',
+      ['CASHFREE_APP_ID', 'CASHFREE_SECRET_KEY'],
+      'PAYMENTS_PROVIDER=cashfree',
+    );
+    if (env.PAYMENTS_PROVIDER === 'cashfree' && env.PAYOUT_METHOD === 'route')
+      ctx.addIssue({
+        code: 'custom',
+        path: ['PAYOUT_METHOD'],
+        message: 'PAYOUT_METHOD=route needs Razorpay Route; Cashfree payouts are manual',
+      });
+    requireKeys(
+      env.NODE_ENV === 'production' && env.PAYMENTS_PROVIDER !== 'disabled',
+      ['PAYOUT_DETAILS_KEY'],
+      'payments are on in production',
+    );
     requireKeys(env.MAPS_PROVIDER === 'google', ['GOOGLE_MAPS_API_KEY'], 'MAPS_PROVIDER=google');
     requireKeys(
       env.MODERATION_PROVIDER === 'google-vision',
@@ -234,6 +266,23 @@ export const EnvSchema = z
   });
 
 export type Env = z.infer<typeof EnvSchema>;
+
+/** How hosts are paid (D-236): Route only with Razorpay, unless set explicitly. */
+export function payoutMethodOf(
+  env: Pick<Env, 'PAYOUT_METHOD' | 'PAYMENTS_PROVIDER'>,
+): 'route' | 'manual' {
+  return env.PAYOUT_METHOD ?? (env.PAYMENTS_PROVIDER === 'razorpay' ? 'route' : 'manual');
+}
+
+/** Development and tests only (production requires PAYOUT_DETAILS_KEY, see the refinement above). */
+export const DEV_PAYOUT_DETAILS_KEY = 'touchgrass-development-payout-details-key-not-a-secret';
+
+export function payoutDetailsKeyOf(env: Pick<Env, 'PAYOUT_DETAILS_KEY' | 'NODE_ENV'>): string {
+  if (env.PAYOUT_DETAILS_KEY) return env.PAYOUT_DETAILS_KEY;
+  if (env.NODE_ENV === 'production')
+    throw new Error('PAYOUT_DETAILS_KEY is required in production');
+  return DEV_PAYOUT_DETAILS_KEY;
+}
 
 export class EnvValidationError extends Error {
   constructor(public readonly issues: string[]) {

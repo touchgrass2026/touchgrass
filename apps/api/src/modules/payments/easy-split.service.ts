@@ -1,0 +1,180 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { feeBreakdown } from '@touchgrass/shared';
+import { and, asc, eq, inArray, lte, sql } from 'drizzle-orm';
+import { PaymentsGateway } from '../../adapters/payments/payments.port.js';
+import { DB, type Database } from '../../infra/database/database.module.js';
+import { payments, paymentSplits } from '../../infra/database/schema/index.js';
+import { EventStore } from '../events/event-store.service.js';
+import { AppSettingsService } from '../platform/app-settings.service.js';
+import { paidPlanBlock, splitRetryAt, SPLIT_WAIT_MS } from './payment.policy.js';
+import { PayoutDetailsService } from './payout-details.service.js';
+import { PayoutsService } from './payouts.service.js';
+import { TICKET_KINDS } from './payments.service.js';
+
+type SplitRow = typeof paymentSplits.$inferSelect;
+
+/**
+ * Easy Split, fully automatic (D-236). When a paid seat's payment is verified, its host share (ticket price minus
+ * the platform fee and GST on it, D-069) is split to the host's Cashfree vendor account at least two minutes
+ * later (Cashfree's rule), retried with backoff until the order split delay runs out; Cashfree's Defer Settlement
+ * then holds it until the plan's payout releases it. A payment that could not be split in time is paid by hand.
+ */
+@Injectable()
+export class EasySplitService {
+  private readonly logger = new Logger(EasySplitService.name);
+
+  constructor(
+    @Inject(DB) private readonly db: Database,
+    private readonly gateway: PaymentsGateway,
+    private readonly payouts: PayoutsService,
+    private readonly details: PayoutDetailsService,
+    private readonly store: EventStore,
+    private readonly settings: AppSettingsService,
+  ) {}
+
+  /** `payment.captured` (worker): queue the seat's split when Easy Split is on and the host's vendor is active. */
+  async schedule(paymentId: string, now: Date = new Date()): Promise<boolean> {
+    const [p] = await this.db.select().from(payments).where(eq(payments.id, paymentId));
+    if (
+      !p?.providerOrderId ||
+      !p.capturedAt ||
+      p.method === 'credit' ||
+      !(TICKET_KINDS as readonly string[]).includes(p.kind)
+    )
+      return false;
+    if ((await this.payouts.newPayoutMethod()) !== 'easy_split') return false;
+    const hosts = await this.store.hosts(p.eventId);
+    const core = await this.store.core(p.eventId);
+    const hostId = hosts.find((h) => h.role === 'host')?.userId ?? core?.creatorUserId;
+    if (!hostId) return false;
+    const vendor = await this.details.vendorOf(hostId);
+    if (vendor.status !== 'active' || !vendor.vendorId) return false;
+    const share = feeBreakdown(p.amountPaise, p.feeBps).hostNetPaise;
+    if (share <= 0) return false;
+    const delayHours = await this.settings.get('cashfree_split_delay_hours');
+    const inserted = await this.db
+      .insert(paymentSplits)
+      .values({
+        paymentId: p.id,
+        eventId: p.eventId,
+        hostUserId: hostId,
+        vendorId: vendor.vendorId,
+        providerOrderId: p.providerOrderId,
+        amountPaise: share,
+        status: 'pending',
+        nextAttemptAt: new Date(Math.max(now.getTime(), p.capturedAt.getTime() + SPLIT_WAIT_MS)),
+        deadlineAt: new Date(p.capturedAt.getTime() + delayHours * 3_600_000),
+      })
+      .onConflictDoNothing()
+      .returning({ id: paymentSplits.paymentId });
+    return inserted.length > 0;
+  }
+
+  /** Every minute: splits whose time came. Past the deadline they expire (the payout pays that seat by hand). */
+  async runDue(now: Date = new Date()): Promise<number> {
+    const due = await this.db
+      .select()
+      .from(paymentSplits)
+      .where(
+        and(
+          inArray(paymentSplits.status, ['pending', 'failed']),
+          lte(paymentSplits.nextAttemptAt, now),
+        ),
+      )
+      .orderBy(asc(paymentSplits.nextAttemptAt))
+      .limit(100);
+    for (const s of due) await this.attempt(s, now);
+    return due.length;
+  }
+
+  private async attempt(s: SplitRow, now: Date): Promise<void> {
+    if (now.getTime() >= s.deadlineAt.getTime()) {
+      await this.db
+        .update(paymentSplits)
+        .set({ status: 'expired' })
+        .where(eq(paymentSplits.paymentId, s.paymentId));
+      return;
+    }
+    // A refund before the split (a cancel inside the window) leaves less to split; a full one, nothing.
+    const [p] = await this.db.select().from(payments).where(eq(payments.id, s.paymentId));
+    const kept = p ? Math.max(0, p.amountPaise - p.refundedPaise) : 0;
+    const amount = p ? feeBreakdown(kept, p.feeBps).hostNetPaise : 0;
+    if (amount <= 0) {
+      await this.db
+        .update(paymentSplits)
+        .set({ status: 'expired', lastError: 'Refunded before the split' })
+        .where(eq(paymentSplits.paymentId, s.paymentId));
+      return;
+    }
+    try {
+      await this.gateway.splitPayment({
+        providerOrderId: s.providerOrderId,
+        vendorId: s.vendorId,
+        amountPaise: amount,
+        tags: { paymentId: s.paymentId, eventId: s.eventId },
+        idempotencyKey: `split-${s.paymentId}`,
+      });
+      await this.db
+        .update(paymentSplits)
+        .set({ status: 'split', splitAt: now, amountPaise: amount, lastError: null })
+        .where(eq(paymentSplits.paymentId, s.paymentId));
+    } catch (err) {
+      this.logger.warn(`Split for payment ${s.paymentId} failed: ${String(err)}`);
+      await this.db
+        .update(paymentSplits)
+        .set({
+          status: 'failed',
+          attempts: s.attempts + 1,
+          nextAttemptAt: splitRetryAt(now, s.attempts + 1),
+          lastError: String(err).slice(0, 500),
+        })
+        .where(eq(paymentSplits.paymentId, s.paymentId));
+    }
+  }
+
+  async forEvent(eventId: string): Promise<SplitRow[]> {
+    return this.db.select().from(paymentSplits).where(eq(paymentSplits.eventId, eventId));
+  }
+
+  async forEvents(eventIds: string[]): Promise<SplitRow[]> {
+    if (eventIds.length === 0) return [];
+    return this.db.select().from(paymentSplits).where(inArray(paymentSplits.eventId, eventIds));
+  }
+
+  /** Splits still failing with under six hours to their deadline (the console's alert). */
+  async failingNearDeadline(now: Date = new Date()): Promise<number> {
+    const [row] = await this.db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(paymentSplits)
+      .where(
+        and(
+          eq(paymentSplits.status, 'failed'),
+          lte(paymentSplits.deadlineAt, new Date(now.getTime() + 6 * 3_600_000)),
+        ),
+      );
+    return row?.n ?? 0;
+  }
+
+  /**
+   * The paid-plan gate (EventHooks): a plan can be sold at most `max_paid_sale_days` ahead (Cashfree defers vendor
+   * settlement for a fixed number of days), and with Easy Split on the host needs an active vendor account.
+   */
+  async paidPlanBlock(
+    userId: string,
+    startsAt: Date,
+    now: Date = new Date(),
+  ): Promise<string | null> {
+    const [maxDays, method, vendor] = await Promise.all([
+      this.settings.get('max_paid_sale_days'),
+      this.payouts.newPayoutMethod(),
+      this.details.vendorOf(userId),
+    ]);
+    return paidPlanBlock({
+      startsAt,
+      now,
+      maxDays,
+      easySplit: method === 'easy_split',
+      vendorActive: vendor.status === 'active',
+    });
+  }
+}

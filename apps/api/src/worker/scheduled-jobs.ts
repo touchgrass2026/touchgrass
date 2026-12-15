@@ -18,6 +18,8 @@ import { GamificationService } from '../modules/gamification/gamification.servic
 import { GamificationHandlers } from '../modules/gamification/gamification.handlers.js';
 import { RecapsService } from '../modules/gamification/recaps.service.js';
 import { PaymentsService } from '../modules/payments/payments.service.js';
+import { EasySplitService } from '../modules/payments/easy-split.service.js';
+import { ManualPayoutsService } from '../modules/payments/manual-payouts.service.js';
 import { PayoutsService } from '../modules/payments/payouts.service.js';
 import { RefundsService } from '../modules/payments/refunds.service.js';
 import { WebhooksService } from '../modules/payments/webhooks.service.js';
@@ -57,6 +59,8 @@ export class ScheduledJobs {
     private readonly payments: PaymentsService,
     private readonly refunds: RefundsService,
     private readonly payouts: PayoutsService,
+    private readonly manualPayouts: ManualPayoutsService,
+    private readonly easySplit: EasySplitService,
     private readonly webhooks: WebhooksService,
     private readonly reliability: ReliabilityService,
     private readonly availability: AvailabilityService,
@@ -125,6 +129,14 @@ export class ScheduledJobs {
       { id: 'payments.webhook-sweep', pattern: '*/5 * * * *', run: () => this.webhooks.sweep() },
       { id: 'payouts.create-due', pattern: '19 * * * *', run: () => this.payouts.createDue() },
       { id: 'payouts.execute', pattern: '*/15 * * * *', run: () => this.payouts.executeDue() },
+      // Easy Split: each paid seat's split, minutes after its payment, retried until its deadline (D-236).
+      { id: 'payouts.run-splits', pattern: '* * * * *', run: () => this.easySplit.runDue() },
+      // Manual payouts become due, Easy Split ones are released to Cashfree (D-236).
+      {
+        id: 'payouts.advance-due',
+        pattern: '7,22,37,52 * * * *',
+        run: () => this.manualPayouts.advanceDue(),
+      },
       {
         id: 'reliability.recompute',
         pattern: '47 3 * * *',

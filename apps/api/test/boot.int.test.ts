@@ -51,6 +51,8 @@ describe('process wiring', () => {
         'payments.webhook-sweep',
         'payouts.create-due',
         'payouts.execute',
+        'payouts.run-splits',
+        'payouts.advance-due',
         'reliability.recompute',
         'availability.sweep',
         'crews.generate-sessions',

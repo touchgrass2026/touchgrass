@@ -1,0 +1,24 @@
+{
+  "data": {
+    "merchant_id": "CF_TEST_MERCHANT",
+    "merchant_vendor_id": "{{vendor_id}}",
+    "email": "host@example.com",
+    "updated_status": "{{status}}",
+    "past_status": "IN_BENE_CREATION",
+    "account_holder": "Ravi Kumar",
+    "phone": "9000010003",
+    "name": "Ravi Kumar",
+    "product_type": "PG",
+    "max_split": null,
+    "account_number": "XXXXXXXX6789",
+    "ifsc": "HDFC0001234",
+    "dashboard_access": false,
+    "vpa": null,
+    "account_type": "INDIVIDUAL",
+    "business_type": null,
+    "updated_by": "AUTOMATED",
+    "document_status": { "PAN": "VERIFIED" }
+  },
+  "event_time": "2026-12-15T15:10:37+05:30",
+  "type": "VENDOR_STATUS_UPDATE"
+}

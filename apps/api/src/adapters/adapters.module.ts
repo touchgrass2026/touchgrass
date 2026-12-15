@@ -14,6 +14,7 @@ import { FakeModerationProvider } from './moderation/fake.moderation.js';
 import { GoogleVisionModerationProvider } from './moderation/google-vision.js';
 import { ModerationProvider } from './moderation/moderation.port.js';
 import { RekognitionModerationProvider } from './moderation/rekognition.js';
+import { CashfreePaymentsGateway } from './payments/cashfree.payments.js';
 import { DisabledPaymentsGateway } from './payments/disabled.payments.js';
 import { FakePaymentsGateway } from './payments/fake.payments.js';
 import { PaymentsGateway } from './payments/payments.port.js';
@@ -80,9 +81,15 @@ export function buildAdapters(env: Env): AdapterInstances {
             keySecret: required(env.RAZORPAY_KEY_SECRET, 'RAZORPAY_KEY_SECRET'),
             webhookSecret: required(env.RAZORPAY_WEBHOOK_SECRET, 'RAZORPAY_WEBHOOK_SECRET'),
           })
-        : env.PAYMENTS_PROVIDER === 'disabled'
-          ? new DisabledPaymentsGateway()
-          : new FakePaymentsGateway(),
+        : env.PAYMENTS_PROVIDER === 'cashfree'
+          ? new CashfreePaymentsGateway({
+              appId: required(env.CASHFREE_APP_ID, 'CASHFREE_APP_ID'),
+              secretKey: required(env.CASHFREE_SECRET_KEY, 'CASHFREE_SECRET_KEY'),
+              env: env.CASHFREE_ENV,
+            })
+          : env.PAYMENTS_PROVIDER === 'disabled'
+            ? new DisabledPaymentsGateway()
+            : new FakePaymentsGateway(),
     push:
       env.PUSH_PROVIDER === 'expo'
         ? new ExpoPushSender(env.EXPO_ACCESS_TOKEN)

@@ -47,6 +47,7 @@ export const ADMIN_NAV: {
   { group: 'content', section: 'challenges', href: '/admin/challenges', label: t.challenges },
   { group: 'content', section: 'feedback', href: '/admin/feedback', label: t.feedback },
   { group: 'plans', section: 'payments', href: '/admin/payments', label: t.payments },
+  { group: 'plans', section: 'payments', href: '/admin/finance', label: t.finance.title },
   { group: 'growth', section: 'inviteCodes', href: '/admin/invite-codes', label: t.inviteCodes },
   { group: 'growth', section: 'waitlist', href: '/admin/waitlist', label: t.waitlist.title },
   { group: 'growth', section: 'network', href: '/admin/network', label: t.network.title },

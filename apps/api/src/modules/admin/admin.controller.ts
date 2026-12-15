@@ -26,9 +26,11 @@ import {
   PaginationQuery,
   paginated,
   UpdateAppSettingBody,
+  PAYOUT_METHOD_SETTING,
   UpdateFeatureFlagBody,
 } from '@touchgrass/shared';
 import { z } from 'zod';
+import { PaymentsGateway } from '../../adapters/payments/payments.port.js';
 import { CurrentUser, Roles } from '../../common/auth/decorators.js';
 import { AppError } from '../../common/errors/app-error.js';
 import type { AuthPrincipal } from '../../common/http/request-context.js';
@@ -59,6 +61,7 @@ export class AdminController {
     private readonly settings: AppSettingsService,
     private readonly audit: AuditService,
     private readonly moderation: ModerationService,
+    private readonly gateway: PaymentsGateway,
   ) {}
 
   @Get('invite-codes')
@@ -175,6 +178,15 @@ export class AdminController {
     @Param('key', new ZodPipe(AppSettingKey)) key: Dto.AppSettingKey,
     @Body(new ZodPipe(UpdateAppSettingBody)) body: Dto.UpdateAppSettingBody,
   ): Promise<{ key: AppSettingKey; value: number }> {
+    // Easy Split needs a gateway that splits (Cashfree, or the fake in development), D-236.
+    if (key === 'payout_method') {
+      if (!(Object.values(PAYOUT_METHOD_SETTING) as number[]).includes(body.value))
+        throw new AppError('VALIDATION_FAILED', 'payout_method is 0 (manual) or 1 (Easy Split)');
+      if (body.value === PAYOUT_METHOD_SETTING.easy_split && !this.gateway.supportsSplits)
+        throw new AppError('CONFLICT', 'Easy Split needs PAYMENTS_PROVIDER=cashfree', {
+          reason: 'SPLITS_UNSUPPORTED',
+        });
+    }
     await this.db.transaction(async (tx) => {
       await this.settings.set(key, body.value, tx);
       await this.audit.record(

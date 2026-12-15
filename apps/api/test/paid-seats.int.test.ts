@@ -51,7 +51,7 @@ const PRICE = 50_000;
 /** Plans with an open fake-headcount flag (the at-event door tools register the real source). */
 
 beforeAll(async () => {
-  h = await createHarness({ payments: gateway });
+  h = await createHarness({ payments: gateway }, { PAYOUT_METHOD: 'route' });
   const s = await signIn(h);
   await onboard(h, s.accessToken);
   await h.app.get(UsersService).grantRole(s.user.id, 'admin', null);

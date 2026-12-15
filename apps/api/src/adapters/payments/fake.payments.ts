@@ -14,7 +14,10 @@ import {
   type ProviderRefund,
   type RefundInput,
   type DirectTransferInput,
+  type SplitInput,
   type TransferInput,
+  type VendorInput,
+  type VendorStatus,
 } from './payments.port.js';
 
 export const FAKE_WEBHOOK_SECRET = 'fake-razorpay-webhook-secret';
@@ -39,6 +42,46 @@ export class FakePaymentsGateway extends PaymentsGateway {
   readonly transfers = new Map<string, TransferInput | DirectTransferInput>();
   readonly accounts = new Map<string, LinkedAccountInput>();
   readonly links = new Map<string, CreatePaymentLinkInput>();
+  /** Easy Split, played like Cashfree (D-236): vendors, splits by order, settlements. */
+  override readonly supportsSplits = true;
+  readonly vendors = new Map<string, VendorInput>();
+  readonly splits = new Map<string, SplitInput>();
+  /** Orders whose split the fake refuses, as Cashfree would for an invalid vendor. */
+  readonly failSplits = new Set<string>();
+
+  override upsertVendor(input: VendorInput, _existing: boolean): Promise<{ status: VendorStatus }> {
+    this.vendors.set(input.vendorId, input);
+    this.settleLater(() => this.simulateVendorStatus(input.vendorId, 'active'));
+    return Promise.resolve({ status: 'pending' });
+  }
+
+  readonly releases = new Map<string, Date>();
+  readonly debits: { vendorId: string; amountPaise: number; remark: string }[] = [];
+
+  override releaseSplit(input: {
+    providerOrderId: string;
+    vendorId: string;
+    at: Date;
+  }): Promise<void> {
+    this.releases.set(input.providerOrderId, input.at);
+    return Promise.resolve();
+  }
+
+  override debitVendor(input: {
+    vendorId: string;
+    amountPaise: number;
+    remark: string;
+  }): Promise<void> {
+    this.debits.push(input);
+    return Promise.resolve();
+  }
+
+  override splitPayment(input: SplitInput): Promise<void> {
+    if (this.failSplits.has(input.providerOrderId))
+      return Promise.reject(new Error(`Fake split refused for ${input.providerOrderId}`));
+    this.splits.set(input.providerOrderId, input);
+    return Promise.resolve();
+  }
 
   createOrder(input: CreateOrderInput): Promise<ProviderOrder> {
     const orderId = id('order');
@@ -47,6 +90,7 @@ export class FakePaymentsGateway extends PaymentsGateway {
       providerOrderId: orderId,
       amountPaise: input.amountPaise,
       currency: 'INR',
+      sessionId: `session_${orderId}`,
     });
   }
 
@@ -84,12 +128,55 @@ export class FakePaymentsGateway extends PaymentsGateway {
     return Promise.resolve({ providerTransferId: transferId });
   }
 
-  verifyWebhookSignature(rawBody: string, signature: string): boolean {
+  verifyWebhookSignature(rawBody: string, signature: string, _timestamp?: string): boolean {
     return constantTimeEqualHex(hmacSha256Hex(FAKE_WEBHOOK_SECRET, rawBody), signature);
   }
 
   parseWebhook(rawBody: string): PaymentWebhookEvent {
+    const body = JSON.parse(rawBody) as {
+      event?: string;
+      payload?: { vendor?: { entity?: Record<string, string | number | undefined> } };
+    };
+    const vendor = body.payload?.vendor?.entity;
+    if (body.event?.startsWith('vendor.') && vendor)
+      return {
+        type: body.event as PaymentWebhookEvent['type'],
+        rawType: body.event,
+        vendorId: vendor.id as string,
+        vendorStatus: vendor.status as VendorStatus | undefined,
+        settlementId: vendor.settlement_id as string | undefined,
+        utr: vendor.utr as string | undefined,
+        settledTill: vendor.settled_till as string | undefined,
+        amountPaise: vendor.amount as number | undefined,
+      };
     return parseRazorpayWebhook(rawBody);
+  }
+
+  simulateVendorStatus(vendorId: string, status: VendorStatus): SimulatedWebhook {
+    return this.sign('vendor.status', { vendor: { entity: { id: vendorId, status } } });
+  }
+
+  /** Cashfree settled the vendor's splits up to `settledTill` into their bank. */
+  simulateVendorSettlement(
+    vendorId: string,
+    outcome: 'processed' | 'failed',
+    utr: string,
+    settledTill: Date = new Date(),
+  ): SimulatedWebhook {
+    const amount = [...this.splits.values()]
+      .filter((s) => s.vendorId === vendorId)
+      .reduce((n, s) => n + s.amountPaise, 0);
+    return this.sign(`vendor.settlement.${outcome}`, {
+      vendor: {
+        entity: {
+          id: vendorId,
+          settlement_id: id('stl'),
+          utr,
+          settled_till: settledTill.toISOString(),
+          amount,
+        },
+      },
+    });
   }
 
   /**

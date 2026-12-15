@@ -20,6 +20,7 @@ import { CheckInSignals } from './check-in-signals.js';
 import { DisputesService } from './disputes.service.js';
 import { PaidSeatsService } from './paid-seats.service.js';
 import {
+  AdminFinanceController,
   AdminPaymentsController,
   CheckoutPageController,
   EventCheckoutController,
@@ -30,6 +31,10 @@ import {
 import { PaymentsHandlers } from './payments.handlers.js';
 import { PaymentCredits } from './payment-credits.js';
 import { PaymentsService } from './payments.service.js';
+import { EasySplitService } from './easy-split.service.js';
+import { FinanceService } from './finance.service.js';
+import { ManualPayoutsService } from './manual-payouts.service.js';
+import { PayoutDetailsService } from './payout-details.service.js';
 import { PayoutsService } from './payouts.service.js';
 import { RefundsService } from './refunds.service.js';
 import {
@@ -64,6 +69,7 @@ import { WebhooksService } from './webhooks.service.js';
     WebhooksController,
     HostPayoutsController,
     AdminPaymentsController,
+    AdminFinanceController,
     EventTicketsController,
     TicketTransfersController,
     PaymentDisputesController,
@@ -75,6 +81,10 @@ import { WebhooksService } from './webhooks.service.js';
     PaymentsService,
     RefundsService,
     PayoutsService,
+    PayoutDetailsService,
+    ManualPayoutsService,
+    EasySplitService,
+    FinanceService,
     TransfersService,
     PaidSeatsService,
     DisputesService,
@@ -88,6 +98,8 @@ import { WebhooksService } from './webhooks.service.js';
     PaymentsService,
     RefundsService,
     PayoutsService,
+    ManualPayoutsService,
+    EasySplitService,
     WebhooksService,
     PaymentsHandlers,
   ],
@@ -107,6 +119,8 @@ export class PaymentsModule implements OnModuleInit {
     private readonly hooks: EventHooks,
     private readonly plusOnes: PlusOneClaimService,
     private readonly accountData: AccountDataRegistry,
+    private readonly payoutDetails: PayoutDetailsService,
+    private readonly easySplit: EasySplitService,
   ) {}
 
   onModuleInit(): void {
@@ -114,6 +128,7 @@ export class PaymentsModule implements OnModuleInit {
       viewerPayment: (userId, eventId) => this.payments.viewerPayment(userId, eventId),
       hasPayments: (eventId) => this.payments.hasPayments(eventId),
       depositRequired: (eventId) => this.paidSeats.depositRequired(eventId),
+      paidPlanBlock: (userId, startsAt) => this.easySplit.paidPlanBlock(userId, startsAt),
     });
     // Claiming a paid +1 seat moves its ticket into the claimer's name, in the claim's transaction (D-229).
     this.plusOnes.onRedeem((tx, claim) => this.paidSeats.onPlusOneClaimed(tx, claim));
@@ -122,12 +137,14 @@ export class PaymentsModule implements OnModuleInit {
       export: async (userId) => ({
         ...(await this.payments.exportFor(userId)),
         ...(await this.payouts.exportFor(userId)),
+        ...(await this.payoutDetails.exportFor(userId)),
         ...(await this.transfers.exportFor(userId)),
         ...(await this.disputes.exportFor(userId)),
       }),
       erase: async (userId, tx) => {
         await this.payments.eraseFor(userId, tx);
         await this.payouts.eraseFor(userId, tx);
+        await this.payoutDetails.eraseFor(userId, tx);
         await this.transfers.eraseFor(userId, tx);
         await this.disputes.eraseFor(userId, tx);
         return undefined;

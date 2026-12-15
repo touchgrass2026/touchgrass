@@ -255,11 +255,19 @@ export function allocateTransfers(
   return out;
 }
 
-export type PayoutHold = 'HEADCOUNT_FLAG' | 'DISPUTE_OPEN' | 'NO_CHECK_INS' | 'KYC_REQUIRED';
+export type PayoutHold =
+  | 'HEADCOUNT_FLAG'
+  | 'DISPUTE_OPEN'
+  | 'NO_CHECK_INS'
+  | 'KYC_REQUIRED'
+  | 'MISSING_PAYOUT_DETAILS'
+  | 'DETAILS_CHANGED'
+  | 'ADMIN_HOLD';
 
 /**
  * Why a payout waits: open headcount flags or disputes need an admin, and so do paid seats with no check-ins at
- * all (a broken door scanner looks the same as a plan that never happened); a payout account needs KYC.
+ * all (a broken door scanner looks the same as a plan that never happened); a Route account needs KYC, a manual
+ * or Easy Split payout needs the host's payout details (D-236).
  */
 export function payoutHold(i: {
   openFlags: number;
@@ -268,16 +276,30 @@ export function payoutHold(i: {
   checkedInSeats: number;
   accountActive: boolean;
   netPaise: number;
+  /** Non-route payouts (D-236): whether the host saved a bank account or UPI ID. */
+  method?: 'route' | 'manual' | 'easy_split';
+  hasPayoutDetails?: boolean;
 }): PayoutHold | null {
   if (i.openFlags > 0) return 'HEADCOUNT_FLAG';
   if (i.openDisputes > 0) return 'DISPUTE_OPEN';
   if (i.paidSeats > 0 && i.checkedInSeats === 0) return 'NO_CHECK_INS';
+  if (i.method !== undefined && i.method !== 'route')
+    return i.netPaise > 0 && !i.hasPayoutDetails ? 'MISSING_PAYOUT_DETAILS' : null;
   if (i.netPaise > 0 && !i.accountActive) return 'KYC_REQUIRED';
   return null;
 }
 
-/** Holds an admin clears (KYC clears itself on activation). */
-export const REVIEW_HOLDS: readonly string[] = ['HEADCOUNT_FLAG', 'DISPUTE_OPEN', 'NO_CHECK_INS'];
+/**
+ * Holds an admin clears. KYC clears itself on activation and missing payout details when the host adds them; a
+ * change of payout details while a payout waits needs an admin to confirm it (fraud guard, D-236).
+ */
+export const REVIEW_HOLDS: readonly string[] = [
+  'HEADCOUNT_FLAG',
+  'DISPUTE_OPEN',
+  'NO_CHECK_INS',
+  'DETAILS_CHANGED',
+  'ADMIN_HOLD',
+];
 
 export type PayoutReviewBlock = 'NOT_HELD' | 'DISPUTE_OPEN' | 'ABOVE_MAX' | 'ALREADY_SENT';
 
@@ -299,8 +321,253 @@ export function adjustBlock(i: {
   maxNetPaise: number;
   transfersSent: number;
 }): PayoutReviewBlock | null {
-  if (!['on_hold', 'pending', 'failed'].includes(i.status) || i.transfersSent > 0)
+  if (
+    !['on_hold', 'pending', 'failed', 'scheduled', 'due'].includes(i.status) ||
+    i.transfersSent > 0
+  )
     return 'ALREADY_SENT';
   if (i.netPaise > i.maxNetPaise) return 'ABOVE_MAX';
   return null;
+}
+
+// ---------- manual and Easy Split payouts (D-236) ----------
+
+const HOUR_MS = 3_600_000;
+const IST_OFFSET_MS = 330 * 60_000;
+
+/**
+ * When a manual payout must reach the host: the plan's end plus `payout_due_hours`, never before the payout is
+ * frozen (`payout_delay_hours` after the end).
+ */
+export function payoutDueAt(endsAt: Date, dueHours: number, delayHours: number): Date {
+  return new Date(endsAt.getTime() + Math.max(dueHours, delayHours) * HOUR_MS);
+}
+
+/** Start of the IST calendar day containing `at`. */
+export function istDayStart(at: Date): Date {
+  const local = at.getTime() + IST_OFFSET_MS;
+  return new Date(local - (local % (24 * HOUR_MS)) - IST_OFFSET_MS);
+}
+
+/** A frozen manual payout is `scheduled` until its due time, then `due`. */
+export function manualStatus(dueAt: Date, now: Date): 'scheduled' | 'due' {
+  return now.getTime() >= dueAt.getTime() ? 'due' : 'scheduled';
+}
+
+/**
+ * How pressing an unpaid manual payout is: not due yet, due today (IST), or overdue (it was due before today).
+ * Null for anything not waiting on an admin's transfer.
+ */
+export function payoutUrgency(
+  status: string,
+  dueAt: Date | null,
+  now: Date,
+): 'scheduled' | 'due_today' | 'overdue' | null {
+  if (!dueAt || !['scheduled', 'due'].includes(status)) return null;
+  if (now.getTime() < dueAt.getTime()) return 'scheduled';
+  return dueAt.getTime() < istDayStart(now).getTime() ? 'overdue' : 'due_today';
+}
+
+export type MarkPaidBlock = 'NOT_MANUAL' | 'NOT_PAYABLE';
+
+/**
+ * Only a manual payout, or the manual part of an Easy Split one, that is scheduled or due can be marked as sent
+ * (held ones are released first).
+ */
+export function markPaidBlock(i: {
+  method: string;
+  status: string;
+  manualPaise?: number;
+}): MarkPaidBlock | null {
+  if (i.method === 'route' || (i.method === 'easy_split' && (i.manualPaise ?? 0) <= 0))
+    return 'NOT_MANUAL';
+  if (!['scheduled', 'due'].includes(i.status)) return 'NOT_PAYABLE';
+  return null;
+}
+
+/** An admin can hold anything not yet sent. */
+export function adminHoldAllowed(i: { method: string; status: string }): boolean {
+  return i.method !== 'route' && ['scheduled', 'due'].includes(i.status);
+}
+
+/**
+ * Changing payout details while a payout is frozen and unsent puts it on hold for an admin (someone with the
+ * host's phone must not be able to redirect money already owed). The first details ever saved release a
+ * MISSING_PAYOUT_DETAILS hold instead.
+ */
+export function detailsChangeEffect(i: {
+  hadDetails: boolean;
+  method: string;
+  status: string;
+  holdReason: string | null;
+}): 'hold' | 'release' | null {
+  if (i.method === 'route') return null;
+  if (i.status === 'on_hold' && i.holdReason === 'MISSING_PAYOUT_DETAILS') return 'release';
+  if (i.hadDetails && ['scheduled', 'due'].includes(i.status)) return 'hold';
+  return null;
+}
+
+/**
+ * Refunds after a payout was sent: what the host now owes back. They were paid `paidSharePaise` (net sent plus
+ * what an earlier carry-over took off); after the refund they are entitled to the ledger's checked-in share, or,
+ * when an admin had adjusted the payout up, to that amount capped by the host share of every seat still paid for.
+ * Minus whatever this payout already owes back.
+ */
+export function clawbackFor(i: {
+  paidSharePaise: number;
+  adjusted: boolean;
+  ledgerNet: number;
+  ledgerMaxNet: number;
+  alreadyOwedPaise: number;
+}): number {
+  const entitled = i.adjusted ? Math.min(i.paidSharePaise, i.ledgerMaxNet) : i.ledgerNet;
+  return Math.max(0, i.paidSharePaise - entitled - i.alreadyOwedPaise);
+}
+
+/** What a new payout takes off for refunds after earlier payouts: all that is owed, up to its own net. */
+export function carryOverDeduction(owedPaise: number, netPaise: number): number {
+  return Math.max(0, Math.min(owedPaise, netPaise));
+}
+
+/** Why (part of) an Easy Split payout is paid by hand or needs an admin. */
+export type SplitFallback =
+  'VENDOR_NOT_ACTIVE' | 'SPLIT_WINDOW_CLOSED' | 'RELEASE_FAILED' | 'SETTLEMENT_FAILED';
+
+// ---------- bank-upload CSV (D-236) ----------
+
+/** Paise as rupees with two decimals, no grouping ("1234.50"): what bank bulk-upload sheets expect. */
+export function rupeesText(paise: number): string {
+  const sign = paise < 0 ? '-' : '';
+  const abs = Math.abs(Math.round(paise));
+  return `${sign}${String(Math.floor(abs / 100))}.${String(abs % 100).padStart(2, '0')}`;
+}
+
+/**
+ * One CSV cell (RFC 4180): quoted when it holds a comma, quote or line break. A cell starting with = + - @ (or a
+ * tab / CR) gets a leading apostrophe so a spreadsheet never runs it as a formula; amounts are passed as
+ * already-formatted numbers and do not start with those characters unless negative.
+ */
+export function csvCell(value: string | number | null): string {
+  if (value === null) return '';
+  let text = String(value);
+  if (typeof value === 'string' && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+export function csvLines(header: string[], rows: (string | number | null)[][]): string {
+  return [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}
+
+export interface BankUploadRow {
+  payoutId: string;
+  beneficiaryName: string;
+  kind: 'bank' | 'upi';
+  accountNumber: string | null;
+  ifsc: string | null;
+  upiId: string | null;
+  amountPaise: number;
+  planTitle: string;
+}
+
+export const BANK_UPLOAD_HEADER = [
+  'Beneficiary name',
+  'Payment mode',
+  'Account number',
+  'IFSC',
+  'UPI ID',
+  'Amount (INR)',
+  'Reference',
+  'Remarks',
+];
+
+/** Due manual payouts in a bulk-transfer layout: one row each, the payout id as the reference. */
+export function bankUploadCsv(rows: BankUploadRow[]): string {
+  return csvLines(
+    BANK_UPLOAD_HEADER,
+    rows.map((r) => [
+      r.beneficiaryName,
+      r.kind === 'upi' ? 'UPI' : 'NEFT',
+      r.accountNumber,
+      r.ifsc,
+      r.upiId,
+      rupeesText(r.amountPaise),
+      r.payoutId,
+      `TouchGrass payout ${r.planTitle}`.slice(0, 60),
+    ]),
+  );
+}
+
+// ---------- Easy Split, fully automatic (D-236) ----------
+
+/** Our Cashfree vendor reference for a host: stable, alphanumeric, from their user id. */
+export const vendorIdFor = (userId: string): string => `tg${userId.replace(/-/g, '')}`;
+
+/** Cashfree accepts a split after payment only two minutes after the payment succeeded; we wait a little more. */
+export const SPLIT_WAIT_MS = 150_000;
+
+/** Retry a failed split after 2, 4, 8 … minutes, at most an hour apart. */
+export function splitRetryAt(now: Date, attempts: number): Date {
+  const minutes = Math.min(60, 2 ** Math.max(1, attempts));
+  return new Date(now.getTime() + minutes * 60_000);
+}
+
+export type PaidPlanBlock = 'PAID_TOO_FAR_AHEAD' | 'PAID_NEEDS_PAYOUT_ACCOUNT';
+
+/**
+ * A paid plan may start at most `maxDays` from now (Cashfree holds vendor money for a fixed number of days from
+ * the payment); with Easy Split on, the host needs an active Cashfree vendor account.
+ */
+export function paidPlanBlock(i: {
+  startsAt: Date;
+  now: Date;
+  maxDays: number;
+  easySplit: boolean;
+  vendorActive: boolean;
+}): PaidPlanBlock | null {
+  if (i.startsAt.getTime() - i.now.getTime() > i.maxDays * 24 * HOUR_MS)
+    return 'PAID_TOO_FAR_AHEAD';
+  if (i.easySplit && !i.vendorActive) return 'PAID_NEEDS_PAYOUT_ACCOUNT';
+  return null;
+}
+
+/**
+ * What to take back from the vendor for one split seat at payout time: the split, minus what Cashfree already
+ * recovered from the vendor through refunds (proportional to the vendor's share by default), minus what the
+ * host earns for the seat (nothing for a no-show).
+ */
+export function vendorDebitFor(i: {
+  splitPaise: number;
+  paymentPaise: number;
+  refundedPaise: number;
+  earnedPaise: number;
+}): number {
+  const recovered =
+    i.paymentPaise > 0
+      ? Math.round((i.splitPaise * Math.min(i.refundedPaise, i.paymentPaise)) / i.paymentPaise)
+      : 0;
+  return Math.max(0, i.splitPaise - recovered - i.earnedPaise);
+}
+
+/**
+ * Splits a frozen payout between Cashfree and a manual transfer: each seat's earned share is automatic when its
+ * payment was split, manual otherwise; money owed back for earlier refunds comes off the manual part first, the
+ * rest is debited from the vendor.
+ */
+export function easySplitPortions(i: {
+  allocations: { paymentId: string; amountPaise: number }[];
+  splitPaymentIds: ReadonlySet<string>;
+  carryOverPaise: number;
+}): { autoPaise: number; manualPaise: number; vendorCarryPaise: number } {
+  let auto = 0;
+  let manual = 0;
+  for (const a of i.allocations)
+    if (i.splitPaymentIds.has(a.paymentId)) auto += a.amountPaise;
+    else manual += a.amountPaise;
+  const fromManual = Math.min(manual, i.carryOverPaise);
+  const vendorCarry = Math.min(auto, i.carryOverPaise - fromManual);
+  return {
+    autoPaise: auto - vendorCarry,
+    manualPaise: manual - fromManual,
+    vendorCarryPaise: vendorCarry,
+  };
 }
