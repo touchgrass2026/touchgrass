@@ -64,19 +64,19 @@ All go into the providers secret (`terraform output provider_secret_name`) unles
 
 ## 5. App stores
 
-- [ ] ⏱ Apple Developer Program (organisation, D-U-N-S number) → `apple_team_id` in Terraform (universal links).
-- [ ] ⏱ Google Play Console (organisation account, identity verification).
-- [ ] Create the apps: bundle ID / package `app.touchgrass`.
-- [ ] Play: download the app-signing key SHA-256 fingerprint → `android_sha256_cert_fingerprints` in Terraform (App Links); service account JSON for `eas submit` saved as `apps/mobile/play-service-account.json` (gitignored).
-- [ ] Design work (`STORE_LISTING.md` → Graphics): app icon, adaptive icon and splash are set from the company logo (D-152); still needed: a monochrome notification icon and the Play feature graphic.
-- [ ] Screenshots in English, Telugu and Hindi (`STORE_LISTING.md` lists the screens).
+The full route through Play Console and App Store Connect is in `STORE_SUBMISSION.md` (D-237); listing copy and privacy answers in `STORE_LISTING.md`.
+
+- [ ] ⏱ Google Play Console (organisation account, identity verification) and Apple Developer Program (organisation, D-U-N-S number).
+- [ ] Firebase: Android app `app.touchgrass` added and `GOOGLE_SERVICES_JSON` secret refreshed; Play app-signing SHA-256 added to Firebase; iOS app + `GOOGLE_SERVICE_INFO_PLIST` + APNs key.
+- [ ] expo.dev production environment has the same variables as preview (Maps key, Sentry DSN).
+- [ ] Production Android bundle: Actions → Android build → profile production; internal testing track first.
+- [ ] Railway web: `ANDROID_SHA256_CERT_FINGERPRINTS`, `APPLE_TEAM_ID`, `LEGAL_ENTITY_NAME`, `SUPPORT_PHONE`; after approval `NEXT_PUBLIC_PLAY_STORE_URL` / `NEXT_PUBLIC_APP_STORE_URL`.
+- [ ] Graphics (`STORE_LISTING.md` → Graphics): monochrome notification icon, Play feature graphic, screenshots in English, Telugu and Hindi.
 - [ ] Native Telugu and Hindi speakers read the store descriptions (and spot-check the app).
 - [ ] Screen-reader pass on physical devices: VoiceOver (iOS) and TalkBack (Android) through sign-up, discover, plan detail, pull up, chat, check-in and safety, with the largest system font (`A11Y.md` → Phase 12).
-- [ ] Privacy nutrition label (Apple) and Data safety form (Play) from `STORE_LISTING.md`.
-- [ ] Content rating questionnaires (18+ audience).
-- [ ] Store review account: set `STORE_REVIEW_PHONE` and `STORE_REVIEW_OTP` in the providers secret, onboard that account once, put both in the review notes, rotate the code after approval.
-- [ ] Builds: `eas build --profile production --platform all`, then `eas submit --profile production` (Play goes to the internal track as a draft first).
-- [ ] After approval, set `EXPO_PUBLIC_APP_STORE_URL` / `EXPO_PUBLIC_PLAY_STORE_URL` (landing page and share pages link to them).
+- [ ] Privacy nutrition label (Apple) and Data safety form (Play) from `STORE_LISTING.md`; content rating questionnaires (18+).
+- [ ] Reviewer account: a Firebase test phone number, onboarded once, in both stores' review notes; remove it after approval.
+- [ ] After store release, publish OTA updates to the **production** channel too.
 
 ## 6. Domain and infrastructure
 

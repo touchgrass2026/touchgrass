@@ -22,9 +22,16 @@ beforeEach(() => {
 
 describe('WelcomeScreen', () => {
   it('shows the brand and loads startup config', async () => {
-    await renderWithProviders(<WelcomeScreen />, { fetchFn: config() });
+    // Hold the config response so the loading state is checked before it can resolve.
+    let release = (): void => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const respond = config();
+    await renderWithProviders(<WelcomeScreen />, { fetchFn: () => held.then(respond) });
     expect(screen.getByText('Log off. Pull up.')).toBeOnTheScreen();
     expect(screen.getByTestId('state-loading')).toBeOnTheScreen();
+    release();
     await waitFor(() => {
       expect(screen.queryByTestId('state-loading')).toBeNull();
     });

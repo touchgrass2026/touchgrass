@@ -368,13 +368,21 @@ test.describe('access control', () => {
   });
 });
 
-// Last: signing out revokes the shared admin session used by the tests above.
-test('sign out ends the session', async ({ page }) => {
+// Signs out its own session (the specs run in parallel, so the shared admin session must stay valid).
+test('sign out ends the session', async ({ browser }) => {
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const page = await context.newPage();
+  const signedIn = await page.request.post('/admin/api/otp', {
+    headers: freshIp(),
+    data: { step: 'proof', token: `fake-phone:+91${ADMIN_PHONE}:${String(Date.now())}` },
+  });
+  expect(signedIn.ok()).toBe(true);
   await page.goto('/admin');
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/admin\/login$/);
   await page.goto('/admin/invite-codes');
   await expect(page).toHaveURL(/\/admin\/login$/);
+  await context.close();
 });
 
 test('signs in with a Firebase phone proof, refusing members (D-167)', async ({ browser }) => {

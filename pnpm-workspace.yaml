@@ -21,4 +21,17 @@ overrides:
   # GHSA-3g3m-2fjr-6pw4 (glob 9–14.0.1) and, through it, minimatch <11.0.1 (ReDoS): reached via OpenTelemetry's
   # GCP resource detector (gaxios > rimraf) and Sentry's bundler plugins. glob 14.0.2 keeps the same API and
   # brings minimatch 11. Phase 12 security review, docs/SECURITY.md.
-  'glob@>=9.0.0 <14.0.2': 14.0.2
+  'glob@>=9.0.0 <14.0.6': 14.0.9
+  # Pre-launch audit (D-237): patched releases of transitive dependencies flagged high or critical.
+  # engine.io (socket.io DoS, GHSA-v775-f652-7rv6 / GHSA-c8pq-854x-25q2), ws (pong memory exhaustion),
+  # websocket-driver and @grpc/grpc-js (Firebase web SDK, admin sign-in only), cross-spawn (Windows-only
+  # command injection, dev tooling), minimatch (ReDoS via testcontainers > archiver).
+  'engine.io@<6.6.13': 6.6.13
+  'ws@>=7.0.0 <7.5.14': 7.5.15
+  'ws@>=8.0.0 <8.23.0': 8.23.2
+  'websocket-driver@<0.8.3': 0.8.3
+  '@grpc/grpc-js@<1.13.6': 1.14.7
+  'cross-spawn@>=7.0.0 <7.1.2': 7.1.2
+  'minimatch@>=11.0.0 <11.0.8': 11.0.13
+  'node-forge@<1.4.4': 1.4.4
+  'terser@>=5.0.0 <5.51.3': 5.51.3

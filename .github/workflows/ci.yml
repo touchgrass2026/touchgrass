@@ -39,6 +39,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      # Video stories (D-164) re-encode with ffmpeg; newer runner images no longer ship it.
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       # API coverage runs unit + Testcontainers integration suites (real PostGIS, Redis, S3, Mailpit).
       - run: pnpm test:coverage
       - run: pnpm --filter @touchgrass/web test

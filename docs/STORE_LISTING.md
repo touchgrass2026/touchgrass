@@ -13,7 +13,7 @@ Everything the App Store and Google Play listings need, with the copy written an
 | Category                           | Primary **Social Networking** (iOS) / **Social** (Play); secondary **Lifestyle** (iOS)                  | —                                                            |
 | Languages                          | English, Telugu, Hindi (app UI and listing)                                                             | `packages/shared/src/i18n`                                   |
 | Availability                       | India only at launch                                                                                    | Hyderabad launch; cities beyond it are data (`cities` table) |
-| Price                              | Free; paid plans are bought from hosts through Razorpay on the web checkout                             | D-06x payments decisions                                     |
+| Price                              | Free; paid plans are bought from hosts through Cashfree on the web checkout                             | D-236 (Cashfree)                                             |
 
 Paid plans are tickets for real-world events, which both stores allow outside in-app purchase (Apple guideline 3.1.3(e), "goods and services outside of the app"; Google Play's payments policy exempts physical goods and services). Keep the store review notes saying so.
 
@@ -77,30 +77,30 @@ Keep these in sync with the app's own wording (Pull up, Plot, Squad, Lore, Crew)
 
 ## URLs
 
-| Field                             | URL                                                   | Status                                                                                                                          |
-| --------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Marketing / website               | `https://<domain>/`                                   | Built (landing page)                                                                                                            |
-| Support                           | `mailto:` the `SUPPORT_EMAIL` address, or a help page | ☐ human: choose the address and set `support_email` in Terraform                                                                |
-| Account deletion (Play, required) | `https://<domain>/delete-account`                     | Built: in-app steps, the 14-day grace period, what's kept, and the support address for people who can't open the app (en/te/hi) |
-| Privacy policy (both, required)   | `https://<domain>/privacy`                            | ☐ human: lawyer-reviewed policy (DPDP Act 2023); publish it at this path                                                        |
-| Terms of use                      | `https://<domain>/terms`                              | ☐ human: lawyer-reviewed terms                                                                                                  |
+All live on `https://touchgrass.co.in` (D-163, D-169; Cashfree's website review asked for the commerce pages, D-236).
+
+| Field                             | URL                                       | Status                                                                                       |
+| --------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Marketing / website               | `https://touchgrass.co.in/`               | Live (landing page and waitlist)                                                             |
+| Support                           | `https://touchgrass.co.in/contact`        | Live: support email, phone (`SUPPORT_PHONE`), address, grievance officer                     |
+| Account deletion (Play, required) | `https://touchgrass.co.in/delete-account` | Live: in-app steps, the 14-day grace period, what's kept, and the support address (en/te/hi) |
+| Privacy policy (both, required)   | `https://touchgrass.co.in/privacy`        | Live; ☐ human: lawyer review (DPDP Act 2023)                                                 |
+| Terms of use                      | `https://touchgrass.co.in/terms`          | Live; ☐ human: lawyer review                                                                 |
+| Refunds, pricing, shipping        | `/refunds`, `/pricing`, `/shipping`       | Live (payment gateway requirements)                                                          |
 
 ## Graphics
 
-None of these exist yet. All are design work (☐ human).
+App icon, Android adaptive icon (background `#E5FB46`) and splash are made from the company logo (D-152, `apps/mobile/assets`). Still ☐ human:
 
-| Asset                       | Spec                                                                                               |
-| --------------------------- | -------------------------------------------------------------------------------------------------- |
-| App icon                    | 1024×1024 PNG, no transparency (iOS); add `icon` to `app.config.ts`                                |
-| Android adaptive icon       | 432×432 foreground on a 108 dp safe zone + background colour `#146A25`; add `android.adaptiveIcon` |
-| Notification icon (Android) | 96×96 white-on-transparent PNG; add `icon` to the `expo-notifications` plugin options              |
-| Splash                      | Logo PNG for `expo-splash-screen` (background colour already `#146A25`)                            |
-| Play feature graphic        | 1024×500 PNG/JPG                                                                                   |
-| Play icon                   | 512×512 PNG                                                                                        |
-| iPhone screenshots          | 6.9″ (1320×2868) required; 6.5″ (1284×2778) recommended; 3–10 per language                         |
-| Android phone screenshots   | 2–8, 16:9 or 9:16, min 1080 px on the short side                                                   |
+| Asset                       | Spec                                                                                                                          |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Notification icon (Android) | 96×96 white-on-transparent PNG; add `icon` to the `expo-notifications` plugin options (until then Android tints the app icon) |
+| Play feature graphic        | 1024×500 PNG/JPG                                                                                                              |
+| Play icon                   | 512×512 PNG (scale `apps/mobile/assets/icon.png`)                                                                             |
+| iPhone screenshots          | 6.9″ (1320×2868) required; 6.5″ (1284×2778) recommended; 3–10 per language                                                    |
+| Android phone screenshots   | 2–8, 16:9 or 9:16, min 1080 px on the short side                                                                              |
 
-Screenshot set, per language (seeded data is fine, use the dev stack with `?lang=`-equivalent app language): Discover feed; plan detail with friends going; Plot flow; event chat with an icebreaker; crew page; Lore grid; safety (trusted contacts / live location). Avoid real people's faces and phone numbers.
+Screenshot set, per language (seeded data is fine, use the dev stack with the app language switched in Settings): Explore feed; plan detail with friends going; Plot flow; event chat with an icebreaker; crew page; Lore grid; safety (trusted contacts / live location). Avoid real people's faces and phone numbers.
 
 ## Permissions (as the app asks for them)
 
@@ -125,7 +125,7 @@ Data **linked to the user**, not used for tracking, no third-party advertising:
 
 | Apple category                       | What                                                                                    | Purpose                                    |
 | ------------------------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Contact info: Phone number           | Sign-in (OTP)                                                                           | App functionality                          |
+| Contact info: Phone number           | Sign-in (Firebase phone verification)                                                   | App functionality                          |
 | Contact info: Name                   | Display name                                                                            | App functionality                          |
 | User content: Photos                 | Profile photos, Lore                                                                    | App functionality                          |
 | User content: Other user content     | Bios, plans, messages, reviews, reports                                                 | App functionality                          |
@@ -133,7 +133,7 @@ Data **linked to the user**, not used for tracking, no third-party advertising:
 | Location: Coarse                     | Nearby plans                                                                            | App functionality, product personalisation |
 | Contacts                             | Hashed phone numbers for friend matching                                                | App functionality                          |
 | Identifiers: User ID, Device ID      | Account, push token                                                                     | App functionality                          |
-| Purchases                            | Paid plan history (card data stays with Razorpay)                                       | App functionality                          |
+| Purchases                            | Paid plan history (card data stays with Cashfree)                                       | App functionality                          |
 | Usage data: Product interaction      | Analytics without personal data (PostHog)                                               | Analytics                                  |
 | Diagnostics: Crash data, Performance | Sentry                                                                                  | App functionality                          |
 | Sensitive info                       | Verification selfie (deleted after review)                                              | App functionality                          |
@@ -144,7 +144,7 @@ Data **linked to the user**, not used for tracking, no third-party advertising:
 
 - Data is encrypted in transit: **Yes** (HTTPS/WSS only).
 - Users can request deletion: **Yes**, in the app and at `/delete-account`.
-- Collected (same list as above), **shared** with third parties: **No** (processors such as MSG91, Razorpay, AWS, PostHog and Sentry act on our behalf, which Play does not count as sharing). Payment info is collected by Razorpay, not by the app.
+- Collected (same list as above), **shared** with third parties: **No** (processors such as Google Firebase, Cashfree, Supabase, Railway, Brevo, Google Cloud Vision, PostHog and Sentry act on our behalf, which Play does not count as sharing). Payment info is collected by Cashfree on the web checkout, not by the app. Hosts' payout details (bank account or UPI ID, PAN) are collected in the app and stored encrypted: declare **Financial info: other** (required for hosts who sell paid plans).
 - Optional vs required: phone number and name required; everything else optional.
 
 ## Content rating
@@ -155,6 +155,6 @@ Data **linked to the user**, not used for tracking, no third-party advertising:
 
 ## Review notes (both stores)
 
-- Demo account: reviewers can't receive SMS, so production has one review number that signs in with a fixed code and no SMS (`STORE_REVIEW_PHONE` + `STORE_REVIEW_OTP` in the providers secret; attempt caps and rate limits still apply, and the dev code `000000` is refused). ☐ human: pick an unused number and a random 6-digit code, set both in the secret, complete onboarding once so the account has a profile, give both to the reviewers in the review notes, and rotate the code after approval.
+- Demo account: the app signs in with Firebase phone verification (D-166), and reviewers can't receive SMS. ☐ human: Firebase console → Authentication → Sign-in method → Phone → **Phone numbers for testing**: add an unused number (for example +91 90000 12345) with a random 6-digit code. Sign in once on a phone with that number and code (Firebase never texts a test number), use an invite code if the invite gate is on, and finish onboarding so the account has a profile. Put the number and code in both stores' review notes; remove or change the test number after approval. (`STORE_REVIEW_PHONE` / `STORE_REVIEW_OTP` only apply to the server's own SMS codes, which production does not use.)
 - Explain that paid plans are real-world events paid on the web (see Identity).
 - Mention that the app is limited to India and starts in Hyderabad, so the reviewer may see few plans outside it.

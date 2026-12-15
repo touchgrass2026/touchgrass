@@ -9,11 +9,35 @@ export const freshIp = (): Record<string, string> => ({
 
 export async function token(api: APIRequestContext, phone: string): Promise<string> {
   const ip = freshIp();
-  const sent = await api.post(`${API}/v1/auth/otp/request`, { data: { phone }, headers: ip });
+  let sent = await api.post(`${API}/v1/auth/otp/request`, { data: { phone }, headers: ip });
+  // Specs run in parallel and some share a seeded phone: wait out the short per-phone resend cooldown.
+  for (let attempt = 0; sent.status() === 429 && attempt < 3; attempt += 1) {
+    const body = (await sent.json()) as { error?: { details?: { retryAfterSeconds?: number } } };
+    const wait = body.error?.details?.retryAfterSeconds;
+    if (wait === undefined || wait > 60) break;
+    await new Promise((resolve) => setTimeout(resolve, (wait + 1) * 1000));
+    sent = await api.post(`${API}/v1/auth/otp/request`, { data: { phone }, headers: ip });
+  }
   expect(sent.status(), await sent.text()).toBe(200);
   const res = await api.post(`${API}/v1/auth/otp/verify`, {
     headers: ip,
     data: { phone, code: '000000', device: { deviceId: `e2e-${phone}`, platform: 'android' } },
+  });
+  expect(res.status(), await res.text()).toBe(200);
+  return ((await res.json()) as { accessToken: string }).accessToken;
+}
+
+/**
+ * Signs in through the fake phone-proof provider (D-166) instead of an SMS code, for phones another spec also
+ * signs in with: OTP requests have a per-phone resend cooldown, phone proofs only an IP limit.
+ */
+export async function proofToken(api: APIRequestContext, phone: string): Promise<string> {
+  const res = await api.post(`${API}/v1/auth/phone-proof`, {
+    headers: freshIp(),
+    data: {
+      token: `fake-phone:${phone}:${String(Date.now())}`,
+      device: { deviceId: `e2e-proof-${phone}`, platform: 'android' },
+    },
   });
   expect(res.status(), await res.text()).toBe(200);
   return ((await res.json()) as { accessToken: string }).accessToken;

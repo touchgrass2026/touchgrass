@@ -1,13 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { API, token } from './api-helpers';
+import { API, proofToken } from './api-helpers';
 
 test('customer 360: one person’s plans, squad, money, safety and timeline, and it is audited (D-192)', async ({
   page,
   request,
 }) => {
   // Seeded member #2 is in two crews and has a rewarded referral.
-  const auth = await token(request, '+919000010002');
+  const auth = await proofToken(request, '+919000010002');
   const me = await request.get(`${API}/v1/me`, { headers: { authorization: `Bearer ${auth}` } });
   const { id } = (await me.json()) as { id: string };
 

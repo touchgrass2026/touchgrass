@@ -70,6 +70,14 @@ jobs:
             echo "::error::The APK has no Firebase config, so phone sign-in would not work. Check the GOOGLE_SERVICES_JSON file variable on expo.dev for this profile's environment."
             exit 1
           fi
+      - name: Check Firebase was included (store bundle)
+        if: inputs.profile == 'production'
+        run: |
+          aab=$(ls "$GITHUB_WORKSPACE"/touchgrass-*.aab)
+          if ! unzip -p "$aab" base/resources.pb | grep -aq google_app_id; then
+            echo "::error::The bundle has no Firebase config, so phone sign-in would not work. GOOGLE_SERVICES_JSON must have a client for the package app.touchgrass."
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: touchgrass-${{ inputs.profile }}
