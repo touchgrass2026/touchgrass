@@ -43,8 +43,10 @@ function toApplication(a: ApplicationRow): HostApplication {
 }
 
 /**
- * Pure rule (F-HST-01): free plans need a verified profile (when the flag asks for it); paid plans also need an
- * approved application. Hosting removed for payment strikes (D-228) takes both away.
+ * Pure rule (F-HST-01): free plans need a verified profile (when the flag asks for it). Paid plans need the same,
+ * plus an approved application only when `paid_needs_host_approval` is on (D-238: off by default, so anyone who
+ * can host free plans can sell tickets; the money waits until 2 days after the plan either way). Hosting removed
+ * for payment strikes (D-228) takes both away.
  */
 export function hostingRights(
   verified: boolean,
@@ -52,11 +54,13 @@ export function hostingRights(
   application: { status: string } | null,
   ticketsEnabled = true,
   revoked = false,
+  approvalRequired = true,
 ): { canHostFree: boolean; canHostPaid: boolean } {
   const canHostFree = !revoked && (verified || !verificationRequired);
   return {
     canHostFree,
-    canHostPaid: ticketsEnabled && canHostFree && application?.status === 'approved',
+    canHostPaid:
+      ticketsEnabled && canHostFree && (!approvalRequired || application?.status === 'approved'),
   };
 }
 
@@ -91,23 +95,27 @@ export class HostingService {
   }
 
   async status(userId: string): Promise<HostStatus> {
-    const [application, verified, required, account, feeBps, revoked] = await Promise.all([
-      this.latest(userId),
-      this.users.verifiedIds([userId]),
-      this.flags.isEnabled('require_verification_to_host'),
-      this.payouts.account(userId),
-      this.settings.get('platform_fee_bps'),
-      this.conduct.revoked(userId),
-    ]);
+    const [application, verified, required, account, feeBps, revoked, approvalRequired] =
+      await Promise.all([
+        this.latest(userId),
+        this.users.verifiedIds([userId]),
+        this.flags.isEnabled('require_verification_to_host'),
+        this.payouts.account(userId),
+        this.settings.get('platform_fee_bps'),
+        this.conduct.revoked(userId),
+        this.flags.isEnabled('paid_needs_host_approval'),
+      ]);
     const rights = hostingRights(
       verified.has(userId),
       required,
       application,
       this.ticketsEnabled,
       revoked,
+      approvalRequired,
     );
     return {
       ...rights,
+      applicationRequired: this.ticketsEnabled && approvalRequired,
       ticketsEnabled: this.ticketsEnabled,
       application: application ? toApplication(application) : null,
       account,

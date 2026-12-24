@@ -134,6 +134,7 @@ function hostStatus(over: Partial<HostStatus> = {}): HostStatus {
     canHostFree: true,
     canHostPaid: false,
     ticketsEnabled: true,
+    applicationRequired: false,
     application: null,
     account: null,
     platformFeeBps: 1000,
@@ -547,9 +548,12 @@ describe('hosting (F-HST-01/02, F-PAY-03)', () => {
     ],
   };
 
-  it('not applied yet: apply; insights show for plans already hosted', async () => {
+  it('applications on (paid_needs_host_approval): apply; insights show for plans already hosted', async () => {
     api
-      .on('GET', '/v1/host/status', { status: 200, body: hostStatus() })
+      .on('GET', '/v1/host/status', {
+        status: 200,
+        body: hostStatus({ applicationRequired: true }),
+      })
       .on('GET', '/v1/host/analytics', { status: 200, body: analytics });
     await renderWithProviders(<HostingScreen />, { fetchFn: api.fetch });
     expect(await screen.findByLabelText('Conversion: 25%')).toBeOnTheScreen();
@@ -593,7 +597,7 @@ describe('hosting (F-HST-01/02, F-PAY-03)', () => {
     api
       .on('GET', '/v1/host/status', {
         status: 200,
-        body: hostStatus({ canHostPaid: true, application: approved }),
+        body: hostStatus({ canHostPaid: true, applicationRequired: true, application: approved }),
       })
       .on('GET', '/v1/host/analytics', { status: 200, body: { ...analytics, events: [] } })
       .on('GET', '/v1/host/earnings', { status: 200, body: earnings({ payoutMethod: 'route' }) });
@@ -608,6 +612,7 @@ describe('hosting (F-HST-01/02, F-PAY-03)', () => {
       status: 200,
       body: hostStatus({
         canHostPaid: true,
+        applicationRequired: true,
         application: approved,
         account: {
           status: 'activated',
@@ -917,10 +922,55 @@ describe('hosting (F-HST-01/02, F-PAY-03)', () => {
     expect(screen.getByTestId('plot-price-row')).toHaveAccessibleName('Price, ₹500');
   });
 
+  it('anyone can sell; a host without payout details is nudged to add them, not blocked (D-238)', async () => {
+    mockRouteParams.current = {};
+    api
+      .on('GET', '/v1/host/status', { status: 200, body: hostStatus({ canHostPaid: true }) })
+      .on('GET', '/v1/host/earnings', {
+        status: 200,
+        body: earnings({ payoutMethod: 'manual', details: null }),
+      })
+      .on('GET', '/v1/interests', { status: 200, body: { items: interestsFixture } })
+      .on('GET', '/v1/venues/saved', { status: 200, body: { items: [] } });
+    await renderWithProviders(<PlotScreen />, { fetchFn: api.fetch });
+    await fireEvent.press(await screen.findByTestId('plot-price-row'));
+    expect(screen.queryByTestId('plot-payout-nudge')).toBeNull();
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Paid' }));
+    await fireEvent.changeText(await screen.findByTestId('plot-price'), '300');
+    await fireEvent.press(screen.getByTestId('plot-price-done'));
+    expect(await screen.findByTestId('plot-payout-nudge')).toHaveTextContent(
+      'Add your UPI ID or bank account so we can pay you 2 days after the plan. You can do it any time before then.',
+    );
+    await fireEvent.press(screen.getByTestId('plot-add-payout'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/hosting/payout-details');
+  });
+
+  it('hosting says anyone can host paid plans and offers no application (D-238)', async () => {
+    api
+      .on('GET', '/v1/host/status', { status: 200, body: hostStatus({ canHostPaid: true }) })
+      .on('GET', '/v1/host/analytics', { status: 200, body: { ...analytics, events: [] } })
+      .on('GET', '/v1/host/earnings', {
+        status: 200,
+        body: earnings({
+          payoutMethod: 'easy_split',
+          needsVendorKyc: true,
+          details: earnings().details ?? null,
+        }),
+      });
+    await renderWithProviders(<HostingScreen />, { fetchFn: api.fetch });
+    expect(await screen.findByTestId('host-open-paid')).toHaveTextContent(
+      /Anyone can host paid plans/,
+    );
+    expect(screen.queryByTestId('host-apply')).toBeNull();
+  });
+
   it('everyone else sees no price field', async () => {
     mockRouteParams.current = {};
     api
-      .on('GET', '/v1/host/status', { status: 200, body: hostStatus() })
+      .on('GET', '/v1/host/status', {
+        status: 200,
+        body: hostStatus({ applicationRequired: true }),
+      })
       .on('GET', '/v1/interests', { status: 200, body: { items: interestsFixture } })
       .on('GET', '/v1/venues/saved', { status: 200, body: { items: [] } });
     await renderWithProviders(<PlotScreen />, { fetchFn: api.fetch });

@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { feeBreakdown } from '@touchgrass/shared';
-import { and, asc, eq, inArray, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNotNull, lte, ne, notExists, sql } from 'drizzle-orm';
 import { PaymentsGateway } from '../../adapters/payments/payments.port.js';
 import { DB, type Database } from '../../infra/database/database.module.js';
 import { payments, paymentSplits } from '../../infra/database/schema/index.js';
@@ -68,6 +68,39 @@ export class EasySplitService {
       .onConflictDoNothing()
       .returning({ id: paymentSplits.paymentId });
     return inserted.length > 0;
+  }
+
+  /**
+   * Every minute, before `runDue`: seats sold while the host had no active vendor account (D-238: anyone may sell
+   * before adding payout details) are queued once the account turns active, as long as Cashfree's split window is
+   * still open. `schedule` skips seats whose host still has no active vendor, so they stay on the manual list.
+   */
+  async catchUp(now: Date = new Date()): Promise<number> {
+    if ((await this.payouts.newPayoutMethod()) !== 'easy_split') return 0;
+    const delayHours = await this.settings.get('cashfree_split_delay_hours');
+    const since = new Date(now.getTime() - delayHours * 3_600_000);
+    const rows = await this.db
+      .select({ id: payments.id })
+      .from(payments)
+      .where(
+        and(
+          isNotNull(payments.providerOrderId),
+          gt(payments.capturedAt, since),
+          ne(payments.method, 'credit'),
+          inArray(payments.kind, [...TICKET_KINDS]),
+          notExists(
+            this.db
+              .select({ one: sql`1` })
+              .from(paymentSplits)
+              .where(eq(paymentSplits.paymentId, payments.id)),
+          ),
+        ),
+      )
+      .orderBy(asc(payments.capturedAt))
+      .limit(200);
+    let queued = 0;
+    for (const r of rows) if (await this.schedule(r.id, now)) queued += 1;
+    return queued;
   }
 
   /** Every minute: splits whose time came. Past the deadline they expire (the payout pays that seat by hand). */
@@ -157,24 +190,14 @@ export class EasySplitService {
 
   /**
    * The paid-plan gate (EventHooks): a plan can be sold at most `max_paid_sale_days` ahead (Cashfree defers vendor
-   * settlement for a fixed number of days), and with Easy Split on the host needs an active vendor account.
+   * settlement for a fixed number of days). Payout details can come later (D-238).
    */
   async paidPlanBlock(
-    userId: string,
+    _userId: string,
     startsAt: Date,
     now: Date = new Date(),
   ): Promise<string | null> {
-    const [maxDays, method, vendor] = await Promise.all([
-      this.settings.get('max_paid_sale_days'),
-      this.payouts.newPayoutMethod(),
-      this.details.vendorOf(userId),
-    ]);
-    return paidPlanBlock({
-      startsAt,
-      now,
-      maxDays,
-      easySplit: method === 'easy_split',
-      vendorActive: vendor.status === 'active',
-    });
+    const maxDays = await this.settings.get('max_paid_sale_days');
+    return paidPlanBlock({ startsAt, now, maxDays });
   }
 }

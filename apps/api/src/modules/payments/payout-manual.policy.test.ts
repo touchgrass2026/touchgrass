@@ -225,24 +225,14 @@ describe('Easy Split, fully automatic (D-236)', () => {
     expect(splitRetryAt(now, 12).getTime() - now.getTime()).toBe(60 * 60_000);
     expect(splitRetryAt(now, 0).getTime() - now.getTime()).toBe(2 * 60_000);
   });
-  it('paid plans: at most max_paid_sale_days ahead, and an active vendor with Easy Split', () => {
+  it('paid plans: at most max_paid_sale_days ahead; payout details are not a condition (D-238)', () => {
     const now = new Date('2026-12-15T12:00:00.000Z');
-    const base = { now, maxDays: 45, easySplit: true, vendorActive: true };
+    const base = { now, maxDays: 45 };
     expect(paidPlanBlock({ ...base, startsAt: new Date(now.getTime() + 45 * 24 * H) })).toBeNull();
     expect(paidPlanBlock({ ...base, startsAt: new Date(now.getTime() + 46 * 24 * H) })).toBe(
       'PAID_TOO_FAR_AHEAD',
     );
-    expect(
-      paidPlanBlock({ ...base, vendorActive: false, startsAt: new Date(now.getTime() + H) }),
-    ).toBe('PAID_NEEDS_PAYOUT_ACCOUNT');
-    expect(
-      paidPlanBlock({
-        ...base,
-        easySplit: false,
-        vendorActive: false,
-        startsAt: new Date(now.getTime() + H),
-      }),
-    ).toBeNull();
+    expect(paidPlanBlock({ ...base, startsAt: new Date(now.getTime() + H) })).toBeNull();
   });
   it('takes a no-show share back from the vendor, net of what Cashfree recovered through refunds', () => {
     // ₹500 seat, host share ₹441: the buyer never came.

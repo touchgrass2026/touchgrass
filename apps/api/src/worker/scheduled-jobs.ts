@@ -130,7 +130,12 @@ export class ScheduledJobs {
       { id: 'payouts.create-due', pattern: '19 * * * *', run: () => this.payouts.createDue() },
       { id: 'payouts.execute', pattern: '*/15 * * * *', run: () => this.payouts.executeDue() },
       // Easy Split: each paid seat's split, minutes after its payment, retried until its deadline (D-236).
-      { id: 'payouts.run-splits', pattern: '* * * * *', run: () => this.easySplit.runDue() },
+      {
+        id: 'payouts.run-splits',
+        pattern: '* * * * *',
+        // Seats sold before the host's vendor account was active are queued first (D-238).
+        run: async () => (await this.easySplit.catchUp()) + (await this.easySplit.runDue()),
+      },
       // Manual payouts become due, Easy Split ones are released to Cashfree (D-236).
       {
         id: 'payouts.advance-due',

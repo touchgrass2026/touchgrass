@@ -26,6 +26,7 @@ import { PaymentsHandlers } from '../src/modules/payments/payments.handlers.js';
 import { PaymentsService } from '../src/modules/payments/payments.service.js';
 import { PayoutsService } from '../src/modules/payments/payouts.service.js';
 import { WebhooksService } from '../src/modules/payments/webhooks.service.js';
+import { FeatureFlagsService } from '../src/modules/platform/feature-flags.service.js';
 import { UsersService } from '../src/modules/users/users.service.js';
 import { DomainEventBus } from '../src/worker/domain-event-bus.js';
 import { detail, idem, planBody, plot, rsvp, shiftEvent, verifiedMember } from './event-helpers.js';
@@ -187,7 +188,39 @@ const payment = async (m: Member, id: string): Promise<PaymentView> =>
 // ---------- F-HST-01 ----------
 
 describe('open hosting and host applications (F-HST-01)', () => {
-  it('verified people host free plans; paid plans need an approved application and no +1s', async () => {
+  it('anyone who can host free plans sells tickets by default, no application needed (D-238)', async () => {
+    const host = await verifiedMember(h);
+    const status = (
+      await request(h.http)
+        .get('/v1/host/status')
+        .set(...bearer(host.token))
+        .expect(200)
+    ).body as HostStatus;
+    expect(status).toMatchObject({
+      canHostFree: true,
+      canHostPaid: true,
+      applicationRequired: false,
+    });
+    const plan = (
+      await request(h.http)
+        .post('/v1/events')
+        .set(...bearer(host.token))
+        .set(...idem())
+        .send({ ...(await planBody(h)), pricePaise: PRICE })
+        .expect(201)
+    ).body as EventDetail;
+    expect(plan.pricePaise).toBe(PRICE);
+    const unverified = await member(h);
+    const nope = await request(h.http)
+      .post('/v1/events')
+      .set(...bearer(unverified.token))
+      .set(...idem())
+      .send({ ...(await planBody(h)), pricePaise: PRICE });
+    expect(nope.status).toBe(403);
+  });
+
+  it('with paid_needs_host_approval on, paid plans need an approved application and no +1s', async () => {
+    await h.app.get(FeatureFlagsService).set('paid_needs_host_approval', true);
     const host = await verifiedMember(h);
     const before = (
       await request(h.http)
@@ -198,6 +231,7 @@ describe('open hosting and host applications (F-HST-01)', () => {
     expect(before).toMatchObject({
       canHostFree: true,
       canHostPaid: false,
+      applicationRequired: true,
       application: null,
       platformFeeBps: 1000,
       gstBps: 1800,
@@ -270,6 +304,7 @@ describe('open hosting and host applications (F-HST-01)', () => {
       .send(body);
     expect(nope.status).toBe(403);
     expect(nope.body.error.code).toBe('VERIFICATION_REQUIRED');
+    await h.app.get(FeatureFlagsService).set('paid_needs_host_approval', false);
   });
 });
 

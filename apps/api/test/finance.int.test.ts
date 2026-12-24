@@ -575,7 +575,7 @@ describe('manual payouts (D-236)', () => {
 });
 
 describe('Easy Split, fully automatic (D-236)', () => {
-  it('only with a gateway that splits; hosts need an active vendor to sell', async () => {
+  it('only with a gateway that splits; hosts sell before adding payout details, and those seats split once the vendor is active (D-238)', async () => {
     await request(h.http)
       .put('/v1/admin/settings/payout_method')
       .set(...bearer(admin.token))
@@ -587,13 +587,37 @@ describe('Easy Split, fully automatic (D-236)', () => {
       .send({ value: 1 })
       .expect(200);
     const host = await approvedHost();
-    const blocked = await request(h.http)
-      .post('/v1/events')
-      .set(...bearer(host.token))
-      .set(...idem())
-      .send(await planBody(h, { pricePaise: PRICE }));
-    expect(blocked.status).toBe(403);
-    expect(blocked.body.error.details.reason).toBe('PAID_NEEDS_PAYOUT_ACCOUNT');
+    // No payout details yet: the plan still goes on sale.
+    const plan = await plot(h, host, { pricePaise: PRICE });
+    const buyer = await member(h);
+    await buy(buyer, plan.id);
+    await drain();
+    const splits = h.app.get(EasySplitService);
+    expect(await splits.catchUp(new Date(Date.now() + 3 * 60_000))).toBe(0);
+    await splits.runDue(new Date(Date.now() + 3 * 60_000));
+    expect(http.calls.filter((c) => c.path.startsWith('/easy-split/orders/'))).toHaveLength(0);
+
+    // The host adds details later; once Cashfree activates the vendor, the earlier seat is split.
+    await putDetails(host, {
+      kind: 'upi',
+      holderName: 'Asha Rao',
+      upiId: 'asha@okaxis',
+      pan: 'abcpe1234k',
+      email: 'asha@example.com',
+    }).expect(200);
+    const vendorId = String(
+      http.calls.filter((c) => c.path === '/easy-split/vendors').at(-1)?.body?.vendor_id,
+    );
+    await deliver(
+      cashfreeFixture('vendor-status.webhook', { vendor_id: vendorId, status: 'ACTIVE' }),
+    );
+    expect(await splits.catchUp(new Date(Date.now() + 4 * 60_000))).toBe(1);
+    expect(await splits.catchUp(new Date(Date.now() + 4 * 60_000))).toBe(0);
+    await splits.runDue(new Date(Date.now() + 4 * 60_000));
+    const split = http.calls.filter((c) => c.path.startsWith('/easy-split/orders/'));
+    expect(split).toHaveLength(1);
+    expect(split[0]?.body).toMatchObject({ split: [{ vendor_id: vendorId }] });
+    http.calls.length = 0;
   });
 
   it('splits each seat after payment, releases at the payout, takes back no-shows, settles with the UTR', async () => {

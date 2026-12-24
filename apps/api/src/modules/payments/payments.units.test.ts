@@ -69,6 +69,14 @@ describe('hosting rights (F-HST-01)', () => {
       canHostFree: true,
       canHostPaid: true,
     });
+    // D-238: with `paid_needs_host_approval` off, anyone who can host free plans sells tickets.
+    expect(hostingRights(true, true, null, true, false, false)).toEqual({
+      canHostFree: true,
+      canHostPaid: true,
+    });
+    expect(hostingRights(false, true, null, true, false, false).canHostPaid).toBe(false);
+    expect(hostingRights(true, true, null, false, false, false).canHostPaid).toBe(false);
+    expect(hostingRights(true, true, null, true, true, false).canHostPaid).toBe(false);
     expect(hostingRights(false, true, { status: 'approved' }).canHostPaid).toBe(false);
     // Free plans only (D-165): even approved hosts can't sell.
     expect(hostingRights(true, true, { status: 'approved' }, false)).toEqual({

@@ -260,8 +260,10 @@ export type CreateHostAccountBody = z.infer<typeof CreateHostAccountBody>;
 export const HostStatus = z.object({
   /** Verified people host free plans (F-HST-01). */
   canHostFree: z.boolean(),
-  /** Paid plans need an approved application. */
+  /** May sell tickets: anyone who can host free plans, unless `paid_needs_host_approval` asks for an application. */
   canHostPaid: z.boolean(),
+  /** The platform asks for a host application before paid plans (flag `paid_needs_host_approval`, D-238). */
+  applicationRequired: z.boolean().default(false),
   /** False while the platform runs free plans only (D-165): no applications, no Paid option. */
   ticketsEnabled: z.boolean().default(true),
   application: HostApplication.nullable(),

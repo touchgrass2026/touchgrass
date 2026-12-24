@@ -133,9 +133,16 @@ describe('plot (F-EVT-01/02)', () => {
       (await send({ where: { point: { lat: 17.6868, lng: 83.2185 }, address: 'Visakhapatnam' } }))
         .status,
     ).toBe(400);
-    expect((await send({ pricePaise: 50_000 })).body.error.details).toEqual({
-      reason: 'PAID_NEEDS_HOST_APPROVAL',
-    });
+    // Anyone may sell tickets (D-238), but not too far ahead (Cashfree's settlement hold, D-236).
+    expect(
+      (
+        await send({
+          pricePaise: 50_000,
+          startsAt: new Date(Date.now() + 60 * 24 * 3_600_000).toISOString(),
+          endsAt: new Date(Date.now() + 60 * 24 * 3_600_000 + 7_200_000).toISOString(),
+        })
+      ).body.error.details,
+    ).toEqual({ reason: 'PAID_TOO_FAR_AHEAD' });
     expect(
       (await send({ categoryInterestId: '0192f3a4-5b6c-7d8e-9f01-23456789abcd' })).status,
     ).toBe(400);

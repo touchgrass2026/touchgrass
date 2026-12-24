@@ -71,7 +71,7 @@ import {
   useVenueSearch,
 } from '../../src/features/events/api';
 import { isoToIst, istToIso, quickPick } from '../../src/features/events/format';
-import { useHostStatus } from '../../src/features/payments/api';
+import { useHostEarnings, useHostStatus } from '../../src/features/payments/api';
 import { useAcknowledgeHostRules, useHostConduct } from '../../src/features/hosting/api';
 import { inviteIntroFor } from '../../src/features/events/invite-intro';
 import { money } from '../../src/features/payments/format';
@@ -606,7 +606,7 @@ function PlotForm({
     }
   };
 
-  /** Price and refund policy (F-PAY-01/02): only approved hosts sell tickets. */
+  /** Price and refund policy (F-PAY-01/02): anyone who may host paid plans sells tickets (D-238). */
   function pricing(): Record<string, unknown> {
     if (!canSell) return {};
     if (!Number.isFinite(pricePaise) || pricePaise <= 0)
@@ -623,6 +623,13 @@ function PlotForm({
   }
   const pricePaise = form.paid ? Math.round(Number(form.price || '0') * 100) : 0;
   const paidPlan = canSell && pricePaise > 0;
+  // Anyone can sell (D-238); payout details can come any time before the payout, so this only nudges.
+  const earnings = useHostEarnings(canSell && form.paid);
+  const needsPayoutDetails =
+    paidPlan &&
+    earnings.data !== undefined &&
+    earnings.data.payoutMethod !== 'route' &&
+    earnings.data.details === null;
   const hostShare =
     paidPlan && host.data
       ? feeBreakdown(pricePaise, host.data.platformFeeBps, host.data.gstBps).hostNetPaise
@@ -943,9 +950,22 @@ function PlotForm({
           />
         ) : null}
       </SettingsGroup>
-      {/* Only while ticket sales are on (D-165/D-206): with free plans only, nobody needs approval. */}
-      {!canSell && host.data?.ticketsEnabled === true ? (
+      {/* Only when ops ask for host applications (D-238); with free plans only, nobody needs approval (D-165). */}
+      {!canSell && host.data?.ticketsEnabled === true && host.data.applicationRequired ? (
         <GroupNote testID="plot-paid-hint">{t('events.paidNeedsHost')}</GroupNote>
+      ) : null}
+      {needsPayoutDetails ? (
+        <View style={styles.payoutNudge}>
+          <GroupNote testID="plot-payout-nudge">{t('events.payoutNudge')}</GroupNote>
+          <Button
+            label={t('events.addPayoutDetails')}
+            variant="secondary"
+            onPress={() => {
+              router.push('/hosting/payout-details');
+            }}
+            testID="plot-add-payout"
+          />
+        </View>
       ) : null}
 
       <View
@@ -1575,6 +1595,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chipRow: { gap: 8, paddingRight: 8 },
   detailsWrap: { gap: 8 },
+  payoutNudge: { gap: 8 },
   details: { minHeight: 96, borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 11 },
   flipped: { transform: [{ rotate: '180deg' }] },
   suggestions: { gap: 0, paddingVertical: 6 },

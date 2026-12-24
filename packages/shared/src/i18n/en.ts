@@ -1279,6 +1279,9 @@ export const en = {
     chatToggle: 'Group chat for people pulling up',
     chatToggleHint: 'People who pull up (or pay, for paid plans) get a group chat with you.',
     paid: 'Paid',
+    payoutNudge:
+      'Add your UPI ID or bank account so we can pay you 2 days after the plan. You can do it any time before then.',
+    addPayoutDetails: 'Add payout details',
     paidNeedsHost: 'Selling tickets needs an approved host account (Profile, Host plans).',
     changePlace: 'Change place',
     searchPlaceHint: 'Cafe, park, area…',
@@ -2105,6 +2108,8 @@ export const en = {
   },
   hosting: {
     title: 'Hosting',
+    openPaid:
+      'Anyone can host paid plans. People pay through TouchGrass, and we send you the money 2 days after the plan.',
     applyTitle: 'Host paid plans',
     ticketsOff:
       'Paid plans are coming later. For now every plan on TouchGrass is free, and anyone can host one.',
@@ -2219,7 +2224,7 @@ export const en = {
     releasedArrives: 'Released, arrives in your bank by {{date}}',
     paidRef: 'Paid, ref {{ref}}',
     needsPayoutAccount:
-      'Paid plans need an active payout account. Add your payout details in Hosting.',
+      'Cashfree is still checking your payout account. Until it is active, we pay you by bank transfer after the plan.',
     vendorStatuses: {
       pending: 'Cashfree is checking your account',
       active: 'Automatic payouts are on',

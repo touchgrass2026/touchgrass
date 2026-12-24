@@ -1,4 +1,4 @@
-# Hosting (F-HST-01/02, F-PAY-03, D-236): seed member #3 (+91 90000 10003) is an approved host with bank payout
+# Hosting (F-HST-01/02, F-PAY-03, D-236/D-238): anyone can host paid plans; seed member #3 (+91 90000 10003) has bank payout
 # details (an active Cashfree vendor) and finished paid plans. They open Profile → Hosting, see their payout
 # method, insights and the earnings dashboard, then check Settings → Payments and receipts.
 appId: app.touchgrass
@@ -29,7 +29,7 @@ name: Hosting insights, payouts and receipts
 - tapOn:
     id: open-hosting
 - assertVisible:
-    id: host-approved
+    id: host-open-paid
 - assertVisible:
     id: payout-method-card
 - assertVisible: 'Insights'

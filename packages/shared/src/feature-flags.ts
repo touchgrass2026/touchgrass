@@ -6,6 +6,11 @@ export const FEATURE_FLAG_DEFAULTS = {
   /** New members send a verification selfie during profile setup (D-181). Ops can switch it off if reviews back up. */
   require_verification_to_join: true,
   paid_events: true,
+  /**
+   * Paid plans need an approved host application (F-HST-01). Off by default (D-238): anyone who can host free
+   * plans can sell tickets; the money waits until 2 days after the plan either way.
+   */
+  paid_needs_host_approval: false,
   live_location: true,
   free_now: true,
   recaps: true,

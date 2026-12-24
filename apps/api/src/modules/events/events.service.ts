@@ -698,14 +698,12 @@ export class EventsService {
       throw new AppError('NOT_ELIGIBLE', 'Paid plans need an approved host application', {
         reason: 'PAID_NEEDS_HOST_APPROVAL',
       });
-    // Cashfree holds hosts' money a fixed number of days; Easy Split needs an active payout account (D-236).
+    // Cashfree holds hosts' money a fixed number of days (D-236); payout details can come later (D-238).
     const block = await this.hooks.paidPlanBlock(userId, startsAt);
     if (block)
       throw new AppError(
         'NOT_ELIGIBLE',
-        block === 'PAID_TOO_FAR_AHEAD'
-          ? 'Paid plans can only be sold a limited number of days ahead'
-          : 'Paid plans need an active payout account',
+        'Paid plans can only be sold a limited number of days ahead',
         { reason: block },
       );
     if (allowPlusOnes)

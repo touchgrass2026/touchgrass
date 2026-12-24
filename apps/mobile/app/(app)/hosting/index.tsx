@@ -20,7 +20,10 @@ import { useIsOffline } from '../../../src/hooks/use-is-offline';
 import { errorMessage } from '../../../src/lib/errors';
 import { StatGrid } from '../../../components/hosting/StatGrid';
 
-/** Hosting home: who may sell tickets (F-HST-01), payout setup (F-PAY-03) and insights (F-HST-02). */
+/**
+ * Hosting home: who may sell tickets (F-HST-01; open to anyone unless ops ask for applications, D-238), payout
+ * setup (F-PAY-03) and insights (F-HST-02).
+ */
 export default function HostingScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
@@ -48,7 +51,16 @@ export default function HostingScreen() {
         {t('hosting.title')}
       </Text>
       {!s.canHostFree ? <Text tone="muted">{t('hosting.verifyFirst')}</Text> : null}
-      {s.ticketsEnabled ? (
+      {s.ticketsEnabled && !s.applicationRequired ? (
+        <>
+          <Text variant="heading" accessibilityRole="header">
+            {t('hosting.applyTitle')}
+          </Text>
+          <Text tone={s.canHostPaid ? 'default' : 'muted'} testID="host-open-paid">
+            {t('hosting.openPaid')}
+          </Text>
+        </>
+      ) : s.ticketsEnabled ? (
         <>
           <Text variant="heading" accessibilityRole="header">
             {t('hosting.applyTitle')}
@@ -91,8 +103,13 @@ export default function HostingScreen() {
               router.push('/hosting/payout-details');
             }}
           />
-          {earnings.data.needsVendorKyc && earnings.data.details?.vendorStatus !== 'active' ? (
+          {/* Selling never waits for this (D-238): it only decides how the money reaches the host. */}
+          {earnings.data.details === null ? (
             <Text tone="muted" testID="needs-payout-account">
+              {t('events.payoutNudge')}
+            </Text>
+          ) : earnings.data.needsVendorKyc && earnings.data.details.vendorStatus === 'pending' ? (
+            <Text tone="muted" testID="vendor-pending">
               {t('hosting.needsPayoutAccount')}
             </Text>
           ) : null}

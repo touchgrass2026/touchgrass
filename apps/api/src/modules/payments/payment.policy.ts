@@ -511,22 +511,20 @@ export function splitRetryAt(now: Date, attempts: number): Date {
   return new Date(now.getTime() + minutes * 60_000);
 }
 
-export type PaidPlanBlock = 'PAID_TOO_FAR_AHEAD' | 'PAID_NEEDS_PAYOUT_ACCOUNT';
+export type PaidPlanBlock = 'PAID_TOO_FAR_AHEAD';
 
 /**
- * A paid plan may start at most `maxDays` from now (Cashfree holds vendor money for a fixed number of days from
- * the payment); with Easy Split on, the host needs an active Cashfree vendor account.
+ * A paid plan may start at most `maxDays` from now: Cashfree holds vendor money for a fixed number of days from
+ * the payment. Payout details are not a condition (D-238): seats sold before the host's vendor account is active
+ * are split once it is (within Cashfree's split window), or paid by hand with the payout.
  */
 export function paidPlanBlock(i: {
   startsAt: Date;
   now: Date;
   maxDays: number;
-  easySplit: boolean;
-  vendorActive: boolean;
 }): PaidPlanBlock | null {
   if (i.startsAt.getTime() - i.now.getTime() > i.maxDays * 24 * HOUR_MS)
     return 'PAID_TOO_FAR_AHEAD';
-  if (i.easySplit && !i.vendorActive) return 'PAID_NEEDS_PAYOUT_ACCOUNT';
   return null;
 }
 
