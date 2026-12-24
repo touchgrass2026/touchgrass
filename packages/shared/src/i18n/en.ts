@@ -1615,6 +1615,13 @@ export const en = {
     crewMembers_other: '{{count}} members',
     crewBody: 'A crew that meets up regularly. Open TouchGrass to join.',
     crewNotFound: 'This crew is not available.',
+    inviteTitle: "You're invited to TouchGrass",
+    inviteBody:
+      'Plans to meet people in real life, around Hyderabad. Get the app and enter this invite code when you sign up:',
+    inviteCodeLabel: 'Your invite code',
+    linkNotFoundTitle: "That link doesn't go anywhere",
+    linkNotFoundBody: 'It may be old or mistyped. Head back to the app.',
+    linkNotFoundAction: 'Go to the app',
     shareProfile: 'Share profile',
     shareCrew: 'Share crew',
     sharePlan: 'Share plan',
@@ -2840,7 +2847,8 @@ export const en = {
     sos: 'SOS',
     sosHint: 'Alerts your trusted contacts and calls 112',
     sosTitle: 'Send SOS?',
-    sosBody: 'We will text your trusted contacts your location and then call 112.',
+    sosBody:
+      "We'll open your phone's dialler on 112 and alert your trusted contacts with your location. If we can't text them for you, you'll get a message ready to send.",
     sosConfirm: 'Send SOS and call 112',
     sosTextYourself: 'We couldn’t text your contacts for you. Send it from your phone:',
     sosTextContacts: 'Text my contacts',

@@ -2,35 +2,27 @@
 
 The code, infrastructure-as-code, tests and docs are complete (see `FEATURES.md`). Everything below needs a person: an account to open, a contract or KYC to sign, a registration with a regulator, a design, a legal review, or a production change. Work roughly top to bottom; several items take days or weeks of third-party review, so start those first (marked ⏱).
 
+Current production (December 2026): API, worker, realtime and web on **Railway** (auto-deploy from `main`, migrations on deploy), Postgres on **Supabase** (`touchgrass-live`, ap-south-1), phone sign-in with **Firebase**, email with **Brevo**, moderation with **Google Cloud Vision**, weather with **open-meteo**, payments with **Cashfree**. Variables are listed in `infra/railway/production-variables.env` (names only). The Terraform/AWS setup in `infra/terraform` is the documented alternative and is not used.
+
 ## 1. Company, legal and compliance
 
-- [ ] ⏱ Company incorporated, PAN/TAN, current account. Needed by Razorpay, Apple, Google and DLT.
-- [ ] ⏱ GST registration; then set `seller_gstin` in Terraform (receipts print it, D-069).
-- [ ] ⏱ **Lawyer review of the legal pages.** `/privacy`, `/terms`, `/refunds` and `/contact` are built and linked from the website footer, the app's sign-up screen and Settings → Legal (D-163). Their wording lives in `apps/web/lib/legal.ts` and describes what the app really does (data collected, processors, retention, DPDP rights, 18+, community rules, host duties, platform fee, refund rules). Have a lawyer review and edit that file for the DPDP Act 2023, consumer law and your company's facts.
-- [ ] Fill the company details in Terraform (`legal_entity_name`, `legal_address`, `grievance_officer_name`, `grievance_officer_email`); they appear on the legal pages.
-- [ ] Appoint the **Grievance Officer** (IT Rules 2021, DPDP Act) and make sure someone answers within 24 hours and resolves within 15 days, as `/contact` promises.
-- [ ] Choose the support address; set `support_email` in Terraform (shown on `/delete-account` and used as the DMARC report address).
-- [ ] Third-party penetration test before public launch (`SECURITY.md` → remaining risks).
+- [ ] ⏱ Company incorporated, PAN/TAN, current account (needed by Cashfree, Apple and Google).
+- [ ] ⏱ GST registration; then set `seller_gstin` (receipts print it, D-069).
+- [ ] ⏱ **Lawyer review of the legal pages.** `/privacy`, `/terms`, `/refunds`, `/contact` (text in `apps/web/lib/legal.ts`): DPDP Act 2023, consumer law, your company's facts. The terms include the zero-tolerance clause Apple asks for (guideline 1.2, D-239).
+- [ ] Railway web: `LEGAL_ENTITY_NAME`, `LEGAL_ADDRESS`, `GRIEVANCE_OFFICER_NAME`, `GRIEVANCE_OFFICER_EMAIL`, `SUPPORT_EMAIL`, `SUPPORT_PHONE` (they appear on the legal and contact pages).
+- [ ] Appoint the **Grievance Officer** (IT Rules 2021, DPDP Act); answer within 24 hours, resolve within 15 days, as `/contact` promises.
+- [ ] Third-party penetration test before the public launch (`SECURITY.md` → remaining risks).
 
-## 2. SMS (MSG91) and DLT
+## 2. Payments (Cashfree)
 
-- [ ] ⏱ **DLT registration** (TRAI) on a telco portal (Jio, Vodafone Idea or Airtel): principal entity, sender ID (header, e.g. `TCHGRS`), and content templates. Approval takes a few days.
-- [ ] Register these templates on DLT and in MSG91 with the same wording:
-  - OTP (suggested wording, service-implicit): "{#var#} is your TouchGrass code. It expires in 5 minutes. Don't share it."
-  - Flow template used by `MSG91_SMS_FLOW_ID`: live-location share, SOS alert to trusted contacts and invite links (variables as in `apps/api/src/adapters/sms/msg91.sms.ts`).
-- [ ] MSG91 account, KYC, credits; put `MSG91_AUTH_KEY`, `MSG91_OTP_TEMPLATE_ID`, `MSG91_SMS_FLOW_ID` in the providers secret.
-- [ ] Test delivery to Jio, Airtel, Vi and BSNL numbers from production.
-
-## 3. Payments (Cashfree)
-
-Production runs free plans only (`PAYMENTS_PROVIDER=disabled`, D-165) until this section is done. The gateway is **Cashfree** (D-236); Razorpay still works as an alternative (`PAYMENTS_PROVIDER=razorpay`, Route payouts). Every ticket's money lands in the TouchGrass Cashfree account; hosts are paid automatically through **Easy Split** once Cashfree enables it, and by hand (bank transfer / UPI from the admin console) until then or whenever Easy Split cannot carry a seat.
+Production has `PAYMENTS_PROVIDER=cashfree` with live keys. Anyone who can host free plans can sell tickets (D-238); payout details can come any time before the payout. The gateway is **Cashfree** (D-236); Razorpay still works as an alternative (`PAYMENTS_PROVIDER=razorpay`, Route payouts). Every ticket's money lands in the TouchGrass Cashfree account; hosts are paid automatically through **Easy Split** once Cashfree enables it, and by hand (bank transfer / UPI from the admin console) until then or whenever Easy Split cannot carry a seat.
 
 **Account and keys**
 
-- [ ] ⏱ Cashfree Payment Gateway account and **KYC** (business PAN, bank account, GSTIN if registered, website with the policy pages above). Whitelist the website domain (`touchgrass.co.in`) for checkout in the dashboard.
+- [x] ⏱ Cashfree Payment Gateway account and **KYC** (business PAN, bank account, GSTIN if registered, website with the policy pages above). Whitelist the website domain (`touchgrass.co.in`) for checkout in the dashboard (approved).
 - [ ] Sandbox first: Dashboard (Test mode) → Developers → API Keys → **App ID** and **Secret Key** → on staging set `PAYMENTS_PROVIDER=cashfree`, `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_ENV=sandbox`.
-- [ ] Production keys from the same page in Live mode → Railway variables on **both the API and the worker** services: `PAYMENTS_PROVIDER=cashfree`, `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_ENV=production`, and `PAYOUT_DETAILS_KEY` (`openssl rand -base64 48`; it seals hosts' bank details: store it in the password manager and never change it, or hosts must re-enter their details). Leave `PAYMENTS_FAKE_AUTO_SETTLE` and `PAYOUT_METHOD` unset.
-- [ ] Webhook: Dashboard → Developers → Webhooks → add `https://api.touchgrass.co.in/v1/webhooks/payments` (webhook version 2025-01-01 or later; signed with the Secret Key, nothing else to configure) and enable: **Payment** success, failed and user dropped; **Refund** status; and, for Easy Split, **Vendor status update** and **Vendor settlement** (initiated, success, failed, reversed). Use the dashboard's "Test" button: the API answers 200 for a signed delivery and 401 otherwise.
+- [x] Production keys from the same page in Live mode → Railway variables on **both the API and the worker** services: `PAYMENTS_PROVIDER=cashfree`, `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_ENV=production`, and `PAYOUT_DETAILS_KEY` (`openssl rand -base64 48`; it seals hosts' bank details: store it in the password manager and never change it, or hosts must re-enter their details). Leave `PAYMENTS_FAKE_AUTO_SETTLE` and `PAYOUT_METHOD` unset.
+- [ ] Webhook (added and verified for payment success, failed, user dropped; **still tick Refund status**): Dashboard → Developers → Webhooks → add `https://api.touchgrass.co.in/v1/webhooks/payments` (webhook version 2025-01-01 or later; signed with the Secret Key, nothing else to configure) and enable: **Payment** success, failed and user dropped; **Refund** status; and, for Easy Split, **Vendor status update** and **Vendor settlement** (initiated, success, failed, reversed). Use the dashboard's "Test" button: the API answers 200 for a signed delivery and 401 otherwise.
 
 **Easy Split (automatic payouts)**
 
@@ -38,7 +30,7 @@ Production runs free plans only (`PAYMENTS_PROVIDER=disabled`, D-165) until this
 - [ ] Settings → Easy Split → Feature configuration: **Order split delay** at least T+1 (we split each seat within minutes; the default T+1 is fine, longer is safer). If it is set longer, raise Admin → Settings → "Cashfree split window" (`cashfree_split_delay_hours`, default 24) to match.
 - [ ] Settings → **Defer Settlement** on, **Defer by days ≥ 47** (`max_paid_sale_days` 45 + 2). Paid plans cannot be sold more than `max_paid_sale_days` ahead, so the vendor's money is always still held when the plan ends; we release it 48 hours after the plan.
 - [ ] Vendor settlement cycle: leave Admin → Settings → `cashfree_vendor_schedule` at 2 (T+2) unless Cashfree approved another.
-- [ ] Admin → Settings → **payout_method = 1** (Easy Split). From then on approved hosts must add their payout details, PAN and email in the app (Hosting → Payout method) and wait for Cashfree to make their vendor account active before they can sell paid plans.
+- [ ] Admin → Settings → **payout_method = 1** (Easy Split). Hosts add payout details, PAN and email in the app (Hosting → Payout method); seats sold before their vendor account is active are split once it is, or paid by hand (D-238). Keep it at 0 (manual) until Cashfree confirms live Easy Split.
 - [ ] Sandbox test run: a host adds a UPI ID + PAN (sandbox vendors turn active in about 10 minutes), plots a ₹1 plan, a buyer pays, check the split in Easy Split → Transactions after ~3 minutes, end the plan (or move it back in time on staging), check in one buyer, and confirm the release and the no-show debit after the due time, then the settlement webhook marks the payout paid with its UTR.
 
 **Manual payouts (until Easy Split is on, and for anything it cannot carry)**
@@ -49,61 +41,49 @@ Production runs free plans only (`PAYMENTS_PROVIDER=disabled`, D-165) until this
 - [ ] Decide whether to switch on `refundable_deposits` (Admin → Feature flags, default off). Forfeited deposits stay with the platform (D-229).
 - [ ] One real ₹1 plan end to end in production: pay, receipt email, check-in, payout (split + release, or a manual transfer marked paid), a refund, a ticket transfer and a paid +1 claimed by a second account. Export the month's ledger CSV for the accountant.
 
-## 4. Other provider accounts and keys
+## 3. Other provider accounts and keys
 
-All go into the providers secret (`terraform output provider_secret_name`) unless noted. Empty values count as unset.
+Railway variables (API and worker unless noted). Empty values count as unset.
 
-- [ ] Expo: organisation, EAS project (`eas init`) → `EXPO_PUBLIC_EAS_PROJECT_ID` in `eas.json` env; access token with push permission → `EXPO_ACCESS_TOKEN`.
-- [ ] Push credentials: APNs key uploaded to EAS (`eas credentials`); FCM v1 service account uploaded to EAS for Android.
-- [ ] Google Cloud: Maps SDK for Android/iOS keys restricted to the app IDs and signing certs → `EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY` / `_IOS_KEY` (EAS secrets); Places/Geocoding server key restricted to the NAT gateway IPs → `GOOGLE_MAPS_API_KEY`.
-- [ ] OpenWeather key → `OPENWEATHER_API_KEY`.
-- [ ] PostHog project (EU host, as configured) → `POSTHOG_API_KEY`.
-- [ ] Sentry projects (API, mobile) → `SENTRY_DSN`; `EXPO_PUBLIC_SENTRY_DSN` as an EAS secret.
-- [ ] ⏱ AWS SES: request production access (leave the sandbox) for the domain; DKIM and DMARC records are created by Terraform.
-- [ ] AWS Rekognition is used in ap-south-1 through the task role; no key needed. Confirm the service quota.
+- [x] Firebase project: phone sign-in (`PHONE_AUTH_PROVIDER=firebase`, `FIREBASE_PROJECT_ID`); web admin sign-in (`FIREBASE_WEB_API_KEY` on web).
+- [x] Brevo (`EMAIL_PROVIDER`, key, verified sender domain).
+- [x] Google Cloud Vision for image moderation (`MODERATION_PROVIDER=google-vision`).
+- [ ] Expo push: access token with push permission → `EXPO_ACCESS_TOKEN`; APNs key and FCM v1 service account uploaded to EAS (`eas credentials`).
+- [ ] Google Maps keys restricted to the app IDs and signing certificates: `EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY` (expo.dev production environment); server key `GOOGLE_MAPS_API_KEY`.
+- [ ] **Sentry** (D-239): create projects `touchgrass-api` and `touchgrass-app`. API: `SENTRY_DSN` on Railway. App: `EXPO_PUBLIC_SENTRY_DSN` in the expo.dev production and preview environments, plus `SENTRY_AUTH_TOKEN` and `SENTRY_ORG` as EAS secrets so builds upload source maps. Without the DSN the app simply doesn't report crashes.
+- [ ] PostHog project → `POSTHOG_API_KEY` (optional; analytics stay first-party otherwise).
+- [ ] Uptime monitor on `https://api.touchgrass.co.in/v1/health` and `https://touchgrass.co.in` (for example Better Stack or UptimeRobot, free tier) alerting the on-call phone; GitHub notifications on failed workflows (the nightly live smoke and Maestro runs).
 
-## 5. App stores
+## 4. App stores
 
-The full route through Play Console and App Store Connect is in `STORE_SUBMISSION.md` (D-237); listing copy and privacy answers in `STORE_LISTING.md`.
+The full route through Play Console and App Store Connect is in `STORE_SUBMISSION.md`; listing copy and privacy answers in `STORE_LISTING.md`. Version **1.0.0** (D-239) needs new store builds: OTA updates only reach builds of the same version.
 
 - [ ] ⏱ Google Play Console (organisation account, identity verification) and Apple Developer Program (organisation, D-U-N-S number).
-- [ ] Firebase: Android app `app.touchgrass` added and `GOOGLE_SERVICES_JSON` secret refreshed; Play app-signing SHA-256 added to Firebase; iOS app + `GOOGLE_SERVICE_INFO_PLIST` + APNs key.
+- [ ] Firebase: Android app `app.touchgrass` with the Play app-signing SHA-256; iOS app `app.touchgrass` with `GOOGLE_SERVICE_INFO_PLIST` and the APNs key (silent-push verification needs it; the app declares `remote-notification` background mode).
 - [ ] expo.dev production environment has the same variables as preview (Maps key, Sentry DSN).
-- [ ] Production Android bundle: Actions → Android build → profile production; internal testing track first.
-- [ ] Railway web: `ANDROID_SHA256_CERT_FINGERPRINTS`, `APPLE_TEAM_ID`, `LEGAL_ENTITY_NAME`, `SUPPORT_PHONE`; after approval `NEXT_PUBLIC_PLAY_STORE_URL` / `NEXT_PUBLIC_APP_STORE_URL`.
+- [ ] Production Android bundle (Actions → Android build → production) → Play internal testing first; production iOS build → TestFlight.
+- [ ] `eas.json` → `submit.production.ios`: `ascAppId` and `appleTeamId` once the App Store Connect app exists; set `EXPO_PUBLIC_APP_STORE_URL` / `EXPO_PUBLIC_PLAY_STORE_URL` (forced-update button) and `NEXT_PUBLIC_APP_STORE_URL` / `NEXT_PUBLIC_PLAY_STORE_URL` on Railway web after approval.
+- [ ] Railway web: `ANDROID_SHA256_CERT_FINGERPRINTS` (Play app-signing key) and `APPLE_TEAM_ID`, so share and invite links open the app.
 - [ ] Graphics (`STORE_LISTING.md` → Graphics): monochrome notification icon, Play feature graphic, screenshots in English, Telugu and Hindi.
-- [ ] Native Telugu and Hindi speakers read the store descriptions (and spot-check the app).
-- [ ] Screen-reader pass on physical devices: VoiceOver (iOS) and TalkBack (Android) through sign-up, discover, plan detail, pull up, chat, check-in and safety, with the largest system font (`A11Y.md` → Phase 12).
+- [ ] Native Telugu and Hindi speakers read the store descriptions and spot-check the app.
+- [ ] Screen-reader pass on physical devices (VoiceOver, TalkBack) with the largest system font (`A11Y.md`).
 - [ ] Privacy nutrition label (Apple) and Data safety form (Play) from `STORE_LISTING.md`; content rating questionnaires (18+).
 - [ ] Reviewer account: a Firebase test phone number, onboarded once, in both stores' review notes; remove it after approval.
 - [ ] After store release, publish OTA updates to the **production** channel too.
 
-## 6. Domain and infrastructure
+## 5. Production operations
 
-- [ ] ⏱ Register the domain (the configs assume `touchgrass.app`; change `domain` in Terraform and `EXPO_PUBLIC_LINK_HOST` in `eas.json` if different) and create the Route 53 hosted zone; point the registrar's name servers at it.
-- [ ] AWS organisation/account for production (and one for staging), root MFA, SSO for the team, billing alarms.
-- [ ] Terraform state bucket (versioned, encrypted) and DynamoDB lock table.
-- [ ] Office VPN or fixed egress IPs → `admin_allowed_cidrs` (otherwise `/admin` is open to the internet behind OTP only).
-- [ ] On-call email for `alarm_email`; confirm the SNS subscription email.
+- [x] Domain `touchgrass.co.in` (web), `api.` and `rt.` subdomains on Railway with TLS.
+- [x] Database migrated and bootstrapped; first super admin set.
+- [x] Live smoke test (`live-smoke.yml`) runs nightly against production.
+- [ ] Supabase: confirm the plan's daily backups (and point-in-time recovery if on Pro); restore one backup into a scratch project once. Turn off the Data API (Supabase → Settings → API) if nothing uses it: the app talks to Postgres only through our API.
+- [ ] Redis persistence on (Railway Redis volume), so queued jobs survive a restart.
+- [ ] Sign in to `/admin`, add the team, set the curator for Hyderabad, check flags (invite gate on for the beta, `paid_needs_host_approval` off unless abuse shows up), create the first invite codes.
+- [ ] Smoke test production by hand: sign-up with an invite, onboarding, plot a plan, pull up, chat, check-in, a ₹1 paid plan, report, account export and deletion, `/e/<slug>` and `/invite/<code>` opening the app.
 
-## 7. Production deployment
-
-Follow `infra/terraform/README.md` → First deployment:
-
-- [ ] `terraform init` with the backend config, `terraform apply -target=aws_ecr_repository.app`.
-- [ ] Build and push the `api` and `web` images tagged with the git SHA.
-- [ ] `terraform apply -var image_tag=<sha>`.
-- [ ] Fill the providers secret, then force a new deployment of all four services.
-- [ ] Run the migrate task.
-- [ ] Run the bootstrap task with `--super-admin <your number>` (reference data + first admin; the dev seed refuses to run in production).
-- [ ] Sign in to `/admin`, add the team, set the curator for Hyderabad, check flags (invite gate on for the beta), create the first invite codes.
-- [ ] Smoke test production: sign-up with an invite, onboarding, plot a plan, pull up, chat, check-in with the venue PIN, paid plan, report, account export and deletion, `/e/<slug>` share page and the app opening from it (universal links / App Links).
-- [ ] Staging load test at production size (`PERFORMANCE.md` → Prove it) and record the results there.
-- [ ] Enable RDS and S3 backups checks: restore a snapshot into staging once.
-
-## 8. Launch day
+## 6. Launch day
 
 - [ ] Partner venues onboarded (staff PINs given out) and perks configured.
-- [ ] Seed real launch plans with the approved hosts; feature a few.
-- [ ] Moderation rota for the first weeks (verification queue, reports, held content).
-- [ ] Watch the alarms, Sentry and the admin analytics overview.
+- [ ] Seed real launch plans with hosts; feature a few.
+- [ ] Moderation rota for the first weeks (verification queue, reports within 24 hours, held content).
+- [ ] Watch the uptime monitor, Sentry and the admin analytics overview.

@@ -54,6 +54,22 @@ Same box and scripts; the seed now also has 307 images (plan covers and profile 
 
 After the fix the feed's API process is mostly idle at the measured rates; the remaining feed tail on this 4-core box is the load generator, Postgres and three API processes competing for the same cores, as in Phase 12.
 
+## Launch audit re-run (2026-12-24, D-239)
+
+Same 4-core box and scripts (API, Postgres, Redis and k6 on the same cores), `API_WORKERS=3`, seed of 200 members and 100 plans, migrations through 0034. Two causes found and fixed: request logs serialised every header (and ran pino-pretty when `NODE_ENV=development`), and the feed's "via a mutual friend" lookup ran one query per friend-of-friend plan, in turn.
+
+| Scenario              | Offered load               | Before: achieved, p95     | After: achieved, p95                           | Errors | Correctness  |
+| --------------------- | -------------------------- | ------------------------- | ---------------------------------------------- | ------ | ------------ |
+| Event detail          | 100 req/s, 120 members     | 93 req/s, 774 ms          | 98 req/s, **136 ms** (p50 17 ms)               | 0      | —            |
+| Event detail          | 150 req/s, 150 members     | 134 req/s, 1.01 s         | 143 req/s, **78 ms** (p50 31 ms)               | 0      | —            |
+| Feed (+ map + search) | 25 iterations/s            | 60 req/s, feed p95 344 ms | 63 req/s, feed **135 ms**, map 56, search 37   | 0      | —            |
+| Feed (+ map + search) | 40 iterations/s            | 89 req/s, feed p95 1.36 s | 91 req/s, feed **228 ms**, map 145, search 100 | 0      | —            |
+| Feed (+ map + search) | 60 iterations/s (overload) | not run                   | 124 req/s, feed 1.75 s (box saturated)         | 0      | —            |
+| RSVP (one hot plan)   | 20 iterations/s            | —                         | 43 req/s, **38 ms**                            | 0      | 0 overbooked |
+| Chat send + history   | 20 iterations/s            | —                         | 66 req/s, **20 ms**                            | 0      | 0 duplicates |
+
+The feed now meets the 300 ms target up to about 90 feed requests/s on this box, and plan detail up to at least 150 req/s. In production every database round trip from Railway (Singapore) to Supabase (Mumbai) costs about 60 ms, so the number of sequential queries per request matters more than raw query time; the feed now has about six sequential steps. Railway in Mumbai (if offered) or Supabase in Singapore would remove most of that.
+
 ## What Phase 12 changed
 
 | Change                                                                                                                               | Effect                                                                                             |

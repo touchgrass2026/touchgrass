@@ -96,7 +96,7 @@ export class EventViewService {
         return f !== undefined && isLocationRevealed(f, c, now);
       })
       .map((c) => c.id);
-    const [counts, exact, covers, categories, hoods, offers, plusOnes, zones, topHosts] =
+    const [counts, exact, covers, categories, hoods, offers, plusOnes, zones, topHosts, cooldown] =
       await Promise.all([
         this.store.seatCountsMany(ids),
         this.store.exactLocations(revealedIds),
@@ -112,8 +112,8 @@ export class EventViewService {
         this.cities.timezones([...new Set(cores.map((c) => c.cityId))]),
         // One grouped query per page (D-210); the primary host is the plan's creator.
         this.hostRatings.topHosts([...new Set(cores.map((c) => c.creatorUserId))], now),
+        this.reliability.cooldownUntil(ctx.userId, now),
       ]);
-    const cooldown = await this.reliability.cooldownUntil(ctx.userId, now);
     const cardIds = [
       ...[...facts.values()].flatMap((f) => (f.invitedById ? [f.invitedById] : [])),
       ...[...plusOnes.values()].flatMap((p) => (p.memberId ? [p.memberId] : [])),

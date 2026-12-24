@@ -87,3 +87,13 @@ test('plan previews get a generated card; app links cover profiles and crews', a
   const aasa = await request.get('/.well-known/apple-app-site-association');
   expect(aasa.status()).toBe(200);
 });
+
+test('invite links show the code and where to get the app (D-239)', async ({ page }) => {
+  const res = await page.goto('/invite/grass-2026');
+  expect(res?.status()).toBe(200);
+  await expect(page.getByRole('heading', { name: "You're invited to TouchGrass" })).toBeVisible();
+  await expect(page.getByTestId('invite-code')).toHaveText('GRASS-2026');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  const bad = await page.goto('/invite/%3Cscript%3E');
+  expect(bad?.status()).toBe(404);
+});

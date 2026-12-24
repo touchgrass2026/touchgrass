@@ -22,6 +22,9 @@ export type RefreshOutcome =
  * Refresh tokens are 256-bit random strings stored only as peppered hashes. Each use rotates the token;
  * presenting an already-rotated token means it was stolen or replayed, so the whole session is revoked.
  */
+/** How long a just-rotated refresh token still refreshes, for requests that raced with it (D-239). */
+export const REFRESH_REUSE_GRACE_MS = 10_000;
+
 @Injectable()
 export class SessionsService {
   constructor(
@@ -141,7 +144,11 @@ export class SessionsService {
         .limit(1);
       if (!row || row.revokedAt || row.expiresAt.getTime() <= now.getTime())
         return { kind: 'invalid' } as const;
-      if (row.rotatedAt) {
+      // Two requests that raced with the same token (two admin tabs, a prefetch and a navigation) both get a
+      // fresh token for a few seconds; replaying an old token after that still ends the session (D-239).
+      const racing =
+        row.rotatedAt && now.getTime() - row.rotatedAt.getTime() < REFRESH_REUSE_GRACE_MS;
+      if (row.rotatedAt && !racing) {
         await tx
           .update(userSessions)
           .set({ revokedAt: now, revokedReason: 'refresh_reuse' })
@@ -149,7 +156,8 @@ export class SessionsService {
         await this.revocations.revoke([row.sessionId]);
         return { kind: 'reuse_detected', sessionId: row.sessionId } as const;
       }
-      await tx.update(refreshTokens).set({ rotatedAt: now }).where(eq(refreshTokens.id, row.id));
+      if (!racing)
+        await tx.update(refreshTokens).set({ rotatedAt: now }).where(eq(refreshTokens.id, row.id));
       await tx
         .update(userSessions)
         .set({ lastUsedAt: now })

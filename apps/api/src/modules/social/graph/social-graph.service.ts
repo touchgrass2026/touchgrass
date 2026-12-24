@@ -337,6 +337,17 @@ export class SocialGraphService {
     return res.rows.map((r) => r.id);
   }
 
+  /** For each of `others`, the first squad member they share with `viewer` (one query for a whole page). */
+  async firstMutualFriends(viewer: string, others: string[]): Promise<Map<string, string>> {
+    if (others.length === 0) return new Map();
+    const res = await this.replica.execute<{ other: string; id: string }>(sql`
+      SELECT DISTINCT ON (y.user_id) y.user_id AS other, x.friend_id AS id
+      FROM squad_edges x JOIN squad_edges y ON y.friend_id = x.friend_id
+      WHERE x.user_id = ${viewer} AND y.user_id = ANY(${uuidArrayLiteral(others)}::uuid[])
+      ORDER BY y.user_id, x.friend_id`);
+    return new Map(res.rows.map((r) => [r.other, r.id]));
+  }
+
   /** Members of `ids` who have nobody else from `ids` in their squad (solo-friendly share, F-EVT-10). */
   async isolatedAmong(ids: string[]): Promise<Set<string>> {
     if (ids.length === 0) return new Set();

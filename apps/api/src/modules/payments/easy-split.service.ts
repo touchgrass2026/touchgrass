@@ -3,7 +3,13 @@ import { feeBreakdown } from '@touchgrass/shared';
 import { and, asc, eq, gt, inArray, isNotNull, lte, ne, notExists, sql } from 'drizzle-orm';
 import { PaymentsGateway } from '../../adapters/payments/payments.port.js';
 import { DB, type Database } from '../../infra/database/database.module.js';
-import { payments, paymentSplits } from '../../infra/database/schema/index.js';
+import {
+  hostPayoutDetails,
+  payments,
+  paymentSplits,
+  payouts as payoutRows,
+  refunds,
+} from '../../infra/database/schema/index.js';
 import { EventStore } from '../events/event-store.service.js';
 import { AppSettingsService } from '../platform/app-settings.service.js';
 import { paidPlanBlock, splitRetryAt, SPLIT_WAIT_MS } from './payment.policy.js';
@@ -79,8 +85,17 @@ export class EasySplitService {
     if ((await this.payouts.newPayoutMethod()) !== 'easy_split') return 0;
     const delayHours = await this.settings.get('cashfree_split_delay_hours');
     const since = new Date(now.getTime() - delayHours * 3_600_000);
+    // Seats sold while a vendor was already active were queued at capture, so only vendors that turned active
+    // inside the split window can have seats waiting: with none (the usual minute), this is one indexed query.
+    const [recent] = await this.db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(hostPayoutDetails)
+      .where(
+        and(eq(hostPayoutDetails.vendorStatus, 'active'), gt(hostPayoutDetails.updatedAt, since)),
+      );
+    if (!recent?.n) return 0;
     const rows = await this.db
-      .select({ id: payments.id })
+      .select({ id: payments.id, eventId: payments.eventId })
       .from(payments)
       .where(
         and(
@@ -97,9 +112,27 @@ export class EasySplitService {
         ),
       )
       .orderBy(asc(payments.capturedAt))
-      .limit(200);
+      .limit(2000);
+    // Only seats whose host now has an active vendor, so seats of hosts without one never crowd them out.
+    const hostOf = new Map<string, string | undefined>();
+    for (const eventId of new Set(rows.map((r) => r.eventId))) {
+      const hosts = await this.store.hosts(eventId);
+      hostOf.set(
+        eventId,
+        hosts.find((h) => h.role === 'host')?.userId ??
+          (await this.store.core(eventId))?.creatorUserId,
+      );
+    }
+    const active = new Set<string>();
+    for (const hostId of new Set([...hostOf.values()].filter((h): h is string => !!h)))
+      if ((await this.details.vendorOf(hostId)).status === 'active') active.add(hostId);
     let queued = 0;
-    for (const r of rows) if (await this.schedule(r.id, now)) queued += 1;
+    for (const r of rows) {
+      const hostId = hostOf.get(r.eventId);
+      if (!hostId || !active.has(hostId)) continue;
+      if (await this.schedule(r.id, now)) queued += 1;
+      if (queued >= 200) break;
+    }
     return queued;
   }
 
@@ -128,9 +161,29 @@ export class EasySplitService {
         .where(eq(paymentSplits.paymentId, s.paymentId));
       return;
     }
-    // A refund before the split (a cancel inside the window) leaves less to split; a full one, nothing.
+    // Once the plan's payout is frozen it already counted this seat as a manual transfer: splitting it now would
+    // pay the host twice (launch audit, D-239). This only happens if split delay outlasts the payout delay.
+    const [frozen] = await this.db
+      .select({ id: payoutRows.id })
+      .from(payoutRows)
+      .where(eq(payoutRows.eventId, s.eventId))
+      .limit(1);
+    if (frozen) {
+      await this.db
+        .update(paymentSplits)
+        .set({ status: 'expired', lastError: 'Payout already frozen' })
+        .where(eq(paymentSplits.paymentId, s.paymentId));
+      return;
+    }
+    // A refund before the split (a cancel inside the window) leaves less to split; a full one, nothing. Refunds
+    // still being sent count too (D-239): the money is already promised back to the buyer.
     const [p] = await this.db.select().from(payments).where(eq(payments.id, s.paymentId));
-    const kept = p ? Math.max(0, p.amountPaise - p.refundedPaise) : 0;
+    const [promised] = await this.db
+      .select({ n: sql<number>`coalesce(sum(${refunds.amountPaise}), 0)::int` })
+      .from(refunds)
+      .where(and(eq(refunds.paymentId, s.paymentId), ne(refunds.status, 'failed')));
+    const refunded = Math.max(p?.refundedPaise ?? 0, promised?.n ?? 0);
+    const kept = p ? Math.max(0, p.amountPaise - refunded) : 0;
     const amount = p ? feeBreakdown(kept, p.feeBps).hostNetPaise : 0;
     if (amount <= 0) {
       await this.db

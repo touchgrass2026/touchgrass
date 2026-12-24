@@ -372,6 +372,17 @@ describe('sessions and tokens (F-ACC-02)', () => {
       .get('/v1/me')
       .set(...bearer(r1.body.accessToken as string))
       .expect(200);
+    // Two refreshes racing with the same token both succeed for a few seconds (two admin tabs, D-239).
+    const raced = await request(h.http)
+      .post('/v1/auth/refresh')
+      .set(...fromIp())
+      .send({ refreshToken: s.refreshToken })
+      .expect(200);
+    expect(raced.body.refreshToken).not.toBe(r1.body.refreshToken);
+    // Later, the old token is a replay.
+    await h.pool.query(
+      "UPDATE refresh_tokens SET rotated_at = now() - interval '1 minute' WHERE rotated_at IS NOT NULL",
+    );
     const replay = await request(h.http)
       .post('/v1/auth/refresh')
       .set(...fromIp())

@@ -1,6 +1,9 @@
 import { type ErrorCode, ErrorEnvelope } from '@touchgrass/shared';
 import type { z } from 'zod';
 
+/** Longest a single API call may take before it fails as a network error. */
+export const REQUEST_TIMEOUT_MS = 20_000;
+
 export class ApiError extends Error {
   constructor(
     public readonly code: ErrorCode | 'NETWORK',
@@ -42,6 +45,11 @@ export class ApiClient {
     return this.options.baseUrl.replace(/\/$/, '');
   }
 
+  /** Refreshes the access token (single-flight); the realtime sockets call it when the server refuses theirs. */
+  async refreshAuth(): Promise<string | null> {
+    return this.options.refreshAccessToken ? this.options.refreshAccessToken() : null;
+  }
+
   async request<T extends z.ZodType>(
     path: string,
     schema: T,
@@ -76,20 +84,35 @@ export class ApiClient {
     if (opts.idempotencyKey) headers['idempotency-key'] = opts.idempotencyKey;
     if (token) headers.authorization = `Bearer ${token}`;
 
+    // A request never hangs (D-239): it is cut after REQUEST_TIMEOUT_MS, and the caller's signal still cancels it.
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      controller.abort();
+    }, REQUEST_TIMEOUT_MS);
+    const forward = () => {
+      controller.abort();
+    };
+    if (opts.signal?.aborted) controller.abort();
+    else opts.signal?.addEventListener('abort', forward);
     let res: Response;
     try {
       res = await (this.options.fetchFn ?? fetch)(`${this.baseUrl}${path}`, {
         method: opts.method ?? 'GET',
         headers,
         body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
-        signal: opts.signal,
+        signal: controller.signal,
       });
     } catch (err) {
+      // The caller gave up (unmounted screen, superseded query): pass that on unchanged.
+      if (opts.signal?.aborted) throw err;
       throw new ApiError(
         'NETWORK',
         err instanceof Error ? err.message : 'Network request failed',
         0,
       );
+    } finally {
+      clearTimeout(timer);
+      opts.signal?.removeEventListener('abort', forward);
     }
 
     const text = await res.text();

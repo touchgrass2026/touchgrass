@@ -1,7 +1,7 @@
 import { LIMITS, type Message, REACTIONS } from '@touchgrass/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -42,7 +42,7 @@ import {
   useRespondRequest,
   useVote,
 } from '../../../../src/features/chat/api';
-import { useOutbox } from '../../../../src/features/chat/outbox';
+import { type PendingMessage, useOutbox } from '../../../../src/features/chat/outbox';
 import { useRealtime } from '../../../../src/features/chat/realtime';
 import { useChatSender } from '../../../../src/features/chat/send';
 import { formatWhen } from '../../../../src/features/events/format';
@@ -61,6 +61,74 @@ const TYPING_THROTTLE_MS = 3000;
 const MEDIA_READY_POLLS = 10;
 
 type Row = { kind: 'message'; message: Message } | { kind: 'pending'; clientId: string };
+
+const NO_ONE: string[] = [];
+
+interface ChatRowProps {
+  message: Message | null;
+  pending: PendingMessage | undefined;
+  group: boolean;
+  seenBy: string[];
+  canVote: boolean;
+  canClosePoll: boolean;
+  onSelect: (m: Message) => void;
+  onRetry: (p: PendingMessage) => Promise<unknown>;
+  onVote: (v: { pollId: string; optionIds: string[] }) => void;
+  onClosePoll: (pollId: string) => void;
+}
+
+/**
+ * One chat row, memoised (D-239): a new message, a typing indicator or a read receipt re-renders only the rows
+ * whose data changed, not every bubble on screen. Handlers passed in are stable (state setters, mutations).
+ */
+const ChatRow = memo(
+  function ChatRow({
+    message,
+    pending,
+    group,
+    seenBy,
+    canVote,
+    canClosePoll,
+    onSelect,
+    onRetry,
+    onVote,
+    onClosePoll,
+  }: ChatRowProps) {
+    return (
+      <FadeIn distance={6}>
+        <MessageBubble
+          message={message}
+          pending={pending}
+          group={group}
+          seenBy={seenBy}
+          canVote={canVote}
+          canClosePoll={canClosePoll}
+          onLongPress={() => {
+            if (message) onSelect(message);
+          }}
+          onRetry={() => {
+            if (pending) void onRetry(pending);
+          }}
+          onVote={(pollId, optionIds) => {
+            onVote({ pollId, optionIds });
+          }}
+          onClosePoll={onClosePoll}
+        />
+      </FadeIn>
+    );
+  },
+  (a, b) =>
+    a.message === b.message &&
+    a.pending === b.pending &&
+    a.group === b.group &&
+    a.canVote === b.canVote &&
+    a.canClosePoll === b.canClosePoll &&
+    a.seenBy.join('|') === b.seenBy.join('|') &&
+    a.onSelect === b.onSelect &&
+    a.onRetry === b.onRetry &&
+    a.onVote === b.onVote &&
+    a.onClosePoll === b.onClosePoll,
+);
 
 /** A conversation (F-CHT-01..05): live messages, offline queue, replies, photos, reactions, polls, receipts. */
 export default function ThreadScreen() {
@@ -333,34 +401,24 @@ export default function ThreadScreen() {
           }}
           contentContainerStyle={styles.list}
           renderItem={({ item }) => {
-            const p =
-              item.kind === 'pending'
-                ? pending.find((x) => x.clientId === item.clientId)
-                : undefined;
             const m = item.kind === 'message' ? item.message : null;
             return (
-              <FadeIn distance={6}>
-                <MessageBubble
-                  message={m}
-                  pending={p}
-                  group={group}
-                  seenBy={m && m.mine ? (seenOn.get(m.id) ?? []).filter(Boolean) : []}
-                  canVote={canWrite}
-                  canClosePoll={m?.poll ? m.mine || c.canCreatePoll : false}
-                  onLongPress={() => {
-                    if (m) setSelected(m);
-                  }}
-                  onRetry={() => {
-                    if (p) void retry(p);
-                  }}
-                  onVote={(pollId, optionIds) => {
-                    vote.mutate({ pollId, optionIds });
-                  }}
-                  onClosePoll={(pollId) => {
-                    closePoll.mutate(pollId);
-                  }}
-                />
-              </FadeIn>
+              <ChatRow
+                message={m}
+                pending={
+                  item.kind === 'pending'
+                    ? pending.find((x) => x.clientId === item.clientId)
+                    : undefined
+                }
+                group={group}
+                seenBy={m && m.mine ? (seenOn.get(m.id) ?? []).filter(Boolean) : NO_ONE}
+                canVote={canWrite}
+                canClosePoll={m?.poll ? m.mine || c.canCreatePoll : false}
+                onSelect={setSelected}
+                onRetry={retry}
+                onVote={vote.mutate}
+                onClosePoll={closePoll.mutate}
+              />
             );
           }}
         />

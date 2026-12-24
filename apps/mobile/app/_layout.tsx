@@ -1,12 +1,13 @@
 import { useFonts } from 'expo-font';
 import { useTranslation } from 'react-i18next';
-import { type Href, Stack, useRouter } from 'expo-router';
+import { type ErrorBoundaryProps, type Href, Stack, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { LaunchAnimation } from '../components/LaunchAnimation';
 import { UpdateBanner } from '../components/UpdateBanner';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef } from 'react';
 import { readAppEnvironment } from '../src/config';
+import { reportError, setCrashUser, startCrashReporting } from '../src/lib/crash-reporting';
 import { createQueryClient } from '../src/lib/query-client';
 import { clearOfflineCache, persistOfflineCache } from '../src/lib/query-persist';
 import { createSessionClient } from '../src/lib/session-client';
@@ -16,8 +17,30 @@ import { type AppArea, appArea, useAuthStore } from '../src/stores/auth-store';
 import { useSettingsStore } from '../src/stores/settings-store';
 import { FONT_FILES, useScriptFonts } from '../src/theme/fonts';
 import { useTheme } from '../src/theme/theme';
+import { ErrorState, Screen } from '../components/ui';
 
 void SplashScreen.preventAutoHideAsync();
+startCrashReporting(readAppEnvironment());
+
+/**
+ * Any screen that throws while rendering lands here instead of a blank screen (D-239): the error is reported
+ * and the person can try again.
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    reportError(error);
+    void SplashScreen.hideAsync();
+  }, [error]);
+  return (
+    <Screen testID="screen-crashed">
+      <ErrorState
+        onRetry={() => {
+          void retry();
+        }}
+      />
+    </Screen>
+  );
+}
 
 /** Where each area starts. Stack.Protected removes the other areas' screens from the navigator entirely. */
 export function landingRoute(
@@ -46,6 +69,9 @@ function RootNavigator() {
   useEffect(() => {
     void useAuthStore.getState().hydrate();
   }, []);
+  useEffect(() => {
+    setCrashUser(user?.id ?? null);
+  }, [user?.id]);
 
   useEffect(() => {
     if (area === previous.current) return;
@@ -80,6 +106,7 @@ function RootNavigator() {
       <Stack.Screen name="claim/[token]" options={{ headerShown: true, title: '' }} />
       <Stack.Screen name="u/[id]" />
       <Stack.Screen name="c/[id]" />
+      <Stack.Screen name="invite/[code]" />
     </Stack>
   );
 }

@@ -210,6 +210,17 @@ describe('open hosting and host applications (F-HST-01)', () => {
         .expect(201)
     ).body as EventDetail;
     expect(plan.pricePaise).toBe(PRICE);
+    // Moving a paid plan later still respects the sale window (launch audit, D-239).
+    const moved = await request(h.http)
+      .patch(`/v1/events/${plan.id}`)
+      .set(...bearer(host.token))
+      .set(...idem())
+      .send({
+        startsAt: new Date(Date.now() + 60 * 24 * 3_600_000).toISOString(),
+        endsAt: new Date(Date.now() + 60 * 24 * 3_600_000 + 7_200_000).toISOString(),
+      });
+    expect(moved.status).toBe(403);
+    expect(moved.body.error.details.reason).toBe('PAID_TOO_FAR_AHEAD');
     const unverified = await member(h);
     const nope = await request(h.http)
       .post('/v1/events')
@@ -792,7 +803,7 @@ describe('venue partnerships and perks (F-PAY-04)', () => {
     expect(early.perks).toHaveLength(1);
     expect(early.perks[0]).toMatchObject({ canRedeem: false, reason: 'NOT_TODAY' });
 
-    await shiftEvent(h, plan.id, 30 * 60_000);
+    await shiftEvent(h, plan.id, -10 * 60_000);
     const today = (await detail(h, guest, plan.id)).body as EventDetail;
     expect(today.perks[0]?.canRedeem).toBe(true);
     const perkId = today.perks[0]?.perk.id ?? '';
@@ -859,7 +870,7 @@ describe('venue partnerships and perks (F-PAY-04)', () => {
     const plan = await plot(h, host, { where: { venueId } });
     const guest = await member(h);
     await rsvp(h, guest, plan.id).expect(200);
-    await shiftEvent(h, plan.id, 30 * 60_000);
+    await shiftEvent(h, plan.id, -10 * 60_000);
     const perkId = ((await detail(h, guest, plan.id)).body as EventDetail).perks[0]?.perk.id ?? '';
     const pass = (
       await request(h.http)

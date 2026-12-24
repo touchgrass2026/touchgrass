@@ -8,6 +8,7 @@ import { AfterEventPrompter } from '../../src/features/after/prompter';
 import { BadgeCelebration } from '../../components/BadgeCelebration';
 import { RealtimeConnector } from '../../src/features/chat/realtime';
 import { PushLinkHandler } from '../../src/features/notifications/push-links';
+import { PushRegistrar } from '../../src/features/notifications/push-registrar';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../../src/stores/auth-store';
 import { useTheme } from '../../src/theme/theme';
@@ -20,6 +21,7 @@ export default function AppLayout() {
       <RealtimeConnector />
       <IcebreakerOverlay />
       <PushLinkHandler />
+      <PushRegistrar />
       <AfterEventPrompter />
       <BadgeCelebration />
       <AppOpened />

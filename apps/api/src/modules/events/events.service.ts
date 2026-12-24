@@ -310,6 +310,9 @@ export class EventsService {
         );
     } else if (price > 0 && body.allowPlusOnes === true) {
       throw new AppError('NOT_ELIGIBLE', 'Paid plans have no +1s', { reason: 'NO_PLUS_ONES' });
+    } else if (price > 0 && body.startsAt) {
+      // Moving a paid plan later must still respect Cashfree's settlement hold (D-236, launch audit D-239).
+      await this.assertPaidWindow(userId, new Date(body.startsAt));
     }
     const refundPolicy =
       price > 0 ? (body.refundPolicy ?? before.refundPolicy ?? DEFAULT_REFUND_POLICY) : null;
@@ -688,7 +691,7 @@ export class EventsService {
     return detail;
   }
 
-  /** Paid plans (F-HST-01): approved hosts only, and no +1s (every seat is a ticket). */
+  /** Paid plans (F-HST-01): anyone who may host paid plans (D-238), and no +1s (every seat is a ticket). */
   private async assertPaidAllowed(
     userId: string,
     allowPlusOnes: boolean,
@@ -698,7 +701,13 @@ export class EventsService {
       throw new AppError('NOT_ELIGIBLE', 'Paid plans need an approved host application', {
         reason: 'PAID_NEEDS_HOST_APPROVAL',
       });
-    // Cashfree holds hosts' money a fixed number of days (D-236); payout details can come later (D-238).
+    await this.assertPaidWindow(userId, startsAt);
+    if (allowPlusOnes)
+      throw new AppError('NOT_ELIGIBLE', 'Paid plans have no +1s', { reason: 'NO_PLUS_ONES' });
+  }
+
+  /** Cashfree holds hosts' money a fixed number of days (D-236); payout details can come later (D-238). */
+  private async assertPaidWindow(userId: string, startsAt: Date): Promise<void> {
     const block = await this.hooks.paidPlanBlock(userId, startsAt);
     if (block)
       throw new AppError(
@@ -706,8 +715,6 @@ export class EventsService {
         'Paid plans can only be sold a limited number of days ahead',
         { reason: block },
       );
-    if (allowPlusOnes)
-      throw new AppError('NOT_ELIGIBLE', 'Paid plans have no +1s', { reason: 'NO_PLUS_ONES' });
   }
 
   async detailFor(viewerId: string, eventId: string): Promise<EventDetail> {

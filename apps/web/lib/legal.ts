@@ -45,7 +45,7 @@ export function companyDetails(
   };
 }
 
-const UPDATED = '9 November 2026';
+const UPDATED = '24 December 2026';
 /** The privacy policy gained the website waitlist (D-169). */
 const PRIVACY_UPDATED = '11 November 2026';
 
@@ -150,6 +150,7 @@ export function termsOfUse(c: CompanyDetails): LegalDocument {
           'Show up when you say you will. Repeated no-shows lower your reliability and can limit joining plans for a while.',
           'Meet in public places and look after each other. Use blocking, reporting and the safety tools whenever something feels wrong.',
           'We may hold, remove or limit content and warn, mute, suspend or ban accounts that break these rules.',
+          'There is no tolerance for objectionable content or abusive users. Anyone can report a person, message, plan, story or photo from the app; we review reports within 24 hours, remove the content and remove the people who posted it.',
         ],
       },
       {

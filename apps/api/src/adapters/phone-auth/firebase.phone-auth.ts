@@ -40,7 +40,7 @@ const b64urlJson = (part: string): unknown =>
  * sign-in. Keys are cached for as long as Google's Cache-Control allows.
  */
 export class FirebasePhoneVerifier extends PhoneIdentityVerifier {
-  private keys: { byKid: Map<string, Jwk>; until: number } | null = null;
+  private keys: { byKid: Map<string, Jwk>; until: number; fetchedAt: number } | null = null;
 
   constructor(
     private readonly projectId: string,
@@ -94,16 +94,24 @@ export class FirebasePhoneVerifier extends PhoneIdentityVerifier {
   }
 
   private async key(kid: string, now: Date): Promise<Jwk | undefined> {
-    if (!this.keys || this.keys.until <= now.getTime() || !this.keys.byKid.has(kid)) {
-      const res = await this.fetchFn(JWKS_URL, { headers: { accept: 'application/json' } });
+    // An unknown kid refetches at most once a minute, so forged tokens can't make us hammer Google (D-239).
+    const stale = !this.keys || this.keys.until <= now.getTime();
+    const unknownKid =
+      !!this.keys && !this.keys.byKid.has(kid) && now.getTime() - this.keys.fetchedAt > 60_000;
+    if (stale || unknownKid) {
+      const res = await this.fetchFn(JWKS_URL, {
+        headers: { accept: 'application/json' },
+        signal: AbortSignal.timeout(5_000),
+      });
       if (!res.ok) throw new Error(`Firebase keys request failed with ${String(res.status)}`);
       const body = (await res.json()) as { keys?: Jwk[] };
       const maxAge = /max-age=(\d+)/.exec(res.headers.get('cache-control') ?? '')?.[1];
       this.keys = {
         byKid: new Map((body.keys ?? []).flatMap((k) => (k.kid ? [[k.kid, k] as const] : []))),
         until: now.getTime() + Math.min(Number(maxAge ?? 3600), 6 * 3600) * 1000,
+        fetchedAt: now.getTime(),
       };
     }
-    return this.keys.byKid.get(kid);
+    return this.keys?.byKid.get(kid);
   }
 }

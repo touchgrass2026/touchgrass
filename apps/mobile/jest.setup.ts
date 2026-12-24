@@ -39,6 +39,15 @@ jest.mock('expo-notifications', () => ({
   requestPermissionsAsync: jest.fn(() => Promise.resolve({ granted: true })),
   getExpoPushTokenAsync: jest.fn(() => Promise.resolve({ data: 'ExponentPushToken[test-token]' })),
   useLastNotificationResponse: jest.fn(() => null),
+  getPermissionsAsync: jest.fn(() => Promise.resolve({ granted: false })),
+  addPushTokenListener: jest.fn(() => ({ remove: jest.fn() })),
+  setNotificationHandler: jest.fn(),
+}));
+jest.mock('@sentry/react-native', () => ({
+  init: jest.fn(),
+  setTag: jest.fn(),
+  setUser: jest.fn(),
+  captureException: jest.fn(),
 }));
 // Sockets never connect under Jest: tests drive server pushes through `test/socket-mock` instead.
 jest.mock(

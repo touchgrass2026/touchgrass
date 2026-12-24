@@ -3,14 +3,15 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 /** Typed view of the environment: React Native's globals type `process.env` values loosely. */
 const env: Record<string, string | undefined> = process.env;
 
-const VERSION = '0.1.0';
+/** Store version. Bump it whenever native code changes: OTA updates only reach builds of the same version. */
+const VERSION = '1.0.0';
 /** expo.dev project and the account that owns it (EAS builds, updates and push tokens). */
 const EAS_PROJECT_ID = 'b495bb1b-b225-4328-9f19-c93066bcf72d';
 const EAS_OWNER = 'touchgrass2026s-team';
 /** Kotlin for Android builds (see the expo-build-properties entry below). */
 const ANDROID_KOTLIN_VERSION = '2.4.0';
 /** Host serving share links and /.well-known association files (apps/web in production). */
-const LINK_HOST = env.EXPO_PUBLIC_LINK_HOST ?? 'tg.app';
+const LINK_HOST = env.EXPO_PUBLIC_LINK_HOST ?? 'touchgrass.co.in';
 /** EAS profiles (eas.json) set APP_VARIANT so development and preview builds install beside the store app. */
 const VARIANT = env.APP_VARIANT ?? 'production';
 const SUFFIX = VARIANT === 'production' ? '' : `.${VARIANT}`;
@@ -19,6 +20,8 @@ const CAMERA_PURPOSE =
   'TouchGrass uses the camera for your verification selfie and so hosts can scan check-in codes at the door.';
 /** expo-image-picker and expo-media-library both write the iOS photo library prompt; keep one text. */
 const PHOTOS_PURPOSE = 'TouchGrass lets you choose photos for your profile and your Lore.';
+const CALENDAR_PURPOSE =
+  'TouchGrass adds plans you pull up to to your calendar and keeps them up to date.';
 const NAME = VARIANT === 'production' ? 'TouchGrass' : `TouchGrass (${VARIANT})`;
 /**
  * Firebase phone sign-in (D-166) is built in only when the build has the Firebase config files: EAS file
@@ -50,10 +53,38 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     supportsTablet: false,
     associatedDomains: [`applinks:${LINK_HOST}`],
     // Directions (D-211): ask whether Google Maps is installed before falling back to Apple Maps.
-    infoPlist: { LSApplicationQueriesSchemes: ['comgooglemaps'] },
-    config: {
-      usesNonExemptEncryption: false,
-      googleMapsApiKey: env.EXPO_PUBLIC_GOOGLE_MAPS_IOS_KEY,
+    infoPlist: {
+      LSApplicationQueriesSchemes: ['comgooglemaps'],
+      // Firebase phone sign-in verifies the device with a silent push; without it every sign-in shows reCAPTCHA.
+      UIBackgroundModes: ['remote-notification'],
+      // iOS 17+: the app updates events it added (D-221), which needs full calendar access.
+      NSCalendarsFullAccessUsageDescription: CALENDAR_PURPOSE,
+    },
+    // Apple Maps on iOS (no Google provider), so no Maps key here.
+    config: { usesNonExemptEncryption: false },
+    // Required-reason APIs used by React Native and Expo modules (App Store privacy manifest, D-239).
+    privacyManifests: {
+      NSPrivacyTracking: false,
+      NSPrivacyTrackingDomains: [],
+      NSPrivacyCollectedDataTypes: [],
+      NSPrivacyAccessedAPITypes: [
+        {
+          NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults',
+          NSPrivacyAccessedAPITypeReasons: ['CA92.1'],
+        },
+        {
+          NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp',
+          NSPrivacyAccessedAPITypeReasons: ['C617.1'],
+        },
+        {
+          NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategorySystemBootTime',
+          NSPrivacyAccessedAPITypeReasons: ['35F9.1'],
+        },
+        {
+          NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryDiskSpace',
+          NSPrivacyAccessedAPITypeReasons: ['E174.1'],
+        },
+      ],
     },
     ...(IOS_FIREBASE ? { googleServicesFile: IOS_FIREBASE } : {}),
   },
@@ -75,6 +106,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
       'android.permission.ACCESS_MEDIA_LOCATION',
       'android.permission.SYSTEM_ALERT_WINDOW',
+      // Live location is foreground only and reminders are server pushes: no background location, foreground
+      // service or exact alarms (each needs a Play declaration). SOS opens the SMS app; it never sends SMS itself.
+      'android.permission.ACCESS_BACKGROUND_LOCATION',
+      'android.permission.FOREGROUND_SERVICE',
+      'android.permission.FOREGROUND_SERVICE_LOCATION',
+      'android.permission.SCHEDULE_EXACT_ALARM',
+      'android.permission.USE_EXACT_ALARM',
+      'android.permission.SEND_SMS',
+      'android.permission.READ_SMS',
+      'android.permission.RECEIVE_SMS',
     ],
     config: { googleMaps: { apiKey: env.EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY } },
     ...(ANDROID_FIREBASE ? { googleServicesFile: ANDROID_FIREBASE } : {}),
@@ -118,8 +159,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-calendar',
       {
-        calendarPermission:
-          'TouchGrass adds plans you pull up to to your calendar and keeps them up to date.',
+        calendarPermission: CALENDAR_PURPOSE,
         remindersPermission: false,
       },
     ],
@@ -153,9 +193,21 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         locationAlwaysAndWhenInUsePermission: false,
         locationAlwaysPermission: false,
         motionUsagePermission: false,
+        isAndroidBackgroundLocationEnabled: false,
+        isAndroidForegroundServiceEnabled: false,
       },
     ],
     ...(FIREBASE ? ['@react-native-firebase/app', '@react-native-firebase/auth'] : []),
+    // Crash reports with readable stack traces: source maps upload during EAS builds when SENTRY_AUTH_TOKEN
+    // is set (EAS secret); without it the plugin is left out so builds never fail on the upload.
+    ...(env.SENTRY_AUTH_TOKEN
+      ? [
+          [
+            '@sentry/react-native/expo',
+            { organization: env.SENTRY_ORG, project: env.SENTRY_PROJECT ?? 'touchgrass-app' },
+          ] as [string, unknown],
+        ]
+      : []),
     [
       'expo-build-properties',
       {
@@ -164,6 +216,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         // are autolinked even without the Firebase files, so this applies to every Android build.
         android: {
           kotlinVersion: ANDROID_KOTLIN_VERSION,
+          // Google Play requires a recent target API for new apps (API 36 from August 2026).
+          compileSdkVersion: 36,
+          targetSdkVersion: 36,
           // Release builds refuse plain http. Allow it only when the build talks to a local http API (the
           // Maestro emulator run, D-190); store builds use https and stay locked down.
           usesCleartextTraffic: (env.EXPO_PUBLIC_API_URL ?? '').startsWith('http://'),

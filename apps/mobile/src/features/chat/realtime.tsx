@@ -12,6 +12,7 @@ import { useEffect, useMemo } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { create } from 'zustand';
 import { readAppEnvironment } from '../../config';
+import { useApi } from '../../providers/api-context';
 import { useAuthStore } from '../../stores/auth-store';
 import { CHAT_KEYS, upsertMessage } from './api';
 import { useOutbox } from './outbox';
@@ -101,6 +102,7 @@ export function RealtimeConnector() {
   const token = useAuthStore((s) => s.session?.tokens.accessToken ?? null);
   const realtimeUrl = useMemo(() => readAppEnvironment().realtimeUrl.replace(/\/$/, ''), []);
   const { flush } = useChatSender();
+  const { client } = useApi();
 
   useEffect(() => {
     void useOutbox.getState().hydrate();
@@ -116,6 +118,13 @@ export function RealtimeConnector() {
       auth: { token },
       transports: ['websocket'],
     });
+    // An access token that expired while the app sat idle: refresh it once, and the new token reconnects both
+    // sockets (this effect re-runs on the token) instead of retrying with the stale one forever (D-239).
+    const onRefused = (err: Error) => {
+      if (err.message === 'UNAUTHENTICATED') void client.refreshAuth();
+    };
+    chat.on('connect_error', onRefused);
+    events.on('connect_error', onRefused);
     wireChatSocket(chat, qc);
     chat.on('connect', () => {
       void qc.invalidateQueries({ queryKey: CHAT_KEYS.all });
@@ -134,7 +143,7 @@ export function RealtimeConnector() {
       events.disconnect();
       useRealtime.setState({ chat: null, events: null });
     };
-  }, [token, realtimeUrl, qc, flush]);
+  }, [token, realtimeUrl, qc, flush, client]);
 
   return null;
 }

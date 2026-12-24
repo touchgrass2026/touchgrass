@@ -127,13 +127,14 @@ Data **linked to the user**, not used for tracking, no third-party advertising:
 | ------------------------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------ |
 | Contact info: Phone number           | Sign-in (Firebase phone verification)                                                   | App functionality                          |
 | Contact info: Name                   | Display name                                                                            | App functionality                          |
-| User content: Photos                 | Profile photos, Lore                                                                    | App functionality                          |
+| User content: Photos or videos       | Profile photos, Lore, photo and video stories                                           | App functionality                          |
 | User content: Other user content     | Bios, plans, messages, reviews, reports                                                 | App functionality                          |
 | Location: Precise                    | Check-in at the venue (only at that moment); live location when the user starts sharing | App functionality                          |
 | Location: Coarse                     | Nearby plans                                                                            | App functionality, product personalisation |
 | Contacts                             | Hashed phone numbers for friend matching                                                | App functionality                          |
 | Identifiers: User ID, Device ID      | Account, push token                                                                     | App functionality                          |
 | Purchases                            | Paid plan history (card data stays with Cashfree)                                       | App functionality                          |
+| Financial info: Other financial info | Hosts' payout details (bank account or UPI ID, PAN), stored encrypted                   | App functionality                          |
 | Usage data: Product interaction      | Analytics without personal data (PostHog)                                               | Analytics                                  |
 | Diagnostics: Crash data, Performance | Sentry                                                                                  | App functionality                          |
 | Sensitive info                       | Verification selfie (deleted after review)                                              | App functionality                          |
@@ -144,6 +145,7 @@ Data **linked to the user**, not used for tracking, no third-party advertising:
 
 - Data is encrypted in transit: **Yes** (HTTPS/WSS only).
 - Users can request deletion: **Yes**, in the app and at `/delete-account`.
+- Photos and videos: declare **Photos** and **Videos** (profile photos, Lore, video stories).
 - Collected (same list as above), **shared** with third parties: **No** (processors such as Google Firebase, Cashfree, Supabase, Railway, Brevo, Google Cloud Vision, PostHog and Sentry act on our behalf, which Play does not count as sharing). Payment info is collected by Cashfree on the web checkout, not by the app. Hosts' payout details (bank account or UPI ID, PAN) are collected in the app and stored encrypted: declare **Financial info: other** (required for hosts who sell paid plans).
 - Optional vs required: phone number and name required; everything else optional.
 
@@ -157,4 +159,6 @@ Data **linked to the user**, not used for tracking, no third-party advertising:
 
 - Demo account: the app signs in with Firebase phone verification (D-166), and reviewers can't receive SMS. ☐ human: Firebase console → Authentication → Sign-in method → Phone → **Phone numbers for testing**: add an unused number (for example +91 90000 12345) with a random 6-digit code. Sign in once on a phone with that number and code (Firebase never texts a test number), use an invite code if the invite gate is on, and finish onboarding so the account has a profile. Put the number and code in both stores' review notes; remove or change the test number after approval. (`STORE_REVIEW_PHONE` / `STORE_REVIEW_OTP` only apply to the server's own SMS codes, which production does not use.)
 - Explain that paid plans are real-world events paid on the web (see Identity).
+- Live location sharing only updates while the app is open (foreground only); there is no background location.
+- SOS opens the phone's dialler on 112 and alerts the person's trusted contacts; if the server can't text them, the app opens a ready-to-send SMS.
 - Mention that the app is limited to India and starts in Hyderabad, so the reviewer may see few plans outside it.

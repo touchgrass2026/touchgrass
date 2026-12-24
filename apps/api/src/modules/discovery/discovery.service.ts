@@ -177,9 +177,11 @@ export class DiscoveryService {
   }
 
   private async viewer(userId: string): Promise<{ ctx: ViewerContext; fof: string[] }> {
-    const ctx = await this.access.context(userId);
-    const fof = (await this.graph.friendsOfFriends(userId, FOF_LIMIT)).map((f) => f.id);
-    return { ctx, fof };
+    const [ctx, friendsOfFriends] = await Promise.all([
+      this.access.context(userId),
+      this.graph.friendsOfFriends(userId, FOF_LIMIT),
+    ]);
+    return { ctx, fof: friendsOfFriends.map((f) => f.id) };
   }
 
   /** Candidates the viewer may see, with their cores and facts (visibility re-checked with the policy). */
@@ -468,16 +470,15 @@ export class DiscoveryService {
     ctx: ViewerContext,
     events: { id: string; facts: EventViewerFacts }[],
   ): Promise<Map<string, PersonCard>> {
+    // One query for the whole page: it used to cost one database round trip per plan, in turn (D-239).
+    const fofEvents = events.filter((e) => e.facts.relationshipToHosts === 'friend_of_friend');
+    const mutualByHost = await this.graph.firstMutualFriends(ctx.userId, [
+      ...new Set(fofEvents.flatMap((e) => e.facts.hosts.map((h) => h.userId))),
+    ]);
     const viaIds = new Map<string, string>();
-    for (const e of events) {
-      if (e.facts.relationshipToHosts !== 'friend_of_friend') continue;
-      for (const h of e.facts.hosts) {
-        const [mutual] = await this.graph.mutualFriendIds(ctx.userId, h.userId, 1);
-        if (mutual) {
-          viaIds.set(e.id, mutual);
-          break;
-        }
-      }
+    for (const e of fofEvents) {
+      const mutual = e.facts.hosts.map((h) => mutualByHost.get(h.userId)).find(Boolean);
+      if (mutual) viaIds.set(e.id, mutual);
     }
     const cards = await this.people.cards(ctx.userId, [...viaIds.values()]);
     return new Map(
