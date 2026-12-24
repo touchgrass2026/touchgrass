@@ -45,7 +45,6 @@ jest.mock('expo-notifications', () => ({
 }));
 jest.mock('@sentry/react-native', () => ({
   init: jest.fn(),
-  mobileReplayIntegration: jest.fn(() => ({ name: 'MobileReplay' })),
   setTag: jest.fn(),
   setUser: jest.fn(),
   captureException: jest.fn(),

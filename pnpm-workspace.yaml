@@ -25,9 +25,6 @@ auditConfig:
 overrides:
   # GHSA-mc5p-3gj7-h877 (es-toolkit compat template): via @nestjs/swagger; 1.54.0 is a drop-in patch.
   'es-toolkit@>=1.26.0 <1.53.1': 1.54.0
-  # GHSA-p4f5-76q4-ffq7 (Vite dev server exposure, critical): Sentry's Next.js SDK reaches vite through
-  # @sentry/cloudflare's optional peer; we never run its dev server, but every copy moves to the patched release (D-241).
-  'vite@<8.3.7': 8.4.6
   # GHSA-3g3m-2fjr-6pw4 (glob 9–14.0.1) and, through it, minimatch <11.0.1 (ReDoS): reached via OpenTelemetry's
   # GCP resource detector (gaxios > rimraf) and Sentry's bundler plugins. glob 14.0.2 keeps the same API and
   # brings minimatch 11. Phase 12 security review, docs/SECURITY.md.

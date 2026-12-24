@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 const scope = { setTag: vi.fn(), setExtras: vi.fn(), setFingerprint: vi.fn() };
 const sentry = {
   init: vi.fn(),
-  pinoIntegration: vi.fn(() => ({ name: 'Pino' })),
   close: vi.fn(() => Promise.resolve(true)),
   captureException: vi.fn(),
   withScope: vi.fn((fn: (s: typeof scope) => void) => {
@@ -51,20 +50,9 @@ describe('telemetry', () => {
         environment: 'production',
         release: '1.2.3',
         serverName: 'touchgrass-worker',
-        tracesSampleRate: 0.1,
-        dataCollection: expect.objectContaining({
-          userInfo: false,
-          httpBodies: [],
-          urlQueryParams: false,
-          databaseQueryData: false,
-          stackFrameVariables: false,
-        }) as unknown,
         initialScope: { tags: { service: 'worker' } },
       }),
     );
-    expect(sentry.pinoIntegration).toHaveBeenCalledWith({
-      log: { levels: ['warn', 'error', 'fatal'] },
-    });
     expect(sdkStart).toHaveBeenCalledTimes(1);
 
     reportError('plain string', {
@@ -81,22 +69,5 @@ describe('telemetry', () => {
 
     process.emit('SIGTERM');
     expect(sentry.close).toHaveBeenCalledWith(2000);
-  });
-
-  it('samples every trace outside production and falls back to the deployed commit as the release', () => {
-    sentry.init.mockClear();
-    initTelemetry('api', {
-      SENTRY_DSN: 'https://k@o1.ingest.sentry.io/1',
-      NODE_ENV: 'development',
-      APP_VERSION: ' ',
-      RAILWAY_GIT_COMMIT_SHA: 'abc123',
-    });
-    expect(sentry.init).toHaveBeenCalledWith(
-      expect.objectContaining({
-        tracesSampleRate: 1,
-        release: 'abc123',
-        environment: 'development',
-      }),
-    );
   });
 });

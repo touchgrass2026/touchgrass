@@ -1283,19 +1283,3 @@ District's behaviour on top of the plan deck (D-219): scrolling down inside the 
 - **Load tests.** `infra/k6` scripts take `PROFILE=smoke|load|stress|soak` with ramps and failing thresholds.
 
 **Consequences.** Contact-based suggestions are empty for each member until they open contacts again. The owner sets `CONTACT_HASH_SECRET` and `SENTRY_DSN` on Railway and Sentry alert rules (`source:queue:*`, `payments.webhook`, `outbox-relay`, `http`). Other forms still pre-disable submit; changing them is a follow-up.
-
-## D-241 Sentry across API, worker, realtime and website
-
-**Context.** The owner connected Sentry (org `touchgrass-5t`) through Sentry's agent handoff. The API, worker and realtime already reported through `@sentry/nestjs` (D-239/D-240) and the app through `@sentry/react-native`; the website had nothing.
-
-**Decision.**
-
-- Three projects: `touchgrass-api` (api, worker and realtime, told apart by the `service` tag), `touchgrass-app`, `touchgrass-web`. DSNs live in Railway/expo.dev variables, not in the repository.
-- Server SDK on the latest release. Entry points start Sentry before loading the app, so ES-module instrumentation (http, Postgres, Redis, pino) applies. Traces: all locally, 10% in production. Pino warnings and errors become Sentry logs; info-level request logs stay in Railway.
-- Website: `@sentry/nextjs` (browser, server, `onRequestError`, `global-error.tsx` with our i18n copy). Browser reports go through the site's own origin (`tunnel: true` + `serveTunnelIntegration`), so the CSP keeps `connect-src 'self'`; the CSP adds `worker-src 'self' blob:` for Replay's compression worker. Replay records only sessions that hit an error, with all text, inputs and media masked. Source maps upload only when the build has `SENTRY_AUTH_TOKEN`, and are removed from the public output.
-- Data collection is structure only on every server: no request bodies, cookies, query strings, response headers, IP or user fields, database values, job arguments or local variables (phone numbers, OTPs, tokens and messages travel in those).
-- The app keeps its SDK version: Expo's newer patch changes native code, which would need a store build instead of an OTA. Its JS setup (OTA-safe) gains Replay for sessions that error (all text, images and vectors masked), drops iOS accessibility identifiers and strips query strings from request breadcrumbs.
-
-- Deployment lessons: Turbopack links Sentry's server-only runtime package from `.next/node_modules` into the monorepo's `node_modules`, so the web image copies `.next` with `cp -rL` (the first deploy without it returned 500 on every page and was reverted within minutes). The SDK reaches `vite` as an optional peer, so the repo pins the patched vite 8.4.6 everywhere (overrides don't reach auto-installed peers).
-
-**Consequences.** Nothing is reported until the DSNs are set on Railway/expo.dev. Website stack traces stay minified until the build has `SENTRY_AUTH_TOKEN`.
