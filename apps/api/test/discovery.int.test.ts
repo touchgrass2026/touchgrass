@@ -435,8 +435,15 @@ describe('impressions and clicks (F-DSC-07)', () => {
   it('logs what was served and accepts clicks only for served plans', async () => {
     const host = await verifiedMember(h);
     const me = await member(h);
-    const e = await plot(h, host, { title: uniqueTitle('Click me'), ...at(22 * H) });
-    const page = await feed(me, { radiusKm: 2 });
+    // Its own spot (Kukatpally, 5+ km from every other test plan): other files' plans at SPOT could otherwise
+    // push this one off the first page, depending on the order CI runs them in.
+    const own = { lat: 17.4947, lng: 78.3996 };
+    const e = await plot(h, host, {
+      title: uniqueTitle('Click me'),
+      where: { point: own, address: ADDRESS, placeName: PLACE },
+      ...at(22 * H),
+    });
+    const page = await feed(me, { lat: own.lat, lng: own.lng, radiusKm: 2 });
     const position = page.items.findIndex((i) => i.id === e.id);
     expect(position).toBeGreaterThanOrEqual(0);
     const { rows } = await h.pool.query<{ n: number }>(
