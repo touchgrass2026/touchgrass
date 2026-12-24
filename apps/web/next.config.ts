@@ -1,3 +1,4 @@
+import { withSentryConfig } from '@sentry/nextjs/config';
 import type { NextConfig } from 'next';
 
 /** Origin media is served from (CloudFront in production, local object storage in development). */
@@ -25,6 +26,8 @@ function cspFor(extra: { script?: string[]; connect?: string[]; frame?: string[]
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: https:${mediaOrigin() ? ` ${mediaOrigin() ?? ''}` : ''}`,
     "font-src 'self' data:",
+    // Sentry Session Replay compresses recordings in a blob: worker (D-241).
+    "worker-src 'self' blob:",
     `connect-src 'self'${dev ? ' ws:' : ''}${more(extra.connect)}`,
     `frame-src https://www.openstreetmap.org${more(extra.frame)}`,
     "frame-ancestors 'none'",
@@ -90,4 +93,16 @@ const config: NextConfig = {
   },
 };
 
-export default config;
+/**
+ * Sentry (D-241): source maps upload to the touchgrass-web project only when the build has SENTRY_AUTH_TOKEN
+ * (Railway build variable), and are deleted from the public output afterwards.
+ */
+export default withSentryConfig(config, {
+  org: 'touchgrass-5t',
+  project: 'touchgrass-web',
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN, delete: true },
+  widenClientFileUpload: true,
+  silent: !process.env.CI,
+  telemetry: false,
+});
