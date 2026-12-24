@@ -217,7 +217,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         android: {
           kotlinVersion: ANDROID_KOTLIN_VERSION,
           // Google Play requires a recent target API for new apps (API 36 from August 2026).
-          compileSdkVersion: 36,
           targetSdkVersion: 36,
           // Release builds refuse plain http. Allow it only when the build talks to a local http API (the
           // Maestro emulator run, D-190); store builds use https and stay locked down.
