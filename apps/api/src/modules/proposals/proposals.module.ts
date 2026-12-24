@@ -7,6 +7,8 @@ import { ModerationTargetRegistry } from '../moderation/moderation-targets.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { ProfilesModule } from '../profiles/profiles.module.js';
 import { SocialGraphModule } from '../social/graph/social-graph.module.js';
+import { ReportTargetRegistry } from '../social/reports/report-targets.registry.js';
+import { SocialModule } from '../social/social.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { VenuesModule } from '../venues/venues.module.js';
 import { ProposalsController } from './proposals.controller.js';
@@ -22,6 +24,7 @@ import { ProposalsService } from './proposals.service.js';
     NotificationsModule,
     ProfilesModule,
     SocialGraphModule,
+    SocialModule,
     UsersModule,
     VenuesModule,
   ],
@@ -34,9 +37,14 @@ export class ProposalsModule implements OnModuleInit {
     private readonly proposals: ProposalsService,
     private readonly accountData: AccountDataRegistry,
     private readonly moderationTargets: ModerationTargetRegistry,
+    private readonly reportTargets: ReportTargetRegistry,
   ) {}
 
   onModuleInit(): void {
+    this.reportTargets.register({
+      type: 'proposal',
+      resolve: (reporterId, id) => this.proposals.reportTarget(reporterId, id),
+    });
     this.moderationTargets.register({
       type: 'proposal',
       preview: (id) => this.proposals.moderationPreview(id),

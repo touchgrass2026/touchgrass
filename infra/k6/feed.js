@@ -5,10 +5,11 @@
 //   docker run --rm --network host -v "$PWD/infra/k6:/scripts" grafana/k6:1.4.2 run /scripts/feed.js
 //
 // Env: API_URL (default http://localhost:4000), VUS (members, default 30), RATE (iterations/s, default 15),
-// DURATION (default 30s), FIRST_MEMBER (seeded member number to start from, default 1).
+// DURATION (default 30s), FIRST_MEMBER (seeded member number to start from, default 1), PROFILE (smoke|load|stress|soak), RAMP.
 import http from 'k6/http';
 import { check, fail } from 'k6';
 import { Trend } from 'k6/metrics';
+import { options as profile } from './lib/profile.js';
 
 const API = __ENV.API_URL || 'http://localhost:4000';
 const VUS = Number(__ENV.VUS || 30);
@@ -18,24 +19,15 @@ const feedLatency = new Trend('feed_latency', true);
 const mapLatency = new Trend('map_latency', true);
 const searchLatency = new Trend('search_latency', true);
 
-export const options = {
-  scenarios: {
-    browse: {
-      executor: 'constant-arrival-rate',
-      rate: RATE,
-      timeUnit: '1s',
-      duration: __ENV.DURATION || '30s',
-      preAllocatedVUs: VUS,
-      maxVUs: VUS,
-    },
-  },
-  thresholds: {
-    http_req_failed: ['rate<0.01'],
-    feed_latency: ['p(95)<300'],
+export const options = profile(
+  'browse',
+  { rate: RATE, vus: VUS },
+  {
+    feed_latency: ['p(95)<300', 'p(99)<800'],
     map_latency: ['p(95)<500'],
     search_latency: ['p(95)<500'],
   },
-};
+);
 
 const ip = (n) => `10.78.${Math.floor(n / 250)}.${(n % 250) + 1}`;
 const headers = (token, n) => ({

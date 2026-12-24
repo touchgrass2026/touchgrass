@@ -31,6 +31,8 @@ export class RedisIoAdapter extends IoAdapter {
       transports: ['websocket', 'polling'],
       pingInterval: 20_000,
       pingTimeout: 20_000,
+      // Clients only send small control events (joins, typing); messages go over HTTP.
+      maxHttpBufferSize: 16 * 1024,
     };
     const server: Server = super.createIOServer(port, merged as ServerOptions);
     server.adapter(createAdapter(this.pub, this.sub));

@@ -12,6 +12,7 @@ import {
 import { PeopleService } from '../profiles/people.service.js';
 import { ProfilesService } from '../profiles/profiles.service.js';
 import { UsersService } from '../users/users.service.js';
+import { ContactHasher } from './graph/contact-hash.js';
 import { SocialGraphService } from './graph/social-graph.service.js';
 import { SharedEventsReader } from './shared-events.port.js';
 import {
@@ -30,7 +31,19 @@ export class SocialService {
     private readonly profiles: ProfilesService,
     private readonly users: UsersService,
     private readonly sharedEvents: SharedEventsReader,
+    private readonly contactHasher: ContactHasher,
   ) {}
+
+  /** DELETE /v1/me/contacts: forget every contact this member uploaded. */
+  async clearContacts(userId: string): Promise<{ removed: number }> {
+    return { removed: await this.graph.clearContacts(userId) };
+  }
+
+  /** A member finished onboarding: people who already had their number now see them as a contact. */
+  async claimContactsFor(userId: string): Promise<number> {
+    const hash = await this.users.phoneHashOf(userId);
+    return hash ? this.graph.claimContact(this.contactHasher.key(hash), userId) : 0;
+  }
 
   async squad(userId: string, cursor: string | undefined, limit: number): Promise<PersonList> {
     const after = cursor ? decodeCursor(cursor, TimeIdCursor) : null;
@@ -74,11 +87,19 @@ export class SocialService {
    * (replacing the previous upload) for "people you know" suggestions.
    */
   async matchContacts(userId: string, hashes: string[]): Promise<ContactMatch[]> {
-    await this.graph.replaceContactHashes(userId, hashes);
-    const byHash = await this.users.activeIdsByPhoneHashes([...new Set(hashes)]);
+    const unique = [...new Set(hashes.map((h) => h.toLowerCase()))];
+    const byHash = await this.users.activeIdsByPhoneHashes(unique);
     byHash.forEach((id, hash) => {
       if (id === userId) byHash.delete(hash);
     });
+    // Stored keyed (C2): never the client's plain SHA-256, which a leak could brute-force into numbers.
+    await this.graph.replaceContactHashes(
+      userId,
+      unique.map((h) => ({
+        hash: this.contactHasher.key(h),
+        matchedUserId: byHash.get(h) ?? null,
+      })),
+    );
     const discoverable = await this.profiles.withPrivacyFlag(
       [...byHash.values()],
       'discoverableByContacts',
@@ -106,7 +127,7 @@ export class SocialService {
       fof,
       interestMatches,
       coAttendees,
-      myHashes,
+      contactMatches,
       myHash,
       friends,
       pending,
@@ -116,15 +137,17 @@ export class SocialService {
       this.graph.friendsOfFriends(userId, pool),
       this.profiles.sharingInterests(userId, pool),
       this.sharedEvents.coAttendees(userId, pool),
-      this.graph.myContactHashes(userId),
+      this.graph.myContactMatches(userId),
       this.users.phoneHashOf(userId),
       this.graph.friendIds(userId),
       this.graph.pendingWith(userId),
       this.graph.dismissed(userId),
       this.graph.blockedSet(userId),
     ]);
-    const contactIds = new Set((await this.users.activeIdsByPhoneHashes(myHashes)).values());
-    if (myHash) for (const id of await this.graph.usersWithContact(myHash)) contactIds.add(id);
+    const contactIds = new Set(contactMatches);
+    if (myHash)
+      for (const id of await this.graph.usersWithContact(this.contactHasher.key(myHash)))
+        contactIds.add(id);
 
     const excluded = new Set([userId, ...friends, ...pending, ...dismissed, ...blocked]);
     const candidates = [

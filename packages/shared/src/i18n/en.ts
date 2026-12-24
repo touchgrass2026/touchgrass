@@ -142,6 +142,13 @@ export const en = {
     languageTitle: 'App language',
     shareActivity: 'Show my activity to my squad',
     discoverableByContacts: 'Let people who have my number find me',
+    clearContacts: 'Remove uploaded contacts',
+    clearContactsHint:
+      'Deletes the scrambled numbers you uploaded to find friends. Your squad stays.',
+    clearContactsConfirmTitle: 'Remove uploaded contacts?',
+    clearContactsConfirmBody:
+      'We delete every number you uploaded. Finding friends from contacts again uploads them again.',
+    clearContactsDone: 'Your uploaded contacts are gone.',
     blockedEmpty: 'You have not blocked anyone.',
   },
   errors: {
@@ -294,14 +301,10 @@ export const en = {
     vibesBody: 'Pick up to {{max}}.',
     notificationsTitle: 'Stay in the loop',
     notificationsBody: 'Get a ping when your squad is pulling up or a spot opens.',
-    allowNotifications: 'Allow notifications',
     contactsTitle: 'Find your friends',
     contactsBody: 'We only upload scrambled (hashed) numbers, never your contacts list.',
-    allowContacts: 'Find friends',
     locationTitle: "See what's near you",
     locationBody: 'Used to show nearby plans and for check-in. Never shared without asking.',
-    allowLocation: 'Allow location',
-    notNow: 'Not now',
     finish: 'Finish',
   },
   tutorial: {
@@ -1446,7 +1449,7 @@ export const en = {
     addWelcomeHost: 'Add welcome host',
     save: 'Save changes',
     firstTime: 'First time',
-    allowCamera: 'Allow camera',
+    allowCamera: 'Scan with the camera',
     bring: 'Bring',
     checkInCode: 'Check in this code',
     claimPlusOneTitle: 'Your friend saved you a spot',
@@ -1667,6 +1670,9 @@ export const en = {
     report: 'Report comment',
     more: 'Older comments',
     closed: 'Comments are closed for this plan.',
+    deleteConfirmTitle: 'Delete this comment?',
+    deleteConfirmBody: "It's removed for everyone and can't be brought back.",
+    deleteConfirm: 'Delete',
   },
   covers: {
     art: 'Art',
@@ -2463,6 +2469,9 @@ export const en = {
     activitySearch: 'Search or type your own',
     activityPlaceholder: 'Pick or type an activity',
     activity: 'What does the crew do?',
+    report: 'Report this crew',
+    nameTooShort: 'Give the crew a name of at least {{min}} characters.',
+    activityRequired: 'Pick what the crew does, or type it in.',
     title: 'Crews',
     mine: 'Your crews',
     discover: 'Find a crew',
@@ -2551,6 +2560,7 @@ export const en = {
     describeOther: 'Custom schedule',
   },
   proposals: {
+    report: 'Report this vote',
     newIntro:
       'Float an idea to your squad. They vote on times and places, and the winner becomes a plan.',
     sectionIdea: 'The idea',
@@ -3270,6 +3280,7 @@ export const en = {
       body: 'Check that it works before you get the app.',
       label: 'Invite code',
       submit: 'Check code',
+      submitting: 'Checking…',
       valid: 'This code works.',
       validFrom: '{{name}} invited you.',
       nextTitle: 'What to do next',
@@ -3289,6 +3300,7 @@ export const en = {
       consent: 'TouchGrass may contact me about an invite, as the {{privacy}} explains.',
       privacyLink: 'privacy policy',
       submit: 'Join the waitlist',
+      submitting: 'Joining…',
       done: "You're on the list. We'll be in touch when there's a spot for you.",
       errors: {
         name: 'Tell us your name.',

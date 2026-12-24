@@ -46,8 +46,11 @@ export function companyDetails(
 }
 
 const UPDATED = '24 December 2026';
-/** The privacy policy gained the website waitlist (D-169). */
-const PRIVACY_UPDATED = '11 November 2026';
+/**
+ * The privacy policy gained the website waitlist (D-169), then (launch review, docs/STORE_REVIEW_SWEEP.md) the
+ * production processors, stored contact hashes, trusted contacts, gender, email and the sign-up selfie.
+ */
+const PRIVACY_UPDATED = '24 December 2026';
 
 export function privacyPolicy(c: CompanyDetails): LegalDocument {
   const grace = LIMITS.account.deletionGraceDays;
@@ -60,12 +63,14 @@ export function privacyPolicy(c: CompanyDetails): LegalDocument {
       {
         heading: 'What we collect',
         paragraphs: [
-          'Your phone number, to sign you in with a one-time code.',
-          'Your profile: display name, birthday (to confirm you are 18 or older), pronouns, bio, photos, interests and the neighbourhood you choose.',
+          'Your phone number, to sign you in with a one-time code that Google Firebase sends and checks for us.',
+          'Your profile: display name, birthday (to confirm you are 18 or older), gender if you give it (it decides who can join women-only and men-only plans), pronouns, bio, photos, interests and the neighbourhood you choose.',
+          'An email address, only if you add one, for receipts and account messages.',
           'What you do in the app: plans you create or join, check-ins, messages, comments, stories, photos in Lore, ratings, reports and squad connections.',
           'Location: your approximate area to show nearby plans; your precise location only when you check in at a venue or choose to share live location with trusted contacts.',
-          "Contacts, only if you allow it: phone numbers are turned into one-way hashes on your phone before upload and used only to find friends already on the app. We never store your contacts' names or numbers.",
-          'A verification selfie, only if you choose to get verified. It is compared with your profile photos and deleted once reviewed (and within a day if you never submit it).',
+          'Contacts, only if you allow it: your phone turns each number into a one-way code (a hash) before upload, and names and other contact details never leave your phone. We store these codes only after sealing them again with a secret key of ours, so they cannot be turned back into numbers, and use them to suggest friends who are here or join later, and to suggest you to people who have your number. Each new sync replaces the previous set; we delete them 180 days after your last sync, when you press Remove uploaded contacts in Settings → Privacy, or with your account.',
+          'Trusted contacts you add: their name and phone number, used only to alert them when you start SOS or share live location with them.',
+          'A verification selfie when you sign up (and if you verify again later). A reviewer compares it with your profile photos; it is deleted once reviewed, and within a day if you never submit it.',
           'Payments for paid plans: our payment partner, Cashfree Payments, handles card, UPI and bank details; we keep the amount, status and receipt. Hosts who sell tickets share payout details (bank account or UPI ID, and PAN) so Cashfree can verify them and pay them.',
           'Device and diagnostics: a push notification token, crash reports and product analytics that carry no names, messages or contact details.',
         ],
@@ -83,7 +88,9 @@ export function privacyPolicy(c: CompanyDetails): LegalDocument {
         heading: 'Who sees what',
         paragraphs: [
           'Other members see your public profile. Plans, stories and Lore follow the audience you or the host pick. Exact locations of mystery plans are revealed only to confirmed attendees, close to the start.',
-          'Processors that act on our behalf under contract: Amazon Web Services (hosting, storage, image checks), MSG91 (SMS), Cashfree Payments (payments and host payouts), Expo (push notifications), Google Maps (places), OpenWeather (weather), PostHog (analytics) and Sentry (crash reports).',
+          'If you start SOS or share live location, the trusted contacts you chose get your name and location for that time.',
+          'Processors that act on our behalf under contract: Railway (hosting and photo storage), Supabase (database), Google Firebase (sign-in codes), Google Cloud Vision (automatic screening of uploaded photos for nudity and violence), Google Maps (places and addresses), Brevo (email), Expo (push notifications), Cashfree Payments (payments and host payouts) and Sentry (crash reports).',
+          'Some of these processors store or process data outside India. We use only processors bound by contract to protect it, and never send data to a country the Government of India has restricted.',
           'We disclose data to authorities only when Indian law requires it.',
         ],
       },
@@ -93,6 +100,7 @@ export function privacyPolicy(c: CompanyDetails): LegalDocument {
           'Stories disappear after 24 hours and their files are deleted shortly after.',
           `Lore albums close ${String(LIMITS.lore.availableDays)} days after their plan ends, and their photos are deleted then.`,
           'Live location points are deleted within 24 hours.',
+          'Contact hashes are replaced on every sync and deleted 180 days after the last sync, when you remove them in Settings, or with your account.',
           'Verification selfies are deleted after review.',
           `When you delete your account it is hidden at once and permanently erased after ${String(grace)} days, unless you sign in again before then to cancel.`,
           'Payment and tax records are kept for as long as Indian tax law requires. Records of bans and safety actions are kept so a removed person cannot simply return.',
@@ -151,6 +159,14 @@ export function termsOfUse(c: CompanyDetails): LegalDocument {
           'Meet in public places and look after each other. Use blocking, reporting and the safety tools whenever something feels wrong.',
           'We may hold, remove or limit content and warn, mute, suspend or ban accounts that break these rules.',
           'There is no tolerance for objectionable content or abusive users. Anyone can report a person, message, plan, story or photo from the app; we review reports within 24 hours, remove the content and remove the people who posted it.',
+        ],
+      },
+      {
+        heading: 'Child safety',
+        paragraphs: [
+          `${BRAND.name} is for adults only. We have zero tolerance for child sexual abuse and exploitation (CSAE) and child sexual abuse material (CSAM): no content, message, plan or behaviour that sexualises, grooms, endangers or exploits a minor is allowed.`,
+          'Report anything like this from the app (on the person, message, plan, story or photo) or by writing to our Grievance Officer. We remove it, ban the accounts involved, keep the evidence the law requires and report it to the authorities, including the National Cybercrime Reporting Portal (cybercrime.gov.in) and the National Center for Missing and Exploited Children (NCMEC).',
+          'We comply with the child safety laws that apply to us, including the Protection of Children from Sexual Offences Act, 2012 and the Information Technology Act, 2000. Our Grievance Officer, named on the contact page, is our point of contact for child safety.',
         ],
       },
       {

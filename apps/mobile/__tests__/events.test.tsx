@@ -5,7 +5,7 @@ import { ImageManipulator } from 'expo-image-manipulator';
 import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
-import { Platform, Share } from 'react-native';
+import { Linking, Platform, Share } from 'react-native';
 import PlansScreen from '../app/(app)/(tabs)/plans';
 import AttendeesScreen from '../app/(app)/events/[id]/attendees';
 import CancelEventScreen from '../app/(app)/events/[id]/cancel';
@@ -1693,6 +1693,20 @@ describe('Tickets, scanning, invites, +1s', () => {
     );
     await fireEvent.press(screen.getByTestId('manual-check-in'));
     expect(await screen.findByTestId('scan-result')).toHaveTextContent('Rohan K. checked in');
+  });
+
+  it('the scanner opens Settings once the camera was refused for good', async () => {
+    const camera = jest.requireMock<{ useCameraPermissions: () => unknown }>('expo-camera');
+    const spy = jest
+      .spyOn(camera, 'useCameraPermissions')
+      .mockReturnValue([{ granted: false, canAskAgain: false }, jest.fn()]);
+    const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+    await renderWithProviders(<ScanScreen />, { fetchFn: api.fetch });
+    expect(screen.queryByTestId('allow-camera')).toBeNull();
+    await fireEvent.press(screen.getByTestId('camera-settings'));
+    expect(openSettings).toHaveBeenCalled();
+    spy.mockRestore();
+    openSettings.mockRestore();
   });
 
   it('a typed six-digit code is sent as a short code, and an expired one says so (D-227)', async () => {

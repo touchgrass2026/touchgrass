@@ -69,8 +69,10 @@ export class VenuesController {
     return this.venues.reverseGeocode({ lat: q.lat, lng: q.lng });
   }
 
+  /** Each new place costs a billed Google Place Details call: throttled like the other map lookups. */
   @Post('from-place')
   @HttpCode(200)
+  @RateLimit({ name: 'venue-from-place', limit: 30, windowSeconds: 60, by: 'user' })
   @ApiZodBody(VenueFromPlaceBody)
   @ApiZodResponse(200, Venue)
   async fromPlace(

@@ -19,10 +19,47 @@ const SUFFIX = VARIANT === 'production' ? '' : `.${VARIANT}`;
 const CAMERA_PURPOSE =
   'TouchGrass uses the camera for your verification selfie and so hosts can scan check-in codes at the door.';
 /** expo-image-picker and expo-media-library both write the iOS photo library prompt; keep one text. */
-const PHOTOS_PURPOSE = 'TouchGrass lets you choose photos for your profile and your Lore.';
+const PHOTOS_PURPOSE =
+  'TouchGrass lets you choose photos and videos for your profile, your stories and your Lore.';
 const CALENDAR_PURPOSE =
   'TouchGrass adds plans you pull up to to your calendar and keeps them up to date.';
 const NAME = VARIANT === 'production' ? 'TouchGrass' : `TouchGrass (${VARIANT})`;
+
+/**
+ * Data the app sends to our servers, for the iOS privacy manifest. It must agree with the App Store privacy
+ * answers and the privacy policy (docs/STORE_LISTING.md → Privacy answers); change all three together. Every
+ * type is linked to the account and none is used for tracking.
+ */
+const FUNCTIONALITY = 'NSPrivacyCollectedDataTypePurposeAppFunctionality';
+const collected = (type: string, purposes: string[] = [FUNCTIONALITY]) => ({
+  NSPrivacyCollectedDataType: `NSPrivacyCollectedDataType${type}`,
+  NSPrivacyCollectedDataTypeLinked: true,
+  NSPrivacyCollectedDataTypeTracking: false,
+  NSPrivacyCollectedDataTypePurposes: purposes,
+});
+const COLLECTED_DATA_TYPES = [
+  collected('Name'),
+  collected('PhoneNumber'),
+  collected('EmailAddress'),
+  collected('PhotosorVideos'),
+  collected('EmailsOrTextMessages'),
+  collected('OtherUserContent'),
+  collected('PreciseLocation'),
+  collected('CoarseLocation', [
+    FUNCTIONALITY,
+    'NSPrivacyCollectedDataTypePurposeProductPersonalization',
+  ]),
+  collected('Contacts'),
+  collected('UserID'),
+  collected('DeviceID'),
+  collected('PurchaseHistory'),
+  collected('OtherFinancialInfo'),
+  collected('ProductInteraction', ['NSPrivacyCollectedDataTypePurposeAnalytics']),
+  collected('CrashData'),
+  collected('PerformanceData'),
+  // Birthday (18+ check) and gender (women-only and men-only plans).
+  collected('OtherDataTypes'),
+];
 /**
  * Firebase phone sign-in (D-166) is built in only when the build has the Firebase config files: EAS file
  * variables GOOGLE_SERVICES_JSON (Android) and GOOGLE_SERVICE_INFO_PLIST (iOS) hold their paths. Without
@@ -66,7 +103,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     privacyManifests: {
       NSPrivacyTracking: false,
       NSPrivacyTrackingDomains: [],
-      NSPrivacyCollectedDataTypes: [],
+      NSPrivacyCollectedDataTypes: COLLECTED_DATA_TYPES,
       NSPrivacyAccessedAPITypes: [
         {
           NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults',
@@ -185,8 +222,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-location',
       {
+        // Every use is named (guideline 5.1.1(ii)): nearby plans, check-in, and the live location and SOS the
+        // person starts themselves.
         locationWhenInUsePermission:
-          'TouchGrass uses your location to find plans nearby and to check you in when you arrive.',
+          'TouchGrass uses your location to find plans nearby, to check you in when you arrive, and to share where you are with your trusted contacts when you start live location or SOS.',
         locationFullAccuracyPermission:
           'TouchGrass needs your precise location for a moment to check you in at the venue.',
         // Foreground only: no background location, no motion data.

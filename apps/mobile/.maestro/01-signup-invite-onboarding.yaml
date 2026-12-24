@@ -105,9 +105,23 @@ env:
 - hideKeyboard
 - tapOn: 'Continue'
 - tapOn: 'Skip'
-- tapOn: 'Not now'
-- tapOn: 'Not now'
-- tapOn: 'Not now'
+# Permission primers (Apple 5.1.1(iv)): one Continue that always shows the system prompt; decline it and move on.
+# Notifications, contacts, location.
+- tapOn:
+    id: onboarding-primary
+- tapOn:
+    text: 'Don.t allow|Deny|DENY'
+    optional: true
+- tapOn:
+    id: onboarding-primary
+- tapOn:
+    text: 'Don.t allow|Deny|DENY'
+    optional: true
+- tapOn:
+    id: onboarding-primary
+- tapOn:
+    text: 'Don.t allow|Deny|DENY'
+    optional: true
 # Tutorial, then Explore; the profile opens from the avatar at the top
 - assertVisible: 'How TouchGrass works'
 - tapOn: 'Skip tutorial'

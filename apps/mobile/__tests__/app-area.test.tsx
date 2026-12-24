@@ -402,6 +402,35 @@ describe('Settings (F-ACC-07)', () => {
     );
   });
 
+  it('privacy: uploaded contacts can be removed, after a confirmation (Apple 5.1.2)', async () => {
+    api
+      .on('GET', '/v1/me/settings/privacy', {
+        status: 200,
+        body: {
+          profileVisibility: 'everyone',
+          showFirstTimerBadge: true,
+          readReceipts: true,
+          showInWhoIsGoing: true,
+          shareActivity: true,
+          discoverableByContacts: true,
+        },
+      })
+      .on('DELETE', '/v1/me/contacts', { status: 204 });
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    await renderWithProviders(<PrivacySettingsScreen />, { fetchFn: api.fetch });
+    await fireEvent.press(await screen.findByTestId('clear-contacts'));
+    expect(api.callsTo('DELETE', '/v1/me/contacts')).toHaveLength(0);
+    const buttons: AlertButton[] = alertSpy.mock.calls.at(-1)?.[2] ?? [];
+    expect(alertSpy.mock.calls.at(-1)?.[0]).toBe('Remove uploaded contacts?');
+    await act(async () => {
+      buttons.find((b) => b.style === 'destructive')?.onPress?.();
+      await Promise.resolve();
+    });
+    expect(await screen.findByTestId('clear-contacts-done')).toBeOnTheScreen();
+    expect(api.callsTo('DELETE', '/v1/me/contacts')).toHaveLength(1);
+    alertSpy.mockRestore();
+  });
+
   it('language: switching saves the account language', async () => {
     api.on('PUT', '/v1/me/settings/language', { status: 204 });
     await renderWithProviders(<LanguageSettingsScreen />, { fetchFn: api.fetch });

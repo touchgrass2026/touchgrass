@@ -6,10 +6,12 @@
 //   docker run --rm --network host -v "$PWD/infra/k6:/scripts" grafana/k6:1.4.2 run /scripts/chat.js
 //
 // Env: API_URL (default http://localhost:4000), PAIRS (default 15), RATE (iterations/s, default 20; keep each member under the 60/min send limit),
-// DURATION (default 30s), FIRST_MEMBER (seeded member number; consecutive members are squad, default 41).
+// DURATION (default 30s), FIRST_MEMBER (seeded member number; consecutive members are squad, default 41),
+// PROFILE (smoke|load|stress|soak, see lib/profile.js), RAMP.
 import http from 'k6/http';
 import { check, fail } from 'k6';
 import { Counter, Trend } from 'k6/metrics';
+import { options as profile } from './lib/profile.js';
 
 const API = __ENV.API_URL || 'http://localhost:4000';
 const PAIRS = Number(__ENV.PAIRS || 15);
@@ -19,26 +21,13 @@ const sendLatency = new Trend('send_latency', true);
 const historyLatency = new Trend('history_latency', true);
 const duplicates = new Counter('duplicates');
 
-export const options = {
-  scenarios: {
-    chatter: {
-      executor: 'constant-arrival-rate',
-      rate: RATE,
-      timeUnit: '1s',
-      duration: __ENV.DURATION || '30s',
-      preAllocatedVUs: PAIRS * 2,
-      maxVUs: PAIRS * 2,
-    },
-  },
-  thresholds: {
-    http_req_failed: ['rate<0.01'],
-    send_latency: ['p(95)<300'],
-    history_latency: ['p(95)<300'],
-    duplicates: ['count==0'],
-  },
-};
+export const options = profile(
+  'chatter',
+  { rate: RATE, vus: PAIRS * 2 },
+  { send_latency: ['p(95)<300'], history_latency: ['p(95)<300'], duplicates: ['count==0'] },
+);
 
-const ip = (n) => `10.79.${Math.floor(n / 250)}.${(n % 250) + 1}`;
+const ip = (n) => `10.80.${Math.floor(n / 250)}.${(n % 250) + 1}`;
 const headers = (token, n) => ({
   'Content-Type': 'application/json',
   'X-Forwarded-For': ip(n),

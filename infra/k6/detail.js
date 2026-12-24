@@ -5,10 +5,11 @@
 //   docker run --rm --network host -v "$PWD/infra/k6:/scripts" grafana/k6:1.4.2 run /scripts/detail.js
 //
 // Env: API_URL (default http://localhost:4000), VUS (members, default 40), RATE (requests/s, default 100),
-// DURATION (default 30s), FIRST_MEMBER (seeded member number to start from, default 40).
+// DURATION (default 30s), FIRST_MEMBER (seeded member number to start from, default 40), PROFILE (smoke|load|stress|soak), RAMP.
 import http from 'k6/http';
 import { check, fail } from 'k6';
 import { Trend } from 'k6/metrics';
+import { options as profile } from './lib/profile.js';
 
 const API = __ENV.API_URL || 'http://localhost:4000';
 const VUS = Number(__ENV.VUS || 40);
@@ -16,22 +17,11 @@ const RATE = Number(__ENV.RATE || 100);
 const FIRST_MEMBER = Number(__ENV.FIRST_MEMBER || 40);
 const detailLatency = new Trend('detail_latency', true);
 
-export const options = {
-  scenarios: {
-    open_plan: {
-      executor: 'constant-arrival-rate',
-      rate: RATE,
-      timeUnit: '1s',
-      duration: __ENV.DURATION || '30s',
-      preAllocatedVUs: VUS,
-      maxVUs: VUS,
-    },
-  },
-  thresholds: {
-    http_req_failed: ['rate<0.01'],
-    detail_latency: ['p(95)<300'],
-  },
-};
+export const options = profile(
+  'open_plan',
+  { rate: RATE, vus: VUS },
+  { detail_latency: ['p(95)<300', 'p(99)<800'] },
+);
 
 const ip = (n) => `10.79.${Math.floor(n / 250)}.${(n % 250) + 1}`;
 const headers = (token, n) => ({

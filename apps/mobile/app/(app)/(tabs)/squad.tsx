@@ -188,6 +188,8 @@ export default function SquadScreen() {
               <Button
                 label={t('squad.dismiss')}
                 variant="ghost"
+                loading={dismiss.isPending && dismiss.variables.userId === s.person.id}
+                disabled={dismiss.isPending}
                 onPress={() => {
                   dismiss.mutate({ action: 'dismiss', userId: s.person.id });
                 }}

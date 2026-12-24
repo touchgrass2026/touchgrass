@@ -66,6 +66,7 @@ const SECTIONS: { kind: ProposalOptionKind; title: string; add: string }[] = [
 
 function ProposalView({ p }: { p: ProposalDetail }) {
   const { t, i18n } = useTranslation();
+  const router = useRouter();
   const theme = useTheme();
   const vote = useVote(p.id);
   const cancel = useCancelProposal(p.id);
@@ -269,6 +270,20 @@ function ProposalView({ p }: { p: ProposalDetail }) {
           onClose={() => {
             setPicking(false);
           }}
+        />
+      ) : null}
+      {/* Report (Apple 1.2 / Play UGC, D-240): the vote itself, with its title and options. */}
+      {!p.viewerIsCreator ? (
+        <Button
+          label={t('proposals.report')}
+          variant="quiet"
+          onPress={() => {
+            router.push({
+              pathname: '/report',
+              params: { targetType: 'proposal', targetId: p.id, name: p.title },
+            });
+          }}
+          testID="proposal-report"
         />
       ) : null}
     </Screen>

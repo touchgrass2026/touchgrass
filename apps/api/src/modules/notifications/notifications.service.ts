@@ -25,8 +25,10 @@ import {
   translate,
 } from '@touchgrass/shared';
 import { and, asc, count, desc, eq, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
+import type { Redis } from 'ioredis';
 import { uuidv7 } from 'uuidv7';
 import { DB, type Database, type Tx } from '../../infra/database/database.module.js';
+import { REDIS } from '../../infra/redis/redis.module.js';
 import {
   notifications,
   notificationSettings,
@@ -43,6 +45,19 @@ import {
 
 const SCHEME = 'touchgrass://';
 const N = LIMITS.notifications;
+const HOUR_MS = 3_600_000;
+
+/**
+ * Frequency cap: at most this many non-urgent pushes reach one person in a clock hour. Beyond it they are held
+ * for the batch window and go out as one digest, so a busy plan or chatty squad can't buzz a phone all evening.
+ * Urgent kinds (safety, payments) are never capped. The inbox always gets every item.
+ */
+export const PUSH_CAP_PER_HOUR = 10;
+/** A held push whose delivery keeps failing is retried this often, until it is this old. */
+export const HELD_RETRY_MS = 5 * 60_000;
+export const HELD_MAX_AGE_MS = 24 * HOUR_MS;
+export const pushCapKey = (userId: string, at: Date): string =>
+  `push:cap:${userId}:${String(Math.floor(at.getTime() / HOUR_MS))}`;
 
 export interface NotifyResult {
   inbox: number;
@@ -63,6 +78,7 @@ export class NotificationsService {
 
   constructor(
     @Inject(DB) private readonly db: Database,
+    @Inject(REDIS) private readonly redis: Redis,
     private readonly settings: SettingsService,
     private readonly users: UsersService,
     private readonly push: PushDispatchService,
@@ -103,6 +119,26 @@ export class NotificationsService {
 
   // ---------- sending ----------
 
+  /** Counts one immediate push per person against the hourly cap; returns those over it. Fails open. */
+  private async overCap(userIds: string[], now: Date): Promise<Set<string>> {
+    if (userIds.length === 0) return new Set();
+    try {
+      const multi = this.redis.multi();
+      for (const id of userIds)
+        multi.incr(pushCapKey(id, now)).pexpire(pushCapKey(id, now), 2 * HOUR_MS);
+      const res = (await multi.exec()) ?? [];
+      return new Set(
+        userIds.filter((_, i) => {
+          const n = res[i * 2]?.[1];
+          return typeof n === 'number' && n > PUSH_CAP_PER_HOUR;
+        }),
+      );
+    } catch (err) {
+      this.logger.warn(`push cap check failed, sending uncapped: ${String(err)}`);
+      return new Set();
+    }
+  }
+
   /** Writes inbox items and delivers (or schedules) pushes for one notification to many people. */
   async notify(
     userIds: string[],
@@ -138,11 +174,18 @@ export class NotificationsService {
     const urgent = t.urgent ?? false;
     const batch = t.batch ?? false;
     const windows = urgent ? new Map<string, QuietWindow>() : await this.windows(pushFor);
+    const dueNow = pushFor.filter((userId) => {
+      if (urgent) return true;
+      const w = windows.get(userId) ?? DEFAULT_QUIET_WINDOW;
+      return !batch && quietWindowEnd(now, w).getTime() <= now.getTime();
+    });
+    const capped = urgent ? new Set<string>() : await this.overCap(dueNow, now);
     const nowList: string[] = [];
     const later: (typeof pendingPushes.$inferInsert)[] = [];
     for (const userId of pushFor) {
       const w = windows.get(userId) ?? DEFAULT_QUIET_WINDOW;
-      const at = batch ? new Date(now.getTime() + N.batchWindowMs) : now;
+      const hold = batch || capped.has(userId);
+      const at = hold ? new Date(now.getTime() + N.batchWindowMs) : now;
       const deliverAfter = urgent ? now : quietWindowEnd(at, w);
       if (deliverAfter.getTime() <= now.getTime()) nowList.push(userId);
       else
@@ -206,8 +249,17 @@ export class NotificationsService {
       try {
         sent += await this.deliverGroup(userId, rows);
       } catch (err) {
+        // The push service is down or refused: hold them again rather than lose them, for up to a day.
+        const keep = rows.filter((r) => now.getTime() - r.createdAt.getTime() < HELD_MAX_AGE_MS);
+        if (keep.length > 0)
+          await this.db
+            .insert(pendingPushes)
+            .values(
+              keep.map((r) => ({ ...r, deliverAfter: new Date(now.getTime() + HELD_RETRY_MS) })),
+            )
+            .onConflictDoNothing();
         this.logger.warn(
-          `Held push delivery failed for ${userId}: ${err instanceof Error ? err.message : String(err)}`,
+          `Held push delivery failed for ${userId} (${String(keep.length)} kept, ${String(rows.length - keep.length)} expired): ${err instanceof Error ? err.message : String(err)}`,
         );
       }
     }

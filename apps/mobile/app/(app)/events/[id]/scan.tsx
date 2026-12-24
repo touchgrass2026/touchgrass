@@ -2,7 +2,7 @@ import { type BarcodeScanningResult, CameraView, useCameraPermissions } from 'ex
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 import { Button, Screen, Text, TextField } from '../../../../components/ui';
 import { useCheckIn } from '../../../../src/features/events/api';
 import { errorMessage } from '../../../../src/lib/errors';
@@ -55,11 +55,20 @@ export default function ScanScreen() {
           {permission && !permission.canAskAgain ? (
             <Text tone="danger">{t('events.cameraDenied')}</Text>
           ) : null}
-          <Button
-            label={t('events.allowCamera')}
-            onPress={() => void requestPermission()}
-            testID="allow-camera"
-          />
+          {/* Once the system won't ask again, the button opens Settings instead of doing nothing. */}
+          {permission && !permission.canAskAgain ? (
+            <Button
+              label={t('states.openSettings')}
+              onPress={() => void Linking.openSettings()}
+              testID="camera-settings"
+            />
+          ) : (
+            <Button
+              label={t('events.allowCamera')}
+              onPress={() => void requestPermission()}
+              testID="allow-camera"
+            />
+          )}
         </>
       )}
       {result ? (

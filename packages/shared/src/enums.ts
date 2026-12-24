@@ -40,6 +40,8 @@ export const ReportTargetType = z.enum([
   'lore_media',
   'story',
   'event_comment',
+  'crew',
+  'proposal',
 ]);
 export const ReportCategory = z.enum([
   'harassment',

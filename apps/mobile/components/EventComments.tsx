@@ -3,7 +3,7 @@ import { LIMITS } from '@touchgrass/shared';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { formatWhen } from '../src/features/events/format';
 import {
   useDeleteComment,
@@ -135,8 +135,23 @@ function CommentRow({ eventId, comment }: { eventId: string; comment: EventComme
         <IconButton
           icon={<Icon icon={Trash} size={16} color={theme.colors.danger} />}
           label={t('comments.delete')}
+          busy={remove.isPending}
           onPress={() => {
-            remove.mutate(comment.id);
+            // A deleted comment can't be brought back, so ask first; a failure stays on screen until read.
+            Alert.alert(t('comments.deleteConfirmTitle'), t('comments.deleteConfirmBody'), [
+              { text: t('common.cancel'), style: 'cancel' },
+              {
+                text: t('comments.deleteConfirm'),
+                style: 'destructive',
+                onPress: () => {
+                  remove.mutate(comment.id, {
+                    onError: (err) => {
+                      Alert.alert(t('states.errorTitle'), errorMessage(t, err) ?? undefined);
+                    },
+                  });
+                },
+              },
+            ]);
           }}
           testID={`comment-delete-${comment.id}`}
         />

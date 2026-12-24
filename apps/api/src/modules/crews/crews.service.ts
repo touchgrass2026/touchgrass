@@ -959,6 +959,20 @@ export class CrewsService {
 
   // ---------- moderation (F-SAF-06) ----------
 
+  /** A crew the reporter can see and didn't create (report flow, D-240). */
+  async reportTarget(
+    reporterId: string,
+    crewId: string,
+  ): Promise<{ cityId: string | null; ownerUserId: string | null } | null> {
+    const [crew] = await this.db.select().from(crews).where(eq(crews.id, crewId));
+    if (!crew || crew.status !== 'active' || crew.createdBy === reporterId) return null;
+    const visible = await this.detail(reporterId, crewId).then(
+      () => true,
+      () => false,
+    );
+    return visible ? { cityId: crew.cityId, ownerUserId: crew.createdBy } : null;
+  }
+
   async moderationPreview(crewId: string): Promise<ModerationPreview> {
     const [crew] = await this.db.select().from(crews).where(eq(crews.id, crewId));
     if (!crew || crew.status !== 'active') return GONE;

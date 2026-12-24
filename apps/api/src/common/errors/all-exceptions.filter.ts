@@ -8,6 +8,7 @@ import {
 import { CursorError, type ErrorCode, errorEnvelope } from '@touchgrass/shared';
 import type { Response } from 'express';
 import { ZodError } from 'zod';
+import { reportError } from '../../infra/telemetry/telemetry.js';
 import { AppError } from './app-error.js';
 
 const HTTP_TO_CODE: Record<number, ErrorCode> = {
@@ -68,8 +69,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const { status, body } = mapException(exception, this.exposeInternalMessage);
-    if (status >= 500)
+    if (status >= 500) {
       this.logger.error(exception instanceof Error ? exception.stack : String(exception));
+      // Server faults reach Sentry (no-op without SENTRY_DSN); client errors (4xx) never do (D-240).
+      reportError(exception, {
+        source: host.getType() === 'http' ? 'http' : `realtime:${host.getType()}`,
+      });
+    }
     if (host.getType() !== 'http') return;
     const res = host.switchToHttp().getResponse<Response>();
     if (res.headersSent) return;

@@ -18,8 +18,9 @@ export default function LocationStep() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const finish = useMutation({
-    mutationFn: async (ask: boolean) => {
-      const granted = ask ? await requestLocationPermission() : false;
+    mutationFn: async () => {
+      // Always the system prompt (Apple 5.1.1(iv)): whatever the answer, the flow goes on.
+      const granted = await requestLocationPermission();
       await consent.mutateAsync({ kind: 'location', granted, version: PERMISSION_CONSENT_VERSION });
       await complete.mutateAsync();
     },
@@ -35,15 +36,11 @@ export default function LocationStep() {
       step="location"
       title={t('onboarding.locationTitle')}
       body={t('onboarding.locationBody')}
-      primaryLabel={t('onboarding.allowLocation')}
+      primaryLabel={t('common.continue')}
       loading={finish.isPending}
       error={errorMessage(t, finish.error)}
       onPrimary={() => {
-        finish.mutate(true);
-      }}
-      secondaryLabel={t('onboarding.notNow')}
-      onSecondary={() => {
-        finish.mutate(false);
+        finish.mutate();
       }}
     />
   );

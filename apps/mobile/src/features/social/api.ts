@@ -144,6 +144,12 @@ export function useMatchContacts() {
   );
 }
 
+/** Forgets every contact this member uploaded (Apple 5.1.2); a later "Find friends" uploads them again. */
+export function useClearContacts() {
+  const { client } = useApi();
+  return useSocialMutation(() => client.request('/v1/me/contacts', Empty, { method: 'DELETE' }));
+}
+
 export function useCreateReport() {
   const { client } = useApi();
   return useSocialMutation(

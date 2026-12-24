@@ -8,7 +8,7 @@ Current production (December 2026): API, worker, realtime and web on **Railway**
 
 - [ ] ⏱ Company incorporated, PAN/TAN, current account (needed by Cashfree, Apple and Google).
 - [ ] ⏱ GST registration; then set `seller_gstin` (receipts print it, D-069).
-- [ ] ⏱ **Lawyer review of the legal pages.** `/privacy`, `/terms`, `/refunds`, `/contact` (text in `apps/web/lib/legal.ts`): DPDP Act 2023, consumer law, your company's facts. The terms include the zero-tolerance clause Apple asks for (guideline 1.2, D-239).
+- [ ] ⏱ **Lawyer review of the legal pages.** `/privacy`, `/terms`, `/refunds`, `/contact` (text in `apps/web/lib/legal.ts`): DPDP Act 2023, consumer law, your company's facts. The terms include the zero-tolerance clause Apple asks for (guideline 1.2, D-239) and the child safety standards Google Play asks social apps for; the privacy policy now lists the production processors, stored contact hashes, cross-border processing and the sign-up selfie (launch review, `STORE_REVIEW_SWEEP.md`).
 - [ ] Railway web: `LEGAL_ENTITY_NAME`, `LEGAL_ADDRESS`, `GRIEVANCE_OFFICER_NAME`, `GRIEVANCE_OFFICER_EMAIL`, `SUPPORT_EMAIL`, `SUPPORT_PHONE` (they appear on the legal and contact pages).
 - [ ] Appoint the **Grievance Officer** (IT Rules 2021, DPDP Act); answer within 24 hours, resolve within 15 days, as `/contact` promises.
 - [ ] Third-party penetration test before the public launch (`SECURITY.md` → remaining risks).
@@ -51,6 +51,9 @@ Railway variables (API and worker unless noted). Empty values count as unset.
 - [ ] Expo push: access token with push permission → `EXPO_ACCESS_TOKEN`; APNs key and FCM v1 service account uploaded to EAS (`eas credentials`).
 - [ ] Google Maps keys restricted to the app IDs and signing certificates: `EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY` (expo.dev production environment); server key `GOOGLE_MAPS_API_KEY`.
 - [ ] **Sentry** (D-239): create projects `touchgrass-api` and `touchgrass-app`. API: `SENTRY_DSN` on Railway. App: `EXPO_PUBLIC_SENTRY_DSN` in the expo.dev production and preview environments, plus `SENTRY_AUTH_TOKEN` and `SENTRY_ORG` as EAS secrets so builds upload source maps. Without the DSN the app simply doesn't report crashes.
+- [ ] Sentry alert rules (D-240) on the API project: new issues tagged `source:http`, `source:queue:*`, `source:payments.webhook` and `source:outbox-relay` notify the on-call phone/email.
+- [ ] `CONTACT_HASH_SECRET` on Railway (API and worker, D-240): `openssl rand -base64 48`, different from every other secret. Until set it is derived from `TOKEN_HASH_PEPPER`; setting it later only means contacts re-match on each member's next sync.
+- [ ] Check the API's boot log for `ConfigWarning` lines (D-240: non-https public URLs, example or reused secrets). Fix any on Railway, then the checks can be made fatal.
 - [ ] PostHog project → `POSTHOG_API_KEY` (optional; analytics stay first-party otherwise).
 - [ ] Uptime monitor on `https://api.touchgrass.co.in/v1/health` and `https://touchgrass.co.in` (for example Better Stack or UptimeRobot, free tier) alerting the on-call phone; GitHub notifications on failed workflows (the nightly live smoke and Maestro runs).
 
@@ -67,8 +70,16 @@ The full route through Play Console and App Store Connect is in `STORE_SUBMISSIO
 - [ ] Graphics (`STORE_LISTING.md` → Graphics): monochrome notification icon, Play feature graphic, screenshots in English, Telugu and Hindi.
 - [ ] Native Telugu and Hindi speakers read the store descriptions and spot-check the app.
 - [ ] Screen-reader pass on physical devices (VoiceOver, TalkBack) with the largest system font (`A11Y.md`).
-- [ ] Privacy nutrition label (Apple) and Data safety form (Play) from `STORE_LISTING.md`; content rating questionnaires (18+).
+- [ ] Privacy nutrition label (Apple) and Data safety form (Play) from `STORE_LISTING.md` (they now match the privacy policy and the iOS privacy manifest; change all of them together).
 - [ ] Reviewer account: a Firebase test phone number, onboarded once, in both stores' review notes; remove it after approval.
+- [ ] Clear or accept the open items in `STORE_REVIEW_SWEEP.md` (code changes C1 permission primers and C2 stored contact hashes are the likely rejections).
+- [ ] Decide the store name and subtitle (`STORE_KEYWORDS.md` proposes "TouchGrass: Social Plans IRL" / "Weekend meetups with friends"); fill the Apple Ads popularity column first. iOS name, subtitle and keywords only change with a new version.
+- [ ] App Store age rating: answer the questionnaire, then set **18+**; Play target audience 18 and over (`STORE_LISTING.md` → Content rating).
+- [ ] Play → App content → **Child safety standards** declaration (standards in `/terms` → Child safety, point of contact = Grievance Officer), Health apps (none), Advertising ID (no, after checking the merged manifest).
+- [ ] Release build on real phones before submitting: clean install, no dev server, cold start in airplane mode once, then sign-in → Explore → plan → chat → check-in; open the first-run screens on an iPad simulator (iPhone layout in compatibility mode); a Sentry test event from that build arrives.
+- [ ] Before the first cloud build: `npx expo-doctor` and `eas config --platform ios --profile production` (and android). After the first Android release build, read the merged manifest's permissions against `STORE_LISTING.md` → Permissions.
+- [ ] Reviewer account ready on the day: onboarded in Hyderabad, selfie approved, tutorial done, going to two upcoming plans, in a crew, no unfinished "How was it?" plan; at least five open plans in Hyderabad during the review; server minimum app version left at 1.0.0. Paste the review notes from `STORE_SUBMISSION.md`.
+- [ ] Screenshots from `STORE_SCREENSHOTS.md` (current Apple sizes; 4 on Play at 1080×1920 or more), per language.
 - [ ] After store release, publish OTA updates to the **production** channel too.
 
 ## 5. Production operations

@@ -388,11 +388,19 @@ describe('crews (F-ENG-02)', () => {
     api.on('POST', '/v1/crews', { status: 201, body: crewDetail() });
     await renderWithProviders(<NewCrewScreen />, { fetchFn: api.fetch });
     const save = screen.getByTestId('crew-save');
+    // Save stays pressable and says what's missing; each message goes once its field is fixed.
+    await fireEvent.changeText(screen.getByTestId('crew-name'), 'Su');
+    expect(save).toBeEnabled();
+    await fireEvent.press(save);
+    expect(screen.getByText('Give the crew a name of at least 3 characters.')).toBeOnTheScreen();
+    expect(screen.getByText('Pick what the crew does, or type it in.')).toBeOnTheScreen();
+    expect(api.callsTo('POST', '/v1/crews')).toHaveLength(0);
     await fireEvent.changeText(screen.getByTestId('crew-name'), 'Sunday Run Club');
-    expect(save).toBeDisabled();
+    expect(screen.queryByText('Give the crew a name of at least 3 characters.')).toBeNull();
     // Dropdowns (D-197): open, pick.
     await fireEvent.press(screen.getByTestId('crew-interest'));
     await fireEvent.press(await screen.findByRole('radio', { name: 'Interest 0' }));
+    expect(screen.queryByText('Pick what the crew does, or type it in.')).toBeNull();
     await fireEvent.press(screen.getByTestId('crew-policy'));
     await fireEvent.press(await screen.findByRole('radio', { name: 'Invite only' }));
     await fireEvent.press(save);
@@ -561,6 +569,12 @@ describe('crews (F-ENG-02)', () => {
     expect(screen.getByTestId('share-crew')).toBeOnTheScreen();
     // Upcoming sessions are rows with the crew's photo.
     expect(screen.getByRole('button', { name: /5 going$/ })).toBeOnTheScreen();
+    // Members can report the crew itself (Apple 1.2, D-240).
+    await fireEvent.press(screen.getByTestId('crew-report'));
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/report',
+      params: expect.objectContaining({ targetType: 'crew', name: 'Sunday Run Club' }),
+    });
   });
 
   it('invite-only crews say how to get in instead of offering a join button', async () => {
@@ -827,6 +841,12 @@ describe('collaborative plans (F-ENG-03)', () => {
     // Only the organiser decides: no winner button for invitees.
     expect(screen.queryByTestId('proposal-make-plan')).toBeNull();
     expect(screen.queryByTestId('proposal-cancel')).toBeNull();
+    // Invitees can report the vote itself (Apple 1.2, D-240).
+    await fireEvent.press(screen.getByTestId('proposal-report'));
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/report',
+      params: expect.objectContaining({ targetType: 'proposal' }),
+    });
   });
 
   it('votes by tapping the option row; the most-voted option is Leading', async () => {

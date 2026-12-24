@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { RelationshipStatus } from '@touchgrass/shared';
-import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import type { Redis } from 'ioredis';
 import { AppError } from '../../../common/errors/app-error.js';
 import { DB, DB_REPLICA, type Database } from '../../../infra/database/database.module.js';
@@ -15,6 +15,7 @@ import type { DbOrTx } from '../../../infra/database/types.js';
 import { OutboxService } from '../../../infra/outbox/outbox.service.js';
 import { REDIS } from '../../../infra/redis/redis.module.js';
 import type { Relationship } from '../../profiles/profile.policy.js';
+import { CONTACT_RETENTION_MS } from './contact-hash.js';
 import {
   decideRequest,
   type FriendshipState,
@@ -397,36 +398,89 @@ export class SocialGraphService {
 
   // ---------- contacts & dismissals ----------
 
-  /** Replaces the stored hash set with the latest upload (deleted contacts disappear too). */
-  async replaceContactHashes(userId: string, hashes: string[]): Promise<void> {
-    const unique = [...new Set(hashes)];
+  /**
+   * Replaces the stored contacts with the latest upload (deleted contacts disappear too). `hash` is already keyed
+   * (`ContactHasher`); `matchedUserId` is the member it resolved to, if any.
+   */
+  async replaceContactHashes(
+    userId: string,
+    entries: { hash: string; matchedUserId: string | null }[],
+  ): Promise<void> {
+    const unique = [...new Map(entries.map((e) => [e.hash, e])).values()];
     await this.db.transaction(async (tx) => {
       await tx.delete(contactHashes).where(eq(contactHashes.userId, userId));
       for (let i = 0; i < unique.length; i += 1000) {
-        await tx
-          .insert(contactHashes)
-          .values(unique.slice(i, i + 1000).map((phoneHash) => ({ userId, phoneHash })));
+        await tx.insert(contactHashes).values(
+          unique.slice(i, i + 1000).map((e) => ({
+            userId,
+            phoneHash: e.hash,
+            matchedUserId: e.matchedUserId,
+          })),
+        );
       }
     });
   }
 
-  async myContactHashes(userId: string): Promise<string[]> {
-    return (
-      await this.replica
-        .select({ h: contactHashes.phoneHash })
-        .from(contactHashes)
-        .where(eq(contactHashes.userId, userId))
-    ).map((r) => r.h);
+  /** Everything this member uploaded, gone (DELETE /v1/me/contacts). */
+  async clearContacts(userId: string): Promise<number> {
+    const rows = await this.db
+      .delete(contactHashes)
+      .where(eq(contactHashes.userId, userId))
+      .returning({ h: contactHashes.phoneHash });
+    return rows.length;
   }
 
-  /** Users who have this phone hash in their address book. */
-  async usersWithContact(phoneHash: string): Promise<string[]> {
+  private static fresh(now: Date) {
+    return gt(contactHashes.createdAt, new Date(now.getTime() - CONTACT_RETENTION_MS));
+  }
+
+  /** Members found in this person's uploaded contacts (still within retention). */
+  async myContactMatches(userId: string, now: Date = new Date()): Promise<string[]> {
+    return (
+      await this.replica
+        .select({ id: contactHashes.matchedUserId })
+        .from(contactHashes)
+        .where(
+          and(
+            eq(contactHashes.userId, userId),
+            isNotNull(contactHashes.matchedUserId),
+            SocialGraphService.fresh(now),
+          ),
+        )
+    ).flatMap((r) => (r.id ? [r.id] : []));
+  }
+
+  async contactCount(userId: string): Promise<number> {
+    return this.db.$count(contactHashes, eq(contactHashes.userId, userId));
+  }
+
+  /** Users who have this (keyed) phone hash in their address book, within retention. */
+  async usersWithContact(keyedHash: string, now: Date = new Date()): Promise<string[]> {
     return (
       await this.replica
         .select({ id: contactHashes.userId })
         .from(contactHashes)
-        .where(eq(contactHashes.phoneHash, phoneHash))
+        .where(and(eq(contactHashes.phoneHash, keyedHash), SocialGraphService.fresh(now)))
     ).map((r) => r.id);
+  }
+
+  /** A member joined: contacts that hold their (keyed) number now point at them. */
+  async claimContact(keyedHash: string, userId: string): Promise<number> {
+    const rows = await this.db
+      .update(contactHashes)
+      .set({ matchedUserId: userId })
+      .where(and(eq(contactHashes.phoneHash, keyedHash), isNull(contactHashes.matchedUserId)))
+      .returning({ id: contactHashes.userId });
+    return rows.length;
+  }
+
+  /** Retention (C2): drops uploads older than 180 days. Returns how many rows went. */
+  async purgeExpiredContacts(now: Date = new Date()): Promise<number> {
+    const rows = await this.db
+      .delete(contactHashes)
+      .where(lt(contactHashes.createdAt, new Date(now.getTime() - CONTACT_RETENTION_MS)))
+      .returning({ id: contactHashes.userId });
+    return rows.length;
   }
 
   async dismiss(userId: string, dismissedUserId: string): Promise<void> {
@@ -462,7 +516,7 @@ export class SocialGraphService {
         id: b.id,
         at: b.blockedAt.toISOString(),
       })),
-      contactHashesStored: (await this.myContactHashes(userId)).length,
+      contactHashesStored: await this.contactCount(userId),
     };
   }
 
@@ -472,6 +526,11 @@ export class SocialGraphService {
       .where(or(eq(friendships.userLow, userId), eq(friendships.userHigh, userId)));
     await tx.delete(blocks).where(or(eq(blocks.blockerId, userId), eq(blocks.blockedId, userId)));
     await tx.delete(contactHashes).where(eq(contactHashes.userId, userId));
+    // Other people's contacts that resolved to this account no longer point at it.
+    await tx
+      .update(contactHashes)
+      .set({ matchedUserId: null })
+      .where(eq(contactHashes.matchedUserId, userId));
     await tx
       .delete(suggestionDismissals)
       .where(

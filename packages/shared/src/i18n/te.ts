@@ -140,6 +140,13 @@ export const te: Translation = {
     languageTitle: 'యాప్ భాష',
     shareActivity: 'నా యాక్టివిటీ నా స్క్వాడ్‌కి చూపించు',
     discoverableByContacts: 'నా నంబర్ ఉన్నవాళ్ళకి నేను కనిపించాలి',
+    clearContacts: 'అప్‌లోడ్ చేసిన కాంటాక్ట్స్ తీసేయ్',
+    clearContactsHint:
+      'ఫ్రెండ్స్‌ని వెతకడానికి నువ్వు అప్‌లోడ్ చేసిన స్క్రాంబుల్డ్ నంబర్లు డిలీట్ అవుతాయి. నీ స్క్వాడ్ అలాగే ఉంటుంది.',
+    clearContactsConfirmTitle: 'అప్‌లోడ్ చేసిన కాంటాక్ట్స్ తీసేయాలా?',
+    clearContactsConfirmBody:
+      'నువ్వు అప్‌లోడ్ చేసిన ప్రతి నంబర్ డిలీట్ చేస్తాం. మళ్ళీ కాంటాక్ట్స్ నుంచి ఫ్రెండ్స్‌ని వెతికితే మళ్ళీ అప్‌లోడ్ అవుతాయి.',
+    clearContactsDone: 'నువ్వు అప్‌లోడ్ చేసిన కాంటాక్ట్స్ తీసేశాం.',
     blockedEmpty: 'నువ్వు ఎవరినీ బ్లాక్ చేయలేదు.',
   },
   errors: {
@@ -293,16 +300,12 @@ export const te: Translation = {
     vibesBody: '{{max}} వరకు ఎంచుకో.',
     notificationsTitle: 'ఏదీ మిస్ అవ్వకు',
     notificationsBody: 'నీ స్క్వాడ్ వస్తున్నప్పుడు, స్పాట్ ఖాళీ అయినప్పుడు నీకు చెప్తాం.',
-    allowNotifications: 'నోటిఫికేషన్లు ఆన్ చెయ్',
     contactsTitle: 'నీ ఫ్రెండ్స్‌ని కనుక్కో',
     contactsBody:
       'స్క్రాంబుల్ చేసిన (హ్యాష్) నంబర్లు మాత్రమే అప్‌లోడ్ చేస్తాం, నీ కాంటాక్ట్స్ లిస్ట్ ఎప్పుడూ కాదు.',
-    allowContacts: 'ఫ్రెండ్స్‌ని కనుక్కో',
     locationTitle: 'నీ దగ్గర్లో ఏం జరుగుతోందో చూడు',
     locationBody:
       'దగ్గర్లోని ప్లాన్లు చూపించడానికి, చెక్-ఇన్‌కి వాడతాం. నిన్ను అడగకుండా ఎవరికీ షేర్ చేయం.',
-    allowLocation: 'లొకేషన్ ఆన్ చెయ్',
-    notNow: 'ఇప్పుడు వద్దు',
     finish: 'పూర్తి చెయ్',
   },
   tutorial: {
@@ -1465,7 +1468,7 @@ export const te: Translation = {
     addWelcomeHost: 'వెల్‌కమ్ హోస్ట్‌ని యాడ్ చెయ్',
     save: 'మార్పులు సేవ్ చెయ్',
     firstTime: 'ఫస్ట్ టైమ్',
-    allowCamera: 'కెమెరా యాక్సెస్ ఇవ్వు',
+    allowCamera: 'కెమెరాతో స్కాన్ చెయ్',
     bring: 'తీసుకురా',
     checkInCode: 'ఈ కోడ్‌ని చెక్-ఇన్ చెయ్',
     claimPlusOneTitle: 'నీ ఫ్రెండ్ నీకోసం స్పాట్ ఉంచారు',
@@ -1689,6 +1692,9 @@ export const te: Translation = {
     report: 'కామెంట్ రిపోర్ట్ చెయ్',
     more: 'పాత కామెంట్స్',
     closed: 'ఈ ప్లాన్‌కి కామెంట్స్ క్లోజ్ చేశారు.',
+    deleteConfirmTitle: 'ఈ కామెంట్ డిలీట్ చెయ్యాలా?',
+    deleteConfirmBody: 'అందరికీ తీసేస్తాం, మళ్ళీ తిరిగి తేలేం.',
+    deleteConfirm: 'డిలీట్ చెయ్',
   },
   covers: {
     art: 'చిత్రకళ',
@@ -2487,6 +2493,9 @@ export const te: Translation = {
     activitySearch: 'వెతుకు లేదా నీదే టైప్ చెయ్',
     activityPlaceholder: 'ఒకటి ఎంచుకో లేదా టైప్ చెయ్',
     activity: 'క్రూ ఏం చేస్తుంది?',
+    report: 'ఈ క్రూని రిపోర్ట్ చెయ్',
+    nameTooShort: 'క్రూకి కనీసం {{min}} అక్షరాల పేరు పెట్టు.',
+    activityRequired: 'క్రూ ఏం చేస్తుందో ఎంచుకో, లేదా టైప్ చెయ్.',
     title: 'క్రూలు',
     mine: 'నీ క్రూలు',
     discover: 'క్రూ వెతుకు',
@@ -2575,6 +2584,7 @@ export const te: Translation = {
     describeOther: 'కస్టమ్ షెడ్యూల్',
   },
   proposals: {
+    report: 'ఈ ఓటింగ్‌ని రిపోర్ట్ చెయ్',
     newIntro:
       'నీ స్క్వాడ్‌కి ఒక ఐడియా చెప్పు. వాళ్ళు టైమ్, ప్లేస్‌కి ఓటు వేస్తారు, గెలిచింది ప్లాన్ అవుతుంది.',
     sectionIdea: 'ఐడియా',
@@ -3306,6 +3316,7 @@ export const te: Translation = {
       body: 'యాప్ డౌన్‌లోడ్ చేసే ముందు అది పనిచేస్తుందో లేదో చెక్ చెయ్.',
       label: 'ఇన్వైట్ కోడ్',
       submit: 'కోడ్ చెక్ చెయ్',
+      submitting: 'చెక్ చేస్తున్నాం…',
       valid: 'ఈ కోడ్ పనిచేస్తుంది.',
       validFrom: '{{name}} నిన్ను ఇన్వైట్ చేశారు.',
       nextTitle: 'ఇప్పుడు ఏం చెయ్యాలి',
@@ -3325,6 +3336,7 @@ export const te: Translation = {
       consent: '{{privacy}}లో చెప్పినట్టు, ఇన్వైట్ గురించి TouchGrass నన్ను కాంటాక్ట్ చెయ్యొచ్చు.',
       privacyLink: 'ప్రైవసీ పాలసీ',
       submit: 'వెయిట్‌లిస్ట్‌లో చేరు',
+      submitting: 'చేరుస్తున్నాం…',
       done: 'నువ్వు లిస్ట్‌లో ఉన్నావు. నీకు చోటు దొరకగానే మేమే కాంటాక్ట్ చేస్తాం.',
       errors: {
         name: 'నీ పేరు చెప్పు.',

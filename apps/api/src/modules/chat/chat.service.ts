@@ -1044,6 +1044,13 @@ export class ChatService {
       throw new AppError('MESSAGE_REQUEST_PENDING', 'Accept the request first');
     const msg = await this.messageInConversation(conversationId, messageId);
     if (!msg || msg.deletedAt || msg.kind === 'system') throw AppError.notFound('Message');
+    // Same visibility as reading it: someone else's held message, or one from a person either of you blocked,
+    // does not exist for this viewer (the response would otherwise echo its content).
+    if (
+      (msg.heldAt && msg.senderId !== userId) ||
+      (msg.senderId && (await this.graph.blockedSet(userId)).has(msg.senderId))
+    )
+      throw AppError.notFound('Message');
     if (add)
       await this.db
         .insert(messageReactions)

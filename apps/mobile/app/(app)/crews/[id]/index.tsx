@@ -114,6 +114,9 @@ function CrewView({ crew }: { crew: CrewDetail }) {
       setError(errorMessage(t, err));
     }
   };
+  // Member actions run one at a time, so a double tap can't approve twice or flip a role back (no double submit).
+  const pendingFor = (userId: string, action: string): boolean =>
+    member.isPending && member.variables.userId === userId && member.variables.action === action;
   const openPerson = (m: CrewMember) => () => {
     router.push({ pathname: '/users/[id]', params: { id: m.person.id } });
   };
@@ -373,6 +376,8 @@ function CrewView({ crew }: { crew: CrewDetail }) {
                   <Button
                     label={t('crews.approve')}
                     variant="secondary"
+                    loading={pendingFor(r.person.id, 'approve')}
+                    disabled={member.isPending}
                     onPress={() =>
                       void run(() => member.mutateAsync({ userId: r.person.id, action: 'approve' }))
                     }
@@ -381,6 +386,8 @@ function CrewView({ crew }: { crew: CrewDetail }) {
                   <Button
                     label={t('crews.decline')}
                     variant="quiet"
+                    loading={pendingFor(r.person.id, 'decline')}
+                    disabled={member.isPending}
                     onPress={() =>
                       void run(() => member.mutateAsync({ userId: r.person.id, action: 'decline' }))
                     }
@@ -426,6 +433,8 @@ function CrewView({ crew }: { crew: CrewDetail }) {
                   <Button
                     label={m.role === 'admin' ? t('crews.makeMember') : t('crews.makeAdmin')}
                     variant="quiet"
+                    loading={member.isPending && member.variables.userId === m.person.id}
+                    disabled={member.isPending}
                     onPress={() =>
                       void run(() =>
                         member.mutateAsync({
@@ -537,6 +546,20 @@ function CrewView({ crew }: { crew: CrewDetail }) {
             ]);
           }}
           testID="crew-leave"
+        />
+      ) : null}
+      {/* Report (Apple 1.2 / Play UGC, D-240): the crew itself, so moderators see its name, picture and text. */}
+      {!crew.canManage ? (
+        <Button
+          label={t('crews.report')}
+          variant="quiet"
+          onPress={() => {
+            router.push({
+              pathname: '/report',
+              params: { targetType: 'crew', targetId: crew.id, name: crew.name },
+            });
+          }}
+          testID="crew-report"
         />
       ) : null}
     </Screen>

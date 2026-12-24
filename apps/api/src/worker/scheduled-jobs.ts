@@ -1,4 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import type { Redis } from 'ioredis';
+import { OutboxRelay } from '../infra/outbox/outbox.relay.js';
+import { REDIS } from '../infra/redis/redis.module.js';
 import { AccountService } from '../modules/account/account.service.js';
 import { OtpService } from '../modules/auth/otp.service.js';
 import { AtEventService } from '../modules/at-event/at-event.service.js';
@@ -32,6 +36,7 @@ import { WeekendDigestService } from '../modules/reminders/weekend-digest.servic
 import { AnalyticsCountersService } from '../modules/analytics/analytics-counters.service.js';
 import { VerificationService } from '../modules/verification/verification.service.js';
 import { LoreRetentionService } from '../modules/lore/lore-retention.service.js';
+import { SocialGraphService } from '../modules/social/graph/social-graph.service.js';
 
 export interface ScheduledJob {
   id: string;
@@ -40,12 +45,25 @@ export interface ScheduledJob {
   run: () => Promise<number>;
 }
 
-/** Recurring housekeeping. Registered as BullMQ job schedulers, so exactly one replica runs each tick. */
+/** How long a run's overlap lock lives without a heartbeat (a crashed replica frees it after this). */
+export const JOB_LOCK_TTL_MS = 60_000;
+const JOB_LOCK_HEARTBEAT_MS = 20_000;
+const RELEASE = `if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end`;
+const EXTEND = `if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('PEXPIRE', KEYS[1], ARGV[2]) else return 0 end`;
+export const jobLockKey = (id: string): string => `lock:scheduled:${id}`;
+
+/**
+ * Recurring housekeeping. Registered as BullMQ job schedulers, so one replica picks up each tick; a run that
+ * outlasts its interval (or a retry racing the next tick) is skipped by a per-job Redis lock, so no job ever
+ * runs twice at once.
+ */
 @Injectable()
 export class ScheduledJobs {
   private readonly logger = new Logger(ScheduledJobs.name);
 
   constructor(
+    @Inject(REDIS) private readonly redis: Redis,
+    private readonly outbox: OutboxRelay,
     private readonly account: AccountService,
     private readonly otp: OtpService,
     private readonly media: MediaService,
@@ -79,6 +97,7 @@ export class ScheduledJobs {
     private readonly stories: StoriesService,
     private readonly verification: VerificationService,
     private readonly loreRetention: LoreRetentionService,
+    private readonly socialGraph: SocialGraphService,
   ) {}
 
   definitions(): ScheduledJob[] {
@@ -212,6 +231,18 @@ export class ScheduledJobs {
         pattern: '33 * * * *',
         run: () => this.loreRetention.purgeClosed(),
       },
+      // Uploaded contact hashes are kept 180 days at most (DPDP minimisation); a plain delete, safe to repeat.
+      {
+        id: 'contacts.purge-expired',
+        pattern: '37 4 * * *',
+        run: () => this.socialGraph.purgeExpiredContacts(),
+      },
+      // Relayed outbox rows are only an audit trail once published; keep a week for replays (ARCHITECTURE §outbox).
+      {
+        id: 'outbox.purge-published',
+        pattern: '29 4 * * *',
+        run: () => this.outbox.purgePublished(),
+      },
       {
         id: 'analytics.prune-active',
         pattern: '17 4 * * *',
@@ -220,11 +251,29 @@ export class ScheduledJobs {
     ];
   }
 
+  /** Runs one job unless another run of it is still going (then returns 0 without running). */
   async run(id: string): Promise<number> {
     const job = this.definitions().find((j) => j.id === id);
     if (!job) throw new Error(`Unknown scheduled job ${id}`);
-    const affected = await job.run();
-    this.logger.log(`${id}: ${affected} affected`);
-    return affected;
+    const key = jobLockKey(id);
+    const token = randomUUID();
+    if ((await this.redis.set(key, token, 'PX', JOB_LOCK_TTL_MS, 'NX')) !== 'OK') {
+      this.logger.warn(`${id}: previous run still in progress, skipping this tick`);
+      return 0;
+    }
+    const heartbeat = setInterval(() => {
+      this.redis.eval(EXTEND, 1, key, token, String(JOB_LOCK_TTL_MS)).catch((err: unknown) => {
+        this.logger.warn(`${id}: lock heartbeat failed: ${String(err)}`);
+      });
+    }, JOB_LOCK_HEARTBEAT_MS);
+    const started = Date.now();
+    try {
+      const affected = await job.run();
+      this.logger.log(`${id}: ${affected} affected in ${Date.now() - started}ms`);
+      return affected;
+    } finally {
+      clearInterval(heartbeat);
+      await this.redis.eval(RELEASE, 1, key, token).catch(() => undefined);
+    }
   }
 }

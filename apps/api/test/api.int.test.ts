@@ -122,6 +122,11 @@ describe('API app in production mode', () => {
         OPENWEATHER_API_KEY: 'o',
         MODERATION_PROVIDER: 'rekognition',
         EMAIL_PROVIDER: 'ses',
+        // Production refuses localhost and plain-http public URLs.
+        API_PUBLIC_URL: 'https://api.touchgrass.test',
+        WEB_PUBLIC_URL: 'https://touchgrass.test',
+        MEDIA_PUBLIC_BASE_URL: 'https://media.touchgrass.test/touchgrass-media',
+        CORS_ORIGINS: 'https://touchgrass.test',
       }),
       { logger: false },
     );

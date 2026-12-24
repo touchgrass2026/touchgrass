@@ -8,6 +8,7 @@ import type {
   PollView,
 } from '@touchgrass/shared';
 import * as Crypto from 'expo-crypto';
+import { Alert, type AlertButton } from 'react-native';
 import { IcebreakerOverlay } from '../components/at-event/IcebreakerOverlay';
 import { EventTogetherTools } from '../components/at-event/EventTogetherTools';
 import { EventComments } from '../components/EventComments';
@@ -973,8 +974,25 @@ describe('plan comments and the group chat switch (D-156)', () => {
     expect(sent?.headers['idempotency-key']).toMatch(/^comment-/);
     expect(screen.getByTestId('comment-input')).toHaveDisplayValue('');
 
+    // Deleting can't be undone, so it asks first (D-201 / ux "Undo for reversible actions").
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await fireEvent.press(screen.getByTestId(`comment-delete-${C2}`));
+    expect(alertSpy).toHaveBeenCalledWith(
+      'Delete this comment?',
+      expect.any(String),
+      expect.any(Array),
+    );
+    expect(api.callsTo('DELETE', `/v1/comments/${C2}`)).toHaveLength(0);
+    const confirm = (alertSpy.mock.calls.at(-1)?.[2] as AlertButton[]).find(
+      (b) => b.text === 'Delete',
+    );
+    await act(async () => {
+      confirm?.onPress?.();
+      await Promise.resolve();
+    });
     await waitFor(() => expect(screen.queryByText('See you there')).toBeNull());
+    expect(api.callsTo('DELETE', `/v1/comments/${C2}`)).toHaveLength(1);
+    alertSpy.mockRestore();
     await fireEvent.press(screen.getByTestId(`comment-report-${C1}`));
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: '/report',

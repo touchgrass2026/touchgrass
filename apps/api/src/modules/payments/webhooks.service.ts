@@ -10,6 +10,7 @@ import { DB, type Database, type Tx } from '../../infra/database/database.module
 import { payments, paymentWebhookEvents } from '../../infra/database/schema/index.js';
 import { QUEUE_REGISTRY, type QueueRegistry } from '../../infra/queue/queue.module.js';
 import { QUEUES } from '../../infra/queue/queues.js';
+import { reportError } from '../../infra/telemetry/telemetry.js';
 import { RsvpService } from '../events/rsvp.service.js';
 import {
   nextReceiptNumber,
@@ -23,7 +24,7 @@ import { PayoutsService } from './payouts.service.js';
 import { RefundsService } from './refunds.service.js';
 import { TransfersService } from './transfers.service.js';
 
-const MAX_ATTEMPTS = 10;
+export const MAX_ATTEMPTS = 10;
 const STALE_MS = 2 * 60_000;
 
 /**
@@ -96,14 +97,24 @@ export class WebhooksService {
         .set({ status: handled ? 'processed' : 'ignored', processedAt: now, lastError: null })
         .where(eq(paymentWebhookEvents.providerEventId, id));
     } catch (err) {
-      await this.db
+      const [after] = await this.db
         .update(paymentWebhookEvents)
         .set({
           status: 'failed',
           attempts: sql`${paymentWebhookEvents.attempts} + 1`,
           lastError: String(err).slice(0, 500),
         })
-        .where(eq(paymentWebhookEvents.providerEventId, id));
+        .where(eq(paymentWebhookEvents.providerEventId, id))
+        .returning({ attempts: paymentWebhookEvents.attempts, type: paymentWebhookEvents.type });
+      if (after && after.attempts === MAX_ATTEMPTS) {
+        // The sweep stops here: money may have moved without our records following. A person must look.
+        this.logger.error(`Webhook ${id} (${after.type}) gave up after ${MAX_ATTEMPTS} attempts`);
+        reportError(err, {
+          source: 'payments.webhook',
+          extra: { providerEventId: id, type: after.type, attempts: after.attempts },
+          fingerprint: ['payment-webhook-dead-letter', after.type],
+        });
+      }
       throw err;
     }
   }

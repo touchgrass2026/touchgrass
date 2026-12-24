@@ -12,16 +12,25 @@ import {
 } from '@touchgrass/shared';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { type CityScope, inScope } from '../../common/auth/admin-scope.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { DB, type Database, type Tx } from '../../infra/database/database.module.js';
 import { eventFeedback, hostRatings } from '../../infra/database/schema/index.js';
 import { EventAccessService } from '../events/event-access.service.js';
-import { EventStore } from '../events/event-store.service.js';
+import { type EventCore, EventStore } from '../events/event-store.service.js';
 import type { EventFeedbackSummary } from '../hosting/feedback-reader.js';
 import { PeopleService } from '../profiles/people.service.js';
 import { feedbackBlock, tally } from './feedback.policy.js';
 
 const AdminCursor = z.object({ v: z.number(), id: z.uuid() });
+/** How many raw batches one scoped admin page may scan before handing back a cursor. */
+const ADMIN_SCAN_BATCHES = 5;
+type AdminFeedbackAggRow = {
+  event_id: string;
+  n: number;
+  avg: number;
+  last_at: string | Date;
+};
 type FeedbackRow = typeof eventFeedback.$inferSelect;
 
 /**
@@ -192,21 +201,44 @@ export class FeedbackService {
 
   // ---------- admin ----------
 
+  /**
+   * Plans by their feedback (F-AFT-02, admin). City curators only see plans in the cities they curate (D-118): rows
+   * outside the scope are skipped while scanning, up to a few batches per page, so the cursor stays stable.
+   */
   async adminList(
     adminId: string,
     q: AdminFeedbackQuery,
+    scope: CityScope = 'all',
   ): Promise<{ items: AdminFeedbackRow[]; nextCursor: string | null }> {
-    const after = q.cursor ? decodeCursor(q.cursor, AdminCursor) : null;
-    const res = await this.db.execute<{
-      event_id: string;
-      n: number;
-      avg: number;
-      last_at: string | Date;
-    }>(q.sort === 'lowest' ? sqlLowest(after, q.limit + 1) : sqlRecent(after, q.limit + 1));
-    const page = res.rows.slice(0, q.limit);
-    const ids = page.map((r) => r.event_id);
-    const [cores, rows, hr] = await Promise.all([
-      this.store.coresByIds(ids),
+    let after = q.cursor ? decodeCursor(q.cursor, AdminCursor) : null;
+    const picked: { r: AdminFeedbackAggRow; core: EventCore }[] = [];
+    let more = false;
+    for (let batch = 0; batch < ADMIN_SCAN_BATCHES; batch++) {
+      const res = await this.db.execute<AdminFeedbackAggRow>(
+        q.sort === 'lowest' ? sqlLowest(after, q.limit + 1) : sqlRecent(after, q.limit + 1),
+      );
+      const page = res.rows.slice(0, q.limit);
+      const cores = new Map(
+        (await this.store.coresByIds(page.map((r) => r.event_id))).map((c) => [c.id, c]),
+      );
+      let full = false;
+      for (const r of page) {
+        if (picked.length === q.limit) {
+          full = true;
+          break;
+        }
+        after = {
+          v: q.sort === 'lowest' ? r.avg : new Date(r.last_at).getTime(),
+          id: r.event_id,
+        };
+        const core = cores.get(r.event_id);
+        if (core && inScope(scope, core.cityId)) picked.push({ r, core });
+      }
+      more = full || res.rows.length > q.limit;
+      if (!more || picked.length === q.limit) break;
+    }
+    const ids = picked.map((p) => p.r.event_id);
+    const [rows, hr] = await Promise.all([
       ids.length
         ? this.db.select().from(eventFeedback).where(inArray(eventFeedback.eventId, ids))
         : Promise.resolve([]),
@@ -217,16 +249,14 @@ export class FeedbackService {
             .where(inArray(hostRatings.eventId, ids))
         : Promise.resolve([]),
     ]);
-    const byId = new Map(cores.map((c) => [c.id, c]));
     const cards = await this.people.cards(
       adminId,
-      cores.map((c) => c.creatorUserId),
+      picked.map((p) => p.core.creatorUserId),
       { includeSelf: true },
     );
-    const items = page.flatMap((r) => {
-      const core = byId.get(r.event_id);
-      const host = core ? cards.get(core.creatorUserId) : undefined;
-      if (!core || !host) return [];
+    const items = picked.flatMap(({ r, core }) => {
+      const host = cards.get(core.creatorUserId);
+      if (!host) return [];
       const agg = this.aggregate(
         r.event_id,
         rows.filter((x) => x.eventId === r.event_id),
@@ -246,17 +276,7 @@ export class FeedbackService {
         },
       ];
     });
-    const last = page[page.length - 1];
-    return {
-      items,
-      nextCursor:
-        res.rows.length > q.limit && last
-          ? encodeCursor({
-              v: q.sort === 'lowest' ? last.avg : new Date(last.last_at).getTime(),
-              id: last.event_id,
-            })
-          : null,
-    };
+    return { items, nextCursor: more && after ? encodeCursor(after) : null };
   }
 
   // ---------- account data ----------

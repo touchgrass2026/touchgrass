@@ -8,6 +8,7 @@ import {
   FeedbackSummary,
   MyFeedback,
 } from '@touchgrass/shared';
+import { AdminScopeService } from '../../common/auth/admin-scope.js';
 import { CurrentUser, Roles } from '../../common/auth/decorators.js';
 import type { AuthPrincipal } from '../../common/http/request-context.js';
 import { ApiZodBody, ApiZodQuery, ApiZodResponse } from '../../common/openapi/zod-openapi.js';
@@ -49,16 +50,20 @@ export class FeedbackController {
 @ApiBearerAuth()
 @Controller({ path: 'admin/feedback', version: '1' })
 export class FeedbackAdminController {
-  constructor(private readonly feedback: FeedbackService) {}
+  constructor(
+    private readonly feedback: FeedbackService,
+    private readonly scope: AdminScopeService,
+  ) {}
 
   @Get()
   @Roles('admin', 'city_curator', 'moderator')
   @ApiZodQuery(AdminFeedbackQuery)
   @ApiZodResponse(200, AdminFeedbackList)
-  list(
+  async list(
     @CurrentUser() user: AuthPrincipal,
     @Query(new ZodPipe(AdminFeedbackQuery)) q: Dto.AdminFeedbackQuery,
   ): Promise<{ items: Dto.AdminFeedbackRow[]; nextCursor: string | null }> {
-    return this.feedback.adminList(user.userId, q);
+    // Curators see feedback for plans in their cities only (D-118).
+    return this.feedback.adminList(user.userId, q, await this.scope.scope(user));
   }
 }

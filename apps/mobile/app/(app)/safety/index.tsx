@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { SosButton } from '../../../components/SosButton';
 import { Phone } from '../../../components/icons';
 import { Button, Icon, Pressable, Screen, SwitchRow, Text } from '../../../components/ui';
+import { errorMessage } from '../../../src/lib/errors';
 import { useMe } from '../../../src/features/me/api';
 import {
   useLiveShare,
@@ -30,6 +31,7 @@ export default function SafetyCentreScreen() {
   const share = live.data?.share ?? null;
   const settings = useSafetySettings();
   const updateSettings = useUpdateSafetySettings();
+  const loadFailed = settings.isError && !settings.data;
   const box = [
     styles.box,
     { backgroundColor: theme.colors.surfaceAlt, borderRadius: theme.radii.md },
@@ -116,6 +118,27 @@ export default function SafetyCentreScreen() {
         }}
         testID="safety-got-home-setting"
       />
+      {/* The setting can't be read or saved: say so and offer a retry, rather than a switch that silently won't move. */}
+      {loadFailed || updateSettings.isError ? (
+        <View style={styles.inline}>
+          <Text
+            tone="danger"
+            accessibilityRole="alert"
+            style={styles.grow}
+            testID="safety-got-home-error"
+          >
+            {errorMessage(t, loadFailed ? settings.error : updateSettings.error)}
+          </Text>
+          {loadFailed ? (
+            <Button
+              label={t('common.retry')}
+              variant="tertiary"
+              onPress={() => void settings.refetch()}
+              testID="safety-got-home-retry"
+            />
+          ) : null}
+        </View>
+      ) : null}
 
       <Text variant="heading" accessibilityRole="header">
         {t('safety.verifyTitle')}
@@ -170,5 +193,6 @@ const styles = StyleSheet.create({
   list: { borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   grow: { flex: 1 },
+  inline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   box: { padding: 12, gap: 6 },
 });

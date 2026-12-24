@@ -15,7 +15,12 @@ import { ReportsService } from './reports/reports.service.js';
 import { EventStatsModule } from '../events/stats/event-stats.module.js';
 import { EventSharedEvents } from '../events/stats/event-stats.service.js';
 import { SharedEventsReader } from './shared-events.port.js';
-import { ActivityController, ReportsController, SocialController } from './social.controller.js';
+import {
+  ActivityController,
+  MyContactsController,
+  ReportsController,
+  SocialController,
+} from './social.controller.js';
 import { SocialService } from './social.service.js';
 
 /** Squad, contacts, suggestions, blocks, reports and activity (Phase 2, F-SOC-01..05). */
@@ -29,7 +34,7 @@ import { SocialService } from './social.service.js';
     AccountModule,
     EventStatsModule,
   ],
-  controllers: [SocialController, ReportsController, ActivityController],
+  controllers: [SocialController, ReportsController, ActivityController, MyContactsController],
   providers: [
     SocialService,
     ReportsService,

@@ -21,13 +21,20 @@ export default function NewcomersScreen() {
   const q = useNewcomers(id);
   const welcome = useWelcome(id);
   const [error, setError] = useState<string | null>(null);
-  if (q.isPending) return <LoadingState />;
+  if (q.isPending)
+    return (
+      <Screen testID="newcomers-screen">
+        <LoadingState />
+      </Screen>
+    );
   if (q.isError)
     return (
-      <ErrorState
-        message={errorMessage(t, q.error) ?? undefined}
-        onRetry={() => void q.refetch()}
-      />
+      <Screen testID="newcomers-screen">
+        <ErrorState
+          message={errorMessage(t, q.error) ?? undefined}
+          onRetry={() => void q.refetch()}
+        />
+      </Screen>
     );
   return (
     <Screen testID="newcomers-screen">
@@ -57,6 +64,8 @@ export default function NewcomersScreen() {
                 variant={n.welcomed ? 'ghost' : 'secondary'}
                 selected={n.welcomed}
                 accessibilityHint={t('a11y.toggleHint')}
+                loading={welcome.isPending && welcome.variables.userId === n.person.id}
+                disabled={welcome.isPending}
                 onPress={() => {
                   setError(null);
                   welcome

@@ -9,6 +9,7 @@ import { AnalyticsService, TRACKED_EVENTS } from '../modules/analytics/analytics
 import {
   type DynamicModule,
   Inject,
+  Logger,
   Module,
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
@@ -26,6 +27,7 @@ import {
   type QueueRegistry,
 } from '../infra/queue/queue.module.js';
 import { QUEUES } from '../infra/queue/queues.js';
+import { reportError } from '../infra/telemetry/telemetry.js';
 import { AccountModule } from '../modules/account/account.module.js';
 import { AtEventModule } from '../modules/at-event/at-event.module.js';
 import { AfterModule } from '../modules/after/after.module.js';
@@ -67,10 +69,52 @@ import { MediaProcessor } from '../modules/media/media.processor.js';
 import { MEDIA_UPLOADED_EVENT } from '../modules/media/media.service.js';
 import { ActivityHandlers } from '../modules/social/activity/activity.handlers.js';
 import { SocialModule } from '../modules/social/social.module.js';
+import { SocialGraphModule } from '../modules/social/graph/social-graph.module.js';
 import { DomainEventBus } from './domain-event-bus.js';
 import { ScheduledJobs } from './scheduled-jobs.js';
 
 export const WORKER_AUTOSTART = Symbol('WORKER_AUTOSTART');
+
+/** Scheduled jobs that may run at once on one replica; one job never overlaps itself (ScheduledJobs.run locks). */
+export const SCHEDULED_CONCURRENCY = 4;
+/** A failed scheduled run is retried a few times; frequent jobs also catch up on their next tick. */
+export const SCHEDULED_JOB_OPTS = {
+  attempts: 3,
+  backoff: { type: 'exponential' as const, delay: 10_000 },
+  removeOnComplete: 100,
+  removeOnFail: 1000,
+};
+
+const workerLogger = new Logger('Worker');
+
+/**
+ * Every consumer gets an `error` listener (without one, a Redis hiccup emitted as 'error' crashes the process)
+ * and a `failed` listener: retries are logged, and a job that used its last attempt (dead-lettered in the
+ * queue's failed set) is reported to Sentry.
+ */
+export function observeWorker(worker: Worker, queue: string): Worker {
+  worker.on('error', (err) => {
+    workerLogger.error(`${queue} consumer error: ${err.message}`);
+    reportError(err, { source: `queue:${queue}`, fingerprint: ['queue-consumer', queue] });
+  });
+  worker.on('failed', (job, err) => {
+    const attempts = job?.opts.attempts ?? 1;
+    const made = job?.attemptsMade ?? attempts;
+    const final = made >= attempts;
+    const msg = `${queue} job ${job?.name ?? '?'} (${job?.id ?? '?'}) failed, attempt ${String(made)}/${String(attempts)}: ${err.message}`;
+    if (!final) {
+      workerLogger.warn(msg);
+      return;
+    }
+    workerLogger.error(msg);
+    reportError(err, {
+      source: `queue:${queue}`,
+      extra: { jobId: job?.id, jobName: job?.name, attempts: made },
+      fingerprint: ['queue-dead-letter', queue, job?.name ?? 'unknown'],
+    });
+  });
+  return worker;
+}
 
 /** BullMQ consumers + outbox relay + scheduled jobs. Feature modules subscribe handlers to the DomainEventBus. */
 @Module({})
@@ -115,6 +159,7 @@ export class WorkerModule implements OnApplicationBootstrap, OnApplicationShutdo
         AuthModule,
         MediaModule,
         SocialModule,
+        SocialGraphModule,
         EventsModule,
         DiscoveryModule,
         ChatModule,
@@ -185,16 +230,22 @@ export class WorkerModule implements OnApplicationBootstrap, OnApplicationShutdo
     if (!this.autostart) return;
     this.relay.start();
     this.workers.push(
-      new Worker(QUEUES.domainEvents, async (job) => this.bus.dispatch(job.data), {
-        connection: this.connection,
-        concurrency: 16,
-      }),
+      observeWorker(
+        new Worker(QUEUES.domainEvents, async (job) => this.bus.dispatch(job.data), {
+          connection: this.connection,
+          concurrency: 16,
+        }),
+        QUEUES.domainEvents,
+      ),
     );
     this.workers.push(
-      new Worker(
+      observeWorker(
+        new Worker(
+          QUEUES.webhooks,
+          async (job: Job<{ id: string }>) => this.webhooks.process(job.data.id),
+          { connection: this.connection, concurrency: 8 },
+        ),
         QUEUES.webhooks,
-        async (job: Job<{ id: string }>) => this.webhooks.process(job.data.id),
-        { connection: this.connection, concurrency: 8 },
       ),
     );
     const scheduledQueue = this.queues.get(QUEUES.scheduled);
@@ -202,14 +253,21 @@ export class WorkerModule implements OnApplicationBootstrap, OnApplicationShutdo
       await scheduledQueue.upsertJobScheduler(
         job.id,
         { pattern: job.pattern, tz: 'Asia/Kolkata' },
-        { name: job.id },
+        { name: job.id, opts: SCHEDULED_JOB_OPTS },
       );
     }
+    // Schedulers whose job was renamed or removed would otherwise keep firing "Unknown scheduled job".
+    const known = new Set(this.scheduled.definitions().map((j) => j.id));
+    for (const s of await scheduledQueue.getJobSchedulers())
+      if (s.key && !known.has(s.key)) await scheduledQueue.removeJobScheduler(s.key);
     this.workers.push(
-      new Worker(QUEUES.scheduled, async (job) => this.scheduled.run(job.name), {
-        connection: this.connection,
-        concurrency: 1,
-      }),
+      observeWorker(
+        new Worker(QUEUES.scheduled, async (job) => this.scheduled.run(job.name), {
+          connection: this.connection,
+          concurrency: SCHEDULED_CONCURRENCY,
+        }),
+        QUEUES.scheduled,
+      ),
     );
   }
 

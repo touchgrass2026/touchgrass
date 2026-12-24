@@ -6,6 +6,7 @@ import {
   loadEnv,
   payoutDetailsKeyOf,
   payoutMethodOf,
+  productionEnvWarnings,
 } from './env.js';
 import { testEnv } from '../test-support/env.js';
 
@@ -122,7 +123,8 @@ describe('env', () => {
           /^<-----BEGIN.*>$/,
           '-----BEGIN CERTIFICATE-----\\nAAAA\\n-----END CERTIFICATE-----',
         )
-        .replace(/^<secret \d>$/, 'x'.repeat(64))
+        // Each secret distinct (production refuses one value reused for two purposes).
+        .replace(/^<secret[^>]*>$/, () => `${m[1] ?? ''}-${'s'.repeat(48)}`)
         .replace(/^<\+91.*>$/, '+919000012345')
         .replace(/^<6 digits.*>$/, '482913')
         .replace(/^<smtp:.*>$/, 'smtp://u:p@smtp-relay.brevo.com:587')
@@ -150,6 +152,72 @@ describe('env', () => {
     expect(() => loadEnv({ ...base, NODE_ENV: 'production', PHONE_AUTH_PROVIDER: 'fake' })).toThrow(
       /PHONE_AUTH_PROVIDER=fake is not allowed in production/,
     );
+  });
+  describe('production hygiene', () => {
+    const prod = {
+      ...base,
+      NODE_ENV: 'production',
+      SMS_PROVIDER: 'none',
+      PHONE_AUTH_PROVIDER: 'firebase',
+      FIREBASE_PROJECT_ID: 'tg',
+      PAYMENTS_PROVIDER: 'disabled',
+      PUSH_PROVIDER: 'expo',
+      STORAGE_PROVIDER: 's3',
+      MAPS_PROVIDER: 'google',
+      GOOGLE_MAPS_API_KEY: 'k',
+      WEATHER_PROVIDER: 'none',
+      MODERATION_PROVIDER: 'google-vision',
+      GOOGLE_VISION_API_KEY: 'k',
+      EMAIL_PROVIDER: 'brevo',
+      BREVO_API_KEY: 'k',
+      API_PUBLIC_URL: 'https://api.touchgrass.test',
+      WEB_PUBLIC_URL: 'https://touchgrass.test',
+      MEDIA_PUBLIC_BASE_URL: 'https://media.touchgrass.test/touchgrass-media',
+      CORS_ORIGINS: 'https://touchgrass.test',
+    };
+    const issues = (src: Record<string, string>): string => {
+      try {
+        loadEnv(src);
+        return '';
+      } catch (err) {
+        return (err as EnvValidationError).issues.join('\n');
+      }
+    };
+
+    it('accepts a complete production configuration', () => {
+      expect(issues(prod)).toBe('');
+    });
+    const warns = (src: Record<string, string>): string =>
+      productionEnvWarnings(loadEnv(src)).join('\n');
+    it('warns about localhost or plain-http public URLs and CORS origins', () => {
+      expect(warns(prod)).toBe('');
+      expect(warns({ ...prod, MEDIA_PUBLIC_BASE_URL: 'http://localhost:9000/m' })).toMatch(
+        /MEDIA_PUBLIC_BASE_URL must be a public https:\/\/ URL/,
+      );
+      expect(warns({ ...prod, API_PUBLIC_URL: 'http://api.touchgrass.test' })).toMatch(
+        /API_PUBLIC_URL must be a public https/,
+      );
+      expect(warns({ ...prod, WEB_PUBLIC_URL: 'https://127.0.0.1:3000' })).toMatch(
+        /WEB_PUBLIC_URL must be a public https/,
+      );
+      expect(
+        warns({ ...prod, CORS_ORIGINS: 'https://touchgrass.test,http://localhost:8081' }),
+      ).toMatch(
+        /CORS_ORIGINS must be a public https:\/\/ URL in production \(got http:\/\/localhost:8081\)/,
+      );
+      // A warning never stops the service from starting, and development keeps its localhost defaults.
+      expect(issues({ ...prod, API_PUBLIC_URL: 'http://api.touchgrass.test' })).toBe('');
+      expect(warns({ ...base })).toBe('');
+    });
+    it('warns about the example secrets and a secret reused for two purposes', () => {
+      expect(
+        warns({ ...prod, JWT_ACCESS_SECRET: 'dev-only-access-secret-change-me-0123456789abcdef' }),
+      ).toMatch(/JWT_ACCESS_SECRET is the development example value/);
+      expect(warns({ ...prod, SIGNED_URL_SECRET: 'a'.repeat(32) })).toMatch(
+        /SIGNED_URL_SECRET must differ from JWT_ACCESS_SECRET/,
+      );
+      expect(warns({ ...base, SIGNED_URL_SECRET: 'a'.repeat(32) })).toBe('');
+    });
   });
   it('rejects short secrets', () => {
     expect(() => loadEnv({ ...base, JWT_ACCESS_SECRET: 'short' })).toThrow(EnvValidationError);

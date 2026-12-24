@@ -140,6 +140,13 @@ export const hi: Translation = {
     languageTitle: 'ऐप की भाषा',
     shareActivity: 'मेरी एक्टिविटी मेरे स्क्वॉड को दिखाओ',
     discoverableByContacts: 'जिनके पास मेरा नंबर है, वो मुझे ढूँढ सकें',
+    clearContacts: 'अपलोड किए कॉन्टैक्ट हटाओ',
+    clearContactsHint:
+      'दोस्त ढूँढने के लिए अपलोड किए गए स्क्रैम्बल्ड नंबर डिलीट हो जाएँगे। तुम्हारा स्क्वॉड बना रहेगा।',
+    clearContactsConfirmTitle: 'अपलोड किए कॉन्टैक्ट हटाने हैं?',
+    clearContactsConfirmBody:
+      'तुम्हारे अपलोड किए सारे नंबर डिलीट होंगे। कॉन्टैक्ट से दोस्त फिर ढूँढोगे तो वो फिर अपलोड होंगे।',
+    clearContactsDone: 'तुम्हारे अपलोड किए कॉन्टैक्ट हटा दिए गए।',
     blockedEmpty: 'तुमने किसी को ब्लॉक नहीं किया है.',
   },
   errors: {
@@ -290,15 +297,11 @@ export const hi: Translation = {
     vibesBody: '{{max}} तक चुनो.',
     notificationsTitle: 'अपडेट रहो',
     notificationsBody: 'जब तुम्हारा स्क्वॉड आ रहा हो या कोई स्पॉट खाली हो, तब बताएँगे.',
-    allowNotifications: 'नोटिफ़िकेशन चालू करो',
     contactsTitle: 'अपने दोस्त ढूँढो',
     contactsBody:
       'हम सिर्फ़ स्क्रैम्बल (हैश) किए नंबर अपलोड करते हैं, तुम्हारी कॉन्टैक्ट लिस्ट नहीं.',
-    allowContacts: 'दोस्त ढूँढो',
     locationTitle: 'देखो पास में क्या है',
     locationBody: 'पास के प्लान और चेक-इन के लिए. पूछे बिना कभी शेयर नहीं होता.',
-    allowLocation: 'लोकेशन चालू करो',
-    notNow: 'अभी नहीं',
     finish: 'पूरा करो',
   },
   tutorial: {
@@ -1442,7 +1445,7 @@ export const hi: Translation = {
     addWelcomeHost: 'वेलकम होस्ट जोड़ो',
     save: 'बदलाव सेव करो',
     firstTime: 'पहली बार',
-    allowCamera: 'कैमरा की इजाज़त दो',
+    allowCamera: 'कैमरा से स्कैन करो',
     bring: 'साथ लाओ',
     checkInCode: 'इस कोड से चेक-इन',
     claimPlusOneTitle: 'तुम्हारे दोस्त ने तुम्हारे लिए स्पॉट रखा है',
@@ -1665,6 +1668,9 @@ export const hi: Translation = {
     report: 'कमेंट रिपोर्ट करो',
     more: 'पुराने कमेंट',
     closed: 'इस प्लान पर कमेंट बंद हैं।',
+    deleteConfirmTitle: 'यह कमेंट डिलीट करना है?',
+    deleteConfirmBody: 'यह सबके लिए हट जाएगा और वापस नहीं आएगा।',
+    deleteConfirm: 'डिलीट करो',
   },
   covers: {
     art: 'कला',
@@ -2461,6 +2467,9 @@ export const hi: Translation = {
     activitySearch: 'खोजो या खुद लिखो',
     activityPlaceholder: 'चुनो या खुद लिखो',
     activity: 'क्रू क्या करता है?',
+    report: 'इस क्रू को रिपोर्ट करो',
+    nameTooShort: 'क्रू का नाम कम से कम {{min}} अक्षरों का रखो।',
+    activityRequired: 'क्रू क्या करता है, चुनो या खुद लिखो।',
     title: 'क्रू',
     mine: 'तुम्हारी क्रू',
     discover: 'क्रू ढूँढो',
@@ -2549,6 +2558,7 @@ export const hi: Translation = {
     describeOther: 'कस्टम शेड्यूल',
   },
   proposals: {
+    report: 'इस वोट को रिपोर्ट करो',
     newIntro:
       'अपने स्क्वाड को एक आइडिया दो. वो समय और जगह पर वोट करेंगे, और जो जीते वो प्लान बन जाएगा.',
     sectionIdea: 'आइडिया',
@@ -3273,6 +3283,7 @@ export const hi: Translation = {
       body: 'ऐप लेने से पहले जाँच लो कि वह काम करता है।',
       label: 'इनवाइट कोड',
       submit: 'कोड जाँचो',
+      submitting: 'जाँच रहे हैं…',
       valid: 'यह कोड काम करता है।',
       validFrom: '{{name}} ने तुम्हें बुलाया है।',
       nextTitle: 'आगे क्या करना है',
@@ -3293,6 +3304,7 @@ export const hi: Translation = {
         'TouchGrass इनवाइट के बारे में मुझसे संपर्क कर सकता है, जैसा {{privacy}} में लिखा है।',
       privacyLink: 'निजता नीति',
       submit: 'वेटलिस्ट में जुड़ो',
+      submitting: 'जोड़ रहे हैं…',
       done: 'तुम लिस्ट में हो। जब तुम्हारे लिए जगह होगी, हम संपर्क करेंगे।',
       errors: {
         name: 'अपना नाम बताओ।',

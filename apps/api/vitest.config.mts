@@ -16,7 +16,6 @@ export default defineConfig({
         'src/main.ts',
         'src/realtime.ts',
         'src/worker.ts',
-        'src/infra/telemetry/**',
       ],
       thresholds: { lines: 85, functions: 85, statements: 85, branches: 75 },
     },

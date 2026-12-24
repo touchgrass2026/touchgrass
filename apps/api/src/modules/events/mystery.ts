@@ -3,7 +3,11 @@ import { createHmac } from 'node:crypto';
 
 /** Radius of the "somewhere around here" circle shown before reveal; always contains the true spot. */
 export const MYSTERY_AREA_RADIUS_M = LIMITS.mystery.areaRadiusMeters;
-const MIN = LIMITS.mystery.minFuzzMeters;
+/**
+ * Haversine assumes a sphere; PostGIS measures on the WGS84 ellipsoid, up to ~0.5% shorter. Aim 1% past the
+ * minimum so "at least 1 km" holds by either measure (D-240).
+ */
+const MIN = Math.ceil(LIMITS.mystery.minFuzzMeters * 1.01);
 const MAX = LIMITS.mystery.maxFuzzMeters;
 
 function unitFloats(secret: string, eventId: string, attempt: number): [number, number] {

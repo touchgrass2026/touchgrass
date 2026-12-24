@@ -15,8 +15,9 @@ export default function ContactsStep() {
   const next = useStepNav('contacts');
   const consent = useRecordConsent();
   const decide = useMutation({
-    mutationFn: async (ask: boolean) => {
-      const granted = ask ? await requestContactsPermission() : false;
+    mutationFn: async () => {
+      // Always the system prompt (Apple 5.1.1(iv)): whatever the answer, the flow goes on.
+      const granted = await requestContactsPermission();
       await consent.mutateAsync({ kind: 'contacts', granted, version: PERMISSION_CONSENT_VERSION });
     },
     onSuccess: next,
@@ -26,15 +27,11 @@ export default function ContactsStep() {
       step="contacts"
       title={t('onboarding.contactsTitle')}
       body={t('onboarding.contactsBody')}
-      primaryLabel={t('onboarding.allowContacts')}
+      primaryLabel={t('common.continue')}
       loading={decide.isPending}
       error={errorMessage(t, decide.error)}
       onPrimary={() => {
-        decide.mutate(true);
-      }}
-      secondaryLabel={t('onboarding.notNow')}
-      onSecondary={() => {
-        decide.mutate(false);
+        decide.mutate();
       }}
     />
   );

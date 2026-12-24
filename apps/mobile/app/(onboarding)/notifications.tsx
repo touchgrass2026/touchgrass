@@ -21,11 +21,14 @@ export default function NotificationsStep() {
         granted: res.granted,
         version: PERMISSION_CONSENT_VERSION,
       });
+      // A failed device registration doesn't hold up onboarding: the push registrar registers on the next start.
       if (res.token)
-        await register.mutateAsync({
-          expoPushToken: res.token,
-          platform: Platform.OS === 'ios' ? 'ios' : 'android',
-        });
+        await register
+          .mutateAsync({
+            expoPushToken: res.token,
+            platform: Platform.OS === 'ios' ? 'ios' : 'android',
+          })
+          .catch(() => undefined);
     },
     onSuccess: next,
   });
@@ -34,22 +37,12 @@ export default function NotificationsStep() {
       step="notifications"
       title={t('onboarding.notificationsTitle')}
       body={t('onboarding.notificationsBody')}
-      primaryLabel={t('onboarding.allowNotifications')}
+      primaryLabel={t('common.continue')}
       loading={allow.isPending}
       error={errorMessage(t, allow.error)}
       onPrimary={() => {
         allow.mutate();
       }}
-      secondaryLabel={t('onboarding.notNow')}
-      onSecondary={() =>
-        void consent
-          .mutateAsync({
-            kind: 'notifications',
-            granted: false,
-            version: PERMISSION_CONSENT_VERSION,
-          })
-          .then(next, () => undefined)
-      }
     />
   );
 }

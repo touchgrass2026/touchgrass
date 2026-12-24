@@ -27,7 +27,7 @@ import {
   SuggestionList,
 } from '@touchgrass/shared';
 import type { z } from 'zod';
-import { CurrentUser } from '../../common/auth/decorators.js';
+import { AllowOnboarding, CurrentUser } from '../../common/auth/decorators.js';
 import type { AuthPrincipal } from '../../common/http/request-context.js';
 import { Idempotent } from '../../common/idempotency/idempotency.js';
 import { ApiZodBody, ApiZodQuery, ApiZodResponse } from '../../common/openapi/zod-openapi.js';
@@ -211,5 +211,21 @@ export class ActivityController {
     @Query(new ZodPipe(PaginationQuery)) q: Dto.PaginationQuery,
   ): Promise<Dto.ActivityFeed> {
     return this.activity.feed(user.userId, q.cursor, q.limit);
+  }
+}
+
+/** The member's uploaded address book (C2): they can wipe it at any time; a later sync uploads it again. */
+@ApiTags('social')
+@ApiBearerAuth()
+@AllowOnboarding()
+@Controller({ path: 'me/contacts', version: '1' })
+export class MyContactsController {
+  constructor(private readonly social: SocialService) {}
+
+  @Delete()
+  @HttpCode(204)
+  @RateLimit({ name: 'contacts-clear', limit: 20, windowSeconds: 3600, by: 'user' })
+  async clear(@CurrentUser() user: AuthPrincipal): Promise<void> {
+    await this.social.clearContacts(user.userId);
   }
 }

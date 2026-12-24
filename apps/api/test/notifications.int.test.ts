@@ -8,11 +8,16 @@ import type {
   WeekendPicks,
 } from '@touchgrass/shared';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FakePushSender } from '../src/adapters/push/fake.push.js';
 import { AccountService } from '../src/modules/account/account.service.js';
 import { toAnalytics } from '../src/modules/analytics/analytics.service.js';
-import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
+import {
+  HELD_MAX_AGE_MS,
+  HELD_RETRY_MS,
+  NotificationsService,
+  PUSH_CAP_PER_HOUR,
+} from '../src/modules/notifications/notifications.service.js';
 import { RemindersHandlers } from '../src/modules/reminders/reminders.handlers.js';
 import { RemindersService } from '../src/modules/reminders/reminders.service.js';
 import { SquadSignalsService } from '../src/modules/reminders/squad-signals.service.js';
@@ -266,6 +271,91 @@ describe('notification engine (F-NOT-01)', () => {
       data: { url: 'touchgrass://notifications' },
     });
     expect((await inbox(a)).items).toHaveLength(4);
+  });
+
+  it('caps non-urgent pushes per person per hour; the rest become one digest, urgent ones still go', async () => {
+    const [a, b] = [await member(h), await member(h)];
+    await quietOff(a);
+    await quietOff(b);
+    const [tokenA, tokenB] = [await withDevice(a), await withDevice(b)];
+    const n = h.app.get(NotificationsService);
+    const now = new Date();
+    const before = push.sent.length;
+    const results = [];
+    for (let i = 0; i < PUSH_CAP_PER_HOUR + 3; i += 1)
+      results.push(
+        await n.notify(
+          [a.id],
+          'event_invited',
+          { name: `Host ${String(i)}`, title: 'Chai walk', eventId: a.id },
+          { now },
+        ),
+      );
+    expect(results.filter((r) => r.pushed === 1)).toHaveLength(PUSH_CAP_PER_HOUR);
+    expect(results.slice(PUSH_CAP_PER_HOUR).every((r) => r.deferred === 1)).toBe(true);
+    expect(pushesTo(tokenA, before)).toHaveLength(PUSH_CAP_PER_HOUR);
+    // The cap is per person: someone else is unaffected.
+    expect(
+      await n.notify(
+        [b.id],
+        'event_invited',
+        { name: 'Host', title: 'Chai walk', eventId: b.id },
+        { now },
+      ),
+    ).toMatchObject({ pushed: 1, deferred: 0 });
+    expect(pushesTo(tokenB, before)).toHaveLength(1);
+    // Urgent kinds are never capped.
+    expect(
+      await n.notify(
+        [a.id],
+        'waitlist_offer',
+        { title: 'Chai walk', eventId: a.id, until: { at: now.toISOString() } },
+        { now },
+      ),
+    ).toMatchObject({ pushed: 1, deferred: 0 });
+    const mark = push.sent.length;
+    await n.flushPending(new Date(now.getTime() + 11 * MIN));
+    const digest = pushesTo(tokenA, mark);
+    expect(digest).toHaveLength(1);
+    expect(digest[0]).toMatchObject({ title: '3 new updates' });
+    // Every item still reaches the inbox.
+    expect((await inbox(a)).items).toHaveLength(PUSH_CAP_PER_HOUR + 4);
+  });
+
+  it('held pushes survive a push-service outage and are retried, but not forever', async () => {
+    const a = await member(h);
+    await quietOff(a);
+    const token = await withDevice(a);
+    const n = h.app.get(NotificationsService);
+    const now = new Date();
+    await n.notify([a.id], 'free_now', { name: 'Kiran' }, { now });
+    const held = async (): Promise<Date[]> =>
+      (
+        await h.pool.query<{ deliver_after: Date }>(
+          'SELECT deliver_after FROM pending_pushes WHERE user_id = $1',
+          [a.id],
+        )
+      ).rows.map((r) => r.deliver_after);
+    const down = vi.spyOn(push, 'send').mockRejectedValue(new Error('expo down'));
+    try {
+      const t1 = new Date(now.getTime() + 11 * MIN);
+      expect(await n.flushPending(t1)).toBe(0);
+      expect((await held()).map((d) => d.getTime())).toEqual([t1.getTime() + HELD_RETRY_MS]);
+      // Still failing a day later: the push is dropped (the inbox item stays).
+      expect(await n.flushPending(new Date(now.getTime() + HELD_MAX_AGE_MS + MIN))).toBe(0);
+      expect(await held()).toEqual([]);
+    } finally {
+      down.mockRestore();
+    }
+    expect((await inbox(a)).items).toHaveLength(1);
+
+    await n.notify([a.id], 'free_now', { name: 'Meera' }, { now });
+    vi.spyOn(push, 'send').mockRejectedValueOnce(new Error('blip'));
+    const before = push.sent.length;
+    await n.flushPending(new Date(now.getTime() + 11 * MIN));
+    expect(pushesTo(token, before)).toHaveLength(0);
+    await n.flushPending(new Date(now.getTime() + 11 * MIN + HELD_RETRY_MS));
+    expect(pushesTo(token, before).map((p) => p.title)).toEqual(['Meera is free now']);
   });
 });
 

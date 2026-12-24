@@ -450,7 +450,9 @@ describe('steps', () => {
   it('notifications: records consent and registers the push token', async () => {
     api.on('POST', '/v1/me/devices', { status: 204 });
     await renderWithProviders(<NotificationsStep />, { fetchFn: api.fetch });
-    await fireEvent.press(screen.getByRole('button', { name: 'Allow notifications' }));
+    // Apple 5.1.1(iv): the primer has one Continue that always shows the system prompt, and no "Not now".
+    expect(screen.queryByTestId('onboarding-secondary')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(api.callsTo('POST', '/v1/me/devices')).toHaveLength(1));
     expect(api.callsTo('POST', '/v1/me/consents')[0]?.body).toMatchObject({
       kind: 'notifications',
@@ -460,9 +462,13 @@ describe('steps', () => {
     expect(mockRouter.push).toHaveBeenCalledWith('/contacts');
   });
 
-  it('notifications: "not now" records a refusal and moves on', async () => {
+  it('notifications: declining the system prompt records a refusal and moves on', async () => {
+    jest.mocked(Notifications.requestPermissionsAsync).mockResolvedValueOnce({
+      granted: false,
+    } as never);
     await renderWithProviders(<NotificationsStep />, { fetchFn: api.fetch });
-    await fireEvent.press(screen.getByRole('button', { name: 'Not now' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+    expect(Notifications.requestPermissionsAsync).toHaveBeenCalled();
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/contacts'));
     expect(api.callsTo('POST', '/v1/me/consents')[0]?.body).toMatchObject({
       kind: 'notifications',
@@ -470,9 +476,19 @@ describe('steps', () => {
     });
   });
 
+  it('notifications: no push token (offline) still moves on; the registrar retries later', async () => {
+    jest.mocked(Notifications.getExpoPushTokenAsync).mockRejectedValueOnce(new Error('offline'));
+    await renderWithProviders(<NotificationsStep />, { fetchFn: api.fetch });
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/contacts'));
+    expect(api.callsTo('POST', '/v1/me/consents')[0]?.body).toMatchObject({ granted: true });
+    expect(api.callsTo('POST', '/v1/me/devices')).toHaveLength(0);
+  });
+
   it('contacts: asks permission and records the result', async () => {
     await renderWithProviders(<ContactsStep />, { fetchFn: api.fetch });
-    await fireEvent.press(screen.getByRole('button', { name: 'Find friends' }));
+    expect(screen.queryByTestId('onboarding-secondary')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/location'));
     expect(api.callsTo('POST', '/v1/me/consents')[0]?.body).toMatchObject({
       kind: 'contacts',
@@ -486,7 +502,8 @@ describe('steps', () => {
       body: meFixture({ tutorialComplete: false }),
     });
     await renderWithProviders(<LocationStep />, { fetchFn: api.fetch });
-    await fireEvent.press(screen.getByRole('button', { name: 'Allow location' }));
+    expect(screen.queryByTestId('onboarding-secondary')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() =>
       expect(useAuthStore.getState().session?.user.onboardingComplete).toBe(true),
     );
@@ -503,7 +520,7 @@ describe('steps', () => {
       body: { error: { code: 'ONBOARDING_INCOMPLETE', message: 'x' } },
     });
     await renderWithProviders(<LocationStep />, { fetchFn: api.fetch });
-    await fireEvent.press(screen.getByRole('button', { name: 'Not now' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
     // The start screen re-reads the profile and opens the first unfinished step (name, photos, birthday...).
     await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/start'));
     expect(await screen.findByText('Finish setting up your profile first.')).toBeOnTheScreen();

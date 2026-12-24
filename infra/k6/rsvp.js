@@ -6,10 +6,11 @@
 //   docker run --rm --network host -v "$PWD/infra/k6:/scripts" grafana/k6:1.4.2 run /scripts/rsvp.js
 //
 // Env: API_URL (default http://localhost:4000), VUS (members, default 40), RATE (default 20/s), DURATION (30s), SLUG (seeded public plan, default seedev001),
-// FIRST_MEMBER (seeded member number to start from, default 101).
+// FIRST_MEMBER (seeded member number to start from, default 101), PROFILE (smoke|load|stress|soak, see lib/profile.js), RAMP.
 import http from 'k6/http';
 import { check, fail } from 'k6';
 import { Counter, Trend } from 'k6/metrics';
+import { options as profile } from './lib/profile.js';
 
 const API = __ENV.API_URL || 'http://localhost:4000';
 const VUS = Number(__ENV.VUS || 40);
@@ -22,23 +23,11 @@ const overbooked = new Counter('overbooked');
 // Open model: a steady stream of pull-ups and drop-outs on ONE plan (the hot-spot case: the lock serialises
 // them). RATE iterations/s = 2×RATE RSVP writes/s against a single API instance.
 const RATE = Number(__ENV.RATE || 20);
-export const options = {
-  scenarios: {
-    hot_plan: {
-      executor: 'constant-arrival-rate',
-      rate: RATE,
-      timeUnit: '1s',
-      duration: __ENV.DURATION || '30s',
-      preAllocatedVUs: VUS,
-      maxVUs: VUS,
-    },
-  },
-  thresholds: {
-    http_req_failed: ['rate<0.01'],
-    rsvp_latency: ['p(95)<500', 'p(99)<1000'],
-    overbooked: ['count==0'],
-  },
-};
+export const options = profile(
+  'hot_plan',
+  { rate: RATE, vus: VUS },
+  { rsvp_latency: ['p(95)<500', 'p(99)<1000'], overbooked: ['count==0'] },
+);
 
 const ip = (n) => `10.77.${Math.floor(n / 250)}.${(n % 250) + 1}`;
 const json = (token, n) => ({

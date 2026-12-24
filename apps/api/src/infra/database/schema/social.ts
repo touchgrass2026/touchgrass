@@ -12,7 +12,13 @@ const timestamps = {
 
 export const contactHashes = pgTable(
   'contact_hashes',
-  { userId: uuid('user_id').notNull(), phoneHash: text('phone_hash').notNull(), ...timestamps },
+  {
+    userId: uuid('user_id').notNull(),
+    /** HMAC-SHA256(CONTACT_HASH_SECRET, client SHA-256 of E.164), never the client hash itself (0035). */
+    phoneHash: text('phone_hash').notNull(),
+    matchedUserId: uuid('matched_user_id'),
+    ...timestamps,
+  },
   (t) => [primaryKey({ columns: [t.userId, t.phoneHash] })],
 );
 
@@ -59,7 +65,7 @@ export const reports = pgTable('reports', {
   id: uuid('id').primaryKey(),
   reporterId: uuid('reporter_id'),
   targetType: text('target_type', {
-    enum: ['user', 'event', 'message', 'lore_media', 'story', 'event_comment'],
+    enum: ['user', 'event', 'message', 'lore_media', 'story', 'event_comment', 'crew', 'proposal'],
   }).notNull(),
   targetId: uuid('target_id').notNull(),
   category: text('category').notNull(),

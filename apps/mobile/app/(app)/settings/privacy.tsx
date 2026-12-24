@@ -1,14 +1,17 @@
 import { ProfileVisibility } from '@touchgrass/shared';
 import { useTranslation } from 'react-i18next';
+import { Alert } from 'react-native';
 import { ChipGroup } from '../../../components/ChipGroup';
-import { ErrorState, LoadingState, Screen, SwitchRow, Text } from '../../../components/ui';
+import { Button, ErrorState, LoadingState, Screen, SwitchRow, Text } from '../../../components/ui';
 import { usePrivacy, useUpdatePrivacy } from '../../../src/features/me/api';
+import { useClearContacts } from '../../../src/features/social/api';
 import { errorMessage } from '../../../src/lib/errors';
 
 export default function PrivacySettingsScreen() {
   const { t } = useTranslation();
   const privacy = usePrivacy();
   const update = useUpdatePrivacy();
+  const clearContacts = useClearContacts();
   if (privacy.isPending) {
     return (
       <Screen testID="privacy-settings">
@@ -87,6 +90,40 @@ export default function PrivacySettingsScreen() {
       {update.error ? (
         <Text tone="danger" accessibilityRole="alert">
           {errorMessage(t, update.error)}
+        </Text>
+      ) : null}
+      {/* Uploaded contacts can be deleted at any time (Apple 5.1.2). */}
+      <Text tone="muted">{t('settings.clearContactsHint')}</Text>
+      <Button
+        label={t('settings.clearContacts')}
+        variant="tertiary"
+        loading={clearContacts.isPending}
+        onPress={() => {
+          Alert.alert(
+            t('settings.clearContactsConfirmTitle'),
+            t('settings.clearContactsConfirmBody'),
+            [
+              { text: t('common.cancel'), style: 'cancel' },
+              {
+                text: t('settings.clearContacts'),
+                style: 'destructive',
+                onPress: () => {
+                  clearContacts.mutate();
+                },
+              },
+            ],
+          );
+        }}
+        testID="clear-contacts"
+      />
+      {clearContacts.isSuccess ? (
+        <Text accessibilityLiveRegion="polite" testID="clear-contacts-done">
+          {t('settings.clearContactsDone')}
+        </Text>
+      ) : null}
+      {clearContacts.error ? (
+        <Text tone="danger" accessibilityRole="alert">
+          {errorMessage(t, clearContacts.error)}
         </Text>
       ) : null}
     </Screen>

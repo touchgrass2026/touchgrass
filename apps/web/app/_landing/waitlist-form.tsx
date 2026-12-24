@@ -138,8 +138,14 @@ export function WaitlistForm({
         </label>
         {fieldError('consent')}
       </div>
-      <button type="submit" disabled={pending} className="lp-btn lp-form-wide">
-        {t.submit}
+      {/* Disabled only while the request is in flight (one entry per click), and says so. */}
+      <button
+        type="submit"
+        disabled={pending}
+        aria-busy={pending || undefined}
+        className="lp-btn lp-form-wide"
+      >
+        {pending ? t.submitting : t.submit}
       </button>
     </form>
   );

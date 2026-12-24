@@ -23,6 +23,9 @@ export default function NewCrewScreen() {
   const [activity, setActivity] = useState<string | null>(null);
   const [policy, setPolicy] = useState<CrewJoinPolicy>('request');
   const [error, setError] = useState<string | null>(null);
+  // Save stays pressable and says what is missing (ux: "Submit button not pre-disabled"); each message
+  // clears as soon as its field is fixed.
+  const [tried, setTried] = useState(false);
   const parsed = CreateCrewBody.safeParse({
     name,
     description,
@@ -30,8 +33,18 @@ export default function NewCrewScreen() {
     activity,
     joinPolicy: policy,
   });
+  const nameError =
+    tried && name.trim().length < LIMITS.crews.nameMinLength
+      ? t('crews.nameTooShort', { min: LIMITS.crews.nameMinLength })
+      : null;
+  const activityError =
+    tried && interestId === null && activity === null ? t('crews.activityRequired') : null;
   const save = async (): Promise<void> => {
-    if (!parsed.success) return;
+    if (create.isPending) return;
+    if (!parsed.success) {
+      setTried(true);
+      return;
+    }
     setError(null);
     try {
       const crew = await create.mutateAsync(parsed.data);
@@ -47,6 +60,7 @@ export default function NewCrewScreen() {
         value={name}
         onChangeText={setName}
         maxLength={LIMITS.crews.nameMaxLength}
+        error={nameError}
         testID="crew-name"
       />
       <TextField
@@ -79,6 +93,7 @@ export default function NewCrewScreen() {
           setInterestId(null);
           setActivity(text.slice(0, 40));
         }}
+        error={activityError}
         testID="crew-interest"
       />
       <SelectField
@@ -102,7 +117,6 @@ export default function NewCrewScreen() {
       ) : null}
       <Button
         label={t('crews.create')}
-        disabled={!parsed.success}
         loading={create.isPending}
         onPress={() => void save()}
         testID="crew-save"

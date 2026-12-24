@@ -610,6 +610,49 @@ describe('collaborative plans (F-ENG-03)', () => {
   });
 });
 
+describe('reporting crews and votes (Apple 1.2, D-240)', () => {
+  it('people who can see a crew or vote can report it; its creator and outsiders cannot', async () => {
+    const admin = await verifiedMember(h);
+    const [viewer, friend, outsider] = [await member(h), await member(h), await member(h)];
+    const crew = await newCrew(admin);
+    const report = (m: Member, targetType: string, targetId: string) =>
+      api(m).post('/v1/reports', { targetType, targetId, category: 'harassment' });
+
+    await report(viewer, 'crew', crew.id).expect(201);
+    await report(admin, 'crew', crew.id).expect(404);
+    const hidden = await newCrew(admin, { name: 'Secret club', joinPolicy: 'invite_only' });
+    await report(viewer, 'crew', hidden.id).expect(404);
+
+    await befriend(h, admin, friend);
+    const [categoryInterestId] = await interestIds(h, 1);
+    const vote = await api(admin).post('/v1/proposals', {
+      title: 'Board games?',
+      categoryInterestId,
+      inviteeIds: [friend.id],
+      deadline: new Date(Date.now() + DAY).toISOString(),
+      options: [
+        {
+          kind: 'time',
+          startsAt: new Date(Date.now() + 3 * DAY).toISOString(),
+          durationMinutes: 120,
+        },
+        { kind: 'place', where },
+      ],
+    });
+    expect(vote.status).toBe(201);
+    const p = vote.body as ProposalDetail;
+    await report(friend, 'proposal', p.id).expect(201);
+    await report(admin, 'proposal', p.id).expect(404);
+    await report(outsider, 'proposal', p.id).expect(404);
+
+    const queued = await h.pool.query<{ target_type: string }>(
+      `SELECT target_type FROM reports WHERE target_id = ANY($1::uuid[]) ORDER BY target_type`,
+      [[crew.id, p.id]],
+    );
+    expect(queued.rows.map((r) => r.target_type)).toEqual(['crew', 'proposal']);
+  });
+});
+
 describe('account data (Phase 8 engagement)', () => {
   it('free-now, crews and proposals are exported, then erased with the account', async () => {
     const a = await verifiedMember(h);

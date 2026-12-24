@@ -46,6 +46,12 @@ export const EnvSchema = z
     JWT_ACCESS_SECRET: z.string().min(32),
     TOKEN_HASH_PEPPER: z.string().min(32),
     SIGNED_URL_SECRET: z.string().min(32),
+    /**
+     * Re-keys uploaded contact hashes at rest (HMAC-SHA256) so a database leak can't be brute-forced back into
+     * phone numbers. 32+ random characters; changing it orphans stored contacts until each member re-syncs.
+     * Unset: derived from TOKEN_HASH_PEPPER (see `contactHashSecretOf`).
+     */
+    CONTACT_HASH_SECRET: z.string().min(32).optional(),
 
     MIN_SUPPORTED_APP_VERSION: z.string().default('0.1.0'),
     LATEST_APP_VERSION: z.string().default('0.1.0'),
@@ -267,6 +273,45 @@ export const EnvSchema = z
 
 export type Env = z.infer<typeof EnvSchema>;
 
+/**
+ * Production hygiene checks that warn at boot instead of failing it (D-240): public URLs must be https and not
+ * a laptop, and each secret must be real and used for one purpose only. They warn rather than refuse to start
+ * so a deploy can't take production down over a value we can't see from the repo; make them fatal once the
+ * Railway variables are confirmed clean.
+ */
+export function productionEnvWarnings(env: Env): string[] {
+  if (env.NODE_ENV !== 'production') return [];
+  const warnings: string[] = [];
+  const local = /^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\])/i;
+  const urls: [keyof Env, string][] = [
+    ['API_PUBLIC_URL', env.API_PUBLIC_URL],
+    ['WEB_PUBLIC_URL', env.WEB_PUBLIC_URL],
+    ['MEDIA_PUBLIC_BASE_URL', env.MEDIA_PUBLIC_BASE_URL],
+    ...env.CORS_ORIGINS.map((o): [keyof Env, string] => ['CORS_ORIGINS', o]),
+  ];
+  for (const [key, url] of urls)
+    if (local.test(url) || !url.startsWith('https://'))
+      warnings.push(`${key} must be a public https:// URL in production (got ${url})`);
+  const secrets: (keyof Env)[] = [
+    'JWT_ACCESS_SECRET',
+    'TOKEN_HASH_PEPPER',
+    'SIGNED_URL_SECRET',
+    'PAYOUT_DETAILS_KEY',
+    'CONTACT_HASH_SECRET',
+  ];
+  const seen = new Map<string, keyof Env>();
+  for (const key of secrets) {
+    const value = env[key];
+    if (typeof value !== 'string') continue;
+    if (/dev-only|change-me|not-a-secret/i.test(value))
+      warnings.push(`${key} is the development example value; generate a real secret`);
+    const twin = seen.get(value);
+    if (twin) warnings.push(`${key} must differ from ${twin}`);
+    seen.set(value, key);
+  }
+  return warnings;
+}
+
 /** How hosts are paid (D-236): Route only with Razorpay, unless set explicitly. */
 export function payoutMethodOf(
   env: Pick<Env, 'PAYOUT_METHOD' | 'PAYMENTS_PROVIDER'>,
@@ -300,5 +345,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
       result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`),
     );
   }
+  for (const warning of productionEnvWarnings(result.data))
+    process.emitWarning(warning, 'ConfigWarning');
   return result.data;
 }

@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { type AuthResponse, LIMITS } from '@touchgrass/shared';
 import type { Server } from 'node:http';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import pg from 'pg';
 import request from 'supertest';
 import sharp from 'sharp';
@@ -9,6 +9,7 @@ import type { AdapterInstances } from '../src/adapters/adapters.module.js';
 import { FakeSmsSender } from '../src/adapters/sms/fake.sms.js';
 import { MemoryObjectStorage } from '../src/adapters/storage/memory.storage.js';
 import { createApiApp } from '../src/bootstrap.js';
+import { RateLimitService } from '../src/common/rate-limit/rate-limit.service.js';
 import { MediaProcessor } from '../src/modules/media/media.processor.js';
 import { FeatureFlagsService } from '../src/modules/platform/feature-flags.service.js';
 import { SEED_INVITE_CODE } from '../src/seed/seed.js';
@@ -87,11 +88,16 @@ export function device(name = 'Test phone'): {
 }
 
 export async function requestOtp(h: Harness, phone: string): Promise<string> {
-  // Simulate the 30 s resend cooldown having passed for any earlier code to this number.
+  // Simulate the 30 s resend cooldown having passed for any earlier code to this number. Every test file
+  // shares one Redis, so a fixed number (the seeded admin) would otherwise hit the hourly per-phone OTP limit
+  // across files; reset that bucket too. The limit itself is covered in auth.int.
   await h.pool.query(
     "UPDATE otp_requests SET created_at = created_at - interval '1 minute' WHERE phone_e164 = $1",
     [phone],
   );
+  await h.app
+    .get(RateLimitService)
+    .reset(`otp-request-phone:b:${createHash('sha256').update(phone).digest('hex').slice(0, 32)}`);
   await request(h.http)
     .post('/v1/auth/otp/request')
     .set(...fromIp())

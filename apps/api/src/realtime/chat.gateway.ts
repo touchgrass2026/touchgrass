@@ -12,16 +12,21 @@ import {
 import { ROOMS, SOCKET_NAMESPACES, type SocketAck } from '@touchgrass/shared';
 import type { Namespace, Socket } from 'socket.io';
 import { z } from 'zod';
+import { SessionRevocationService } from '../common/auth/revocation.service.js';
 import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
 import { ChatPresence } from '../modules/chat/chat-presence.js';
 import { ChatService } from '../modules/chat/chat.service.js';
 import { ProfilesService } from '../modules/profiles/profiles.service.js';
 import type { SocketData } from './redis-io.adapter.js';
-import { installAuth } from './socket-auth.js';
+import { installAuth, socketAllows } from './socket-auth.js';
 
 const JoinPayload = z.object({ conversationId: z.uuid() });
 const TypingPayload = z.object({ conversationId: z.uuid(), typing: z.boolean() });
+/** Client events each cost database reads: a socket gets this many per window, the rest are refused. */
+const THROTTLE_WINDOW_MS = 10_000;
+const JOIN_LIMIT = 30;
+const TYPING_LIMIT = 20;
 
 /**
  * /chat namespace (F-CHT-04). Every socket joins its own `user:<id>` room on connect; message fan-out from the
@@ -41,10 +46,11 @@ export class ChatGateway
     private readonly chat: ChatService,
     private readonly presence: ChatPresence,
     private readonly profiles: ProfilesService,
+    private readonly revocations: SessionRevocationService,
   ) {}
 
   afterInit(nsp: Namespace): void {
-    installAuth(nsp, this.env.JWT_ACCESS_SECRET);
+    installAuth(nsp, this.env.JWT_ACCESS_SECRET, (sid) => this.revocations.isRevoked(sid));
     this.logger.log(`namespace ${SOCKET_NAMESPACES.chat} ready`);
   }
 
@@ -72,6 +78,8 @@ export class ChatGateway
     @ConnectedSocket() socket: Socket,
     @MessageBody() body: unknown,
   ): Promise<SocketAck<{ joined: true }>> {
+    if (!socketAllows(socket, 'join', JOIN_LIMIT, THROTTLE_WINDOW_MS))
+      return { ok: false, error: { code: 'RATE_LIMITED', message: 'Slow down' } };
     const parsed = JoinPayload.safeParse(body);
     if (!parsed.success)
       return { ok: false, error: { code: 'VALIDATION_FAILED', message: 'Bad payload' } };
@@ -94,6 +102,7 @@ export class ChatGateway
 
   @SubscribeMessage('chat:typing')
   async typing(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
+    if (!socketAllows(socket, 'typing', TYPING_LIMIT, THROTTLE_WINDOW_MS)) return;
     const parsed = TypingPayload.safeParse(body);
     if (!parsed.success) return;
     const d = ChatGateway.data(socket);

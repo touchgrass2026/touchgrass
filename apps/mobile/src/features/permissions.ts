@@ -22,8 +22,13 @@ export async function requestPushPermission(
   }
   const { granted } = await Notifications.requestPermissionsAsync();
   if (!granted || !projectId) return { granted, token: null };
-  const token = await Notifications.getExpoPushTokenAsync({ projectId });
-  return { granted, token: token.data };
+  // No token yet (offline, push service down) doesn't undo the permission; the push registrar retries later.
+  try {
+    const token = await Notifications.getExpoPushTokenAsync({ projectId });
+    return { granted, token: token.data };
+  } catch {
+    return { granted, token: null };
+  }
 }
 
 export async function requestContactsPermission(): Promise<boolean> {

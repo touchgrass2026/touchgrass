@@ -41,8 +41,13 @@ export function InviteCheck({
             className={input}
           />
         </label>
-        <button type="submit" disabled={pending} className="lp-btn">
-          {t.submit}
+        <button
+          type="submit"
+          disabled={pending}
+          aria-busy={pending || undefined}
+          className="lp-btn"
+        >
+          {pending ? t.submitting : t.submit}
         </button>
       </form>
       <div aria-live="polite" data-testid="invite-result">

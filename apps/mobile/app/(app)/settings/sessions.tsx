@@ -53,6 +53,9 @@ export default function SessionsScreen() {
             <Button
               label={t('settings.revoke')}
               variant="ghost"
+              // One revoke at a time: a second tap while it is in flight does nothing (no double submit).
+              loading={revoke.isPending && revoke.variables === s.id}
+              disabled={revoke.isPending}
               onPress={() => {
                 revoke.mutate(s.id);
               }}

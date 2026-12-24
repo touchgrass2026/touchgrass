@@ -113,7 +113,9 @@ export class EventsController {
     return this.events.open(user.userId, id);
   }
 
+  /** Material edits push "plan changed" to every seat holder, so edits are throttled (abuse-prone). */
   @Patch(':id')
+  @RateLimit({ name: 'event-edit', limit: 60, windowSeconds: 3600, by: 'user' })
   @ApiZodBody(UpdateEventBody)
   @ApiZodResponse(200, EventDetail)
   update(

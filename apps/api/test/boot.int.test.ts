@@ -72,6 +72,8 @@ describe('process wiring', () => {
         'reminders.prune-log',
         'reminders.weekend-digest',
         'analytics.prune-active',
+        'outbox.purge-published',
+        'contacts.purge-expired',
         'lore.remind-closing',
         'lore.purge-closed',
       ].sort(),

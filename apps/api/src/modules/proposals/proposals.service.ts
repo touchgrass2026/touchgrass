@@ -588,6 +588,20 @@ export class ProposalsService {
 
   // ---------- moderation (F-SAF-06) ----------
 
+  /** A vote the reporter can see and didn't start (report flow, D-240). */
+  async reportTarget(
+    reporterId: string,
+    proposalId: string,
+  ): Promise<{ cityId: string | null; ownerUserId: string | null } | null> {
+    const [p] = await this.db.select().from(planProposals).where(eq(planProposals.id, proposalId));
+    if (!p || p.status === 'cancelled' || p.creatorId === reporterId) return null;
+    const visible = await this.detail(reporterId, proposalId).then(
+      () => true,
+      () => false,
+    );
+    return visible ? { cityId: p.cityId, ownerUserId: p.creatorId } : null;
+  }
+
   async moderationPreview(proposalId: string): Promise<ModerationPreview> {
     const [p] = await this.db.select().from(planProposals).where(eq(planProposals.id, proposalId));
     if (!p || p.status === 'cancelled') return GONE;
