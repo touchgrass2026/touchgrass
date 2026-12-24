@@ -18,6 +18,24 @@ export function startCrashReporting(env: AppEnvironment): void {
     dist: Updates.updateId ?? 'embedded',
     environment: Updates.channel ?? 'production',
     tracesSampleRate: 0.1,
+    // Structure, never personal data (D-241). The SDK sends no IP or user fields beyond our account id; we also
+    // drop accessibility identifiers and strip request URLs' queries (search terms, signed links, coordinates).
+    reportAccessibilityIdentifier: false,
+    beforeBreadcrumb: (crumb) => {
+      const url: unknown = crumb.data?.url;
+      if (typeof url === 'string' && crumb.data) crumb.data.url = url.split('?')[0];
+      return crumb;
+    },
+    // Replays only for sessions that crash or error, with every text, image and vector masked.
+    integrations: [
+      Sentry.mobileReplayIntegration({
+        maskAllText: true,
+        maskAllImages: true,
+        maskAllVectors: true,
+      }),
+    ],
+    replaysSessionSampleRate: 0,
+    replaysOnErrorSampleRate: 1,
   });
   Sentry.setTag('runtimeVersion', Updates.runtimeVersion ?? 'unknown');
 }
