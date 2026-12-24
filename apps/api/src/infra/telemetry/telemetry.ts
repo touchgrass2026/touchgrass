@@ -5,43 +5,17 @@ import * as Sentry from '@sentry/nestjs';
 
 let sentryEnabled = false;
 
-/**
- * What Sentry may collect (D-241): structure, never personal data. Request bodies carry phone numbers, OTPs and
- * messages; query strings carry tokens and coordinates; database values, job arguments and local variables can
- * hold any of these. Only a few non-identifying headers are kept, and no IP address or user fields.
- */
-export const SENTRY_DATA_COLLECTION = {
-  userInfo: false,
-  cookies: false,
-  httpHeaders: {
-    request: { allow: ['user-agent', 'content-type', 'accept-language', 'x-request-id'] },
-    response: false,
-  },
-  httpBodies: [],
-  urlQueryParams: false,
-  databaseQueryData: false,
-  queues: false,
-  stackFrameVariables: false,
-} satisfies Sentry.NodeOptions['dataCollection'];
-
 /** Must run before any other import that should be instrumented. No-ops when not configured. */
 export function initTelemetry(service: string, source: NodeJS.ProcessEnv = process.env): void {
   // Empty values count as unset, as in loadEnv.
   const dsn = source.SENTRY_DSN?.trim();
   if (dsn) {
-    const production = source.NODE_ENV === 'production';
     Sentry.init({
       dsn,
       environment: source.NODE_ENV,
-      // Railway sets the deployed commit, so an issue links to the deploy that introduced it.
-      release: source.APP_VERSION?.trim() || source.RAILWAY_GIT_COMMIT_SHA?.trim() || undefined,
+      release: source.APP_VERSION,
       serverName: `touchgrass-${service}`,
-      // Every trace locally (to see one when checking the setup), a tenth in production.
-      tracesSampleRate: production ? 0.1 : 1,
-      dataCollection: SENTRY_DATA_COLLECTION,
-      // Pino warnings and errors become Sentry logs (on by default in this SDK), linked to their trace. Request
-      // logs (info) stay in Railway only: they are most of the volume and repeat what tracing shows.
-      integrations: [Sentry.pinoIntegration({ log: { levels: ['warn', 'error', 'fatal'] } })],
+      tracesSampleRate: 0.1,
       initialScope: { tags: { service } },
     });
     sentryEnabled = true;

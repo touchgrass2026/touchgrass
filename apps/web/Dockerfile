@@ -6,9 +6,6 @@ RUN corepack enable
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc ./
 COPY packages ./packages
 COPY apps/web ./apps/web
-# Railway passes service variables to the build only when declared here. NEXT_PUBLIC_* are baked into the
-# browser bundle at build time; SENTRY_AUTH_TOKEN uploads source maps and stays in this build stage (D-241).
-ARG NEXT_PUBLIC_SENTRY_DSN NEXT_PUBLIC_WEB_URL NEXT_PUBLIC_PLAY_STORE_URL NEXT_PUBLIC_APP_STORE_URL SENTRY_AUTH_TOKEN
 RUN pnpm install --frozen-lockfile --filter @touchgrass/web... \
  && pnpm --filter @touchgrass/shared build \
  && pnpm --filter @touchgrass/web build \

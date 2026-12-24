@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import cluster from 'node:cluster';
 import { initTelemetry } from './infra/telemetry/telemetry.js';
 import { loadEnv } from './config/env.js';
+import { createApiApp } from './bootstrap.js';
 
 const env = loadEnv();
 
@@ -24,9 +25,6 @@ if (env.API_WORKERS > 1 && cluster.isPrimary) {
   process.on('SIGINT', stop);
 } else {
   initTelemetry('api');
-  // Loaded after initTelemetry so Sentry can instrument http, Postgres, Redis and pino (ES modules are only
-  // hooked when imported after Sentry.init).
-  const { createApiApp } = await import('./bootstrap.js');
   const app = await createApiApp(env);
   // No host: Node listens on every IPv4 and IPv6 address, so the website can reach the API over Railway's
   // private network (IPv6) and visitors' addresses survive for per-address limits (D-169).
