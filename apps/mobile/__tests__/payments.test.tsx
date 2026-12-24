@@ -603,8 +603,8 @@ describe('hosting (F-HST-01/02, F-PAY-03)', () => {
       .on('GET', '/v1/host/earnings', { status: 200, body: earnings({ payoutMethod: 'route' }) });
     const first = await renderWithProviders(<HostingScreen />, { fetchFn: api.fetch });
     expect(await screen.findByTestId('host-approved')).toBeOnTheScreen();
-    expect(screen.getByText('Plot something to see insights.')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByTestId('start-kyc'));
+    expect(await screen.findByText('Plot something to see insights.')).toBeOnTheScreen();
+    await fireEvent.press(await screen.findByTestId('start-kyc'));
     expect(mockRouter.push).toHaveBeenCalledWith('/hosting/account');
     await first.unmount();
 
