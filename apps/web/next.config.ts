@@ -18,7 +18,9 @@ const dev = process.env.NODE_ENV !== 'production';
  * HTTPS and the media origin; the live-location viewer's OpenStreetMap frame is the only frame allowed, and
  * nothing may frame these pages. Next.js's inline bootstrap scripts need 'unsafe-inline'; dev needs eval.
  */
-function cspFor(extra: { script?: string[]; connect?: string[]; frame?: string[] } = {}): string {
+function cspFor(
+  extra: { script?: string[]; connect?: string[]; frame?: string[]; form?: string[] } = {},
+): string {
   const more = (list: string[] | undefined) => (list?.length ? ` ${list.join(' ')}` : '');
   return [
     "default-src 'self'",
@@ -32,7 +34,7 @@ function cspFor(extra: { script?: string[]; connect?: string[]; frame?: string[]
     `frame-src https://www.openstreetmap.org${more(extra.frame)}`,
     "frame-ancestors 'none'",
     "base-uri 'self'",
-    "form-action 'self'",
+    `form-action 'self'${more(extra.form)}`,
     "object-src 'none'",
   ].join('; ');
 }
@@ -54,17 +56,22 @@ const adminLoginCsp = cspFor({
 
 /**
  * The web checkout (D-236) alone loads Cashfree's JS SDK and opens its checkout in a frame: the SDK host for the
- * script, Cashfree's sandbox and production API hosts for its requests and frames.
+ * script, Cashfree's sandbox and production hosts for its requests and frames. The SDK opens the checkout by
+ * posting a hidden form into that frame, so those hosts are also form targets (D-242: without them "Pay now"
+ * did nothing in production).
  */
 const CASHFREE = [
   'https://sdk.cashfree.com',
   'https://sandbox.cashfree.com',
   'https://api.cashfree.com',
+  'https://payments.cashfree.com',
+  'https://payments-test.cashfree.com',
 ];
 const checkoutCsp = cspFor({
   script: ['https://sdk.cashfree.com'],
   connect: CASHFREE,
   frame: CASHFREE,
+  form: CASHFREE,
 });
 
 const securityHeaders = [

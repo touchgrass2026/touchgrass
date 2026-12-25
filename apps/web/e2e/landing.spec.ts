@@ -67,6 +67,18 @@ test('only the admin sign-in page allows Firebase sign-in scripts', async ({ req
   }
 });
 
+test('only the checkout lets Cashfree open its payment frame', async ({ request }) => {
+  // D-242: Cashfree's SDK opens checkout by posting a hidden form to its own host; without these form
+  // targets "Pay now" did nothing in production.
+  const csp = (await request.get('/pay/any-token')).headers()['content-security-policy'] ?? '';
+  const formAction = /form-action ([^;]+)/.exec(csp)?.[1] ?? '';
+  expect(formAction).toContain('https://api.cashfree.com');
+  expect(formAction).toContain('https://sandbox.cashfree.com');
+  expect(csp).toContain("frame-ancestors 'none'");
+  const other = (await request.get('/privacy')).headers()['content-security-policy'] ?? '';
+  expect(/form-action ([^;]+)/.exec(other)?.[1]?.trim()).toBe("'self'");
+});
+
 test('dark mode uses dark tokens', async ({ browser }) => {
   const context = await browser.newContext({ colorScheme: 'dark' });
   const page = await context.newPage();

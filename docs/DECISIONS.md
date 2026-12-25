@@ -1299,3 +1299,11 @@ District's behaviour on top of the plan deck (D-219): scrolling down inside the 
 - Deployment lessons: Turbopack links Sentry's server-only runtime package from `.next/node_modules` into the monorepo's `node_modules`, so the web image replaces the `.next` that `pnpm deploy` copied (without that folder) with a full `cp -rL` copy. Two deploys returned 500 on every page and were reverted (the second because a plain copy nested at `.next/.next`); the fix was checked against the real image built locally. The SDK reaches `vite` as an optional peer, so the repo pins the patched vite 8.4.6 everywhere (overrides don't reach auto-installed peers).
 
 **Consequences.** Nothing is reported until the DSNs are set on Railway/expo.dev. Website stack traces stay minified until the build has `SENTRY_AUTH_TOKEN`.
+
+## D-242 Checkout lets Cashfree's SDK post its checkout form
+
+**Context.** The first live payment stopped at "Pay now": Cashfree's JS SDK opens its checkout by submitting a hidden form to `api.cashfree.com` into its modal frame, and the site-wide CSP has `form-action 'self'`, so the browser blocked the post without any visible error. The order and payment session were created normally.
+
+**Decision.** Only the `/pay/*` CSP adds Cashfree's hosts (sdk, sandbox, api, payments, payments-test) as form targets, alongside the frame and connect sources it already had. Every other page keeps `form-action 'self'`. A web e2e test checks both.
+
+**Consequences.** Web-only change (no app update needed). Verified against a real production payment session: the old policy reproduces the block, the new one loads Cashfree's checkout.
