@@ -23,6 +23,9 @@ FROM public.ecr.aws/docker/library/node:22.21.1-bookworm-slim
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 COPY --from=build /out ./
+# The image optimizer caches resized images under .next/cache; the server runs as `node`, so it must own .next
+# (otherwise every /_next/image request re-encodes the image and logs EACCES; caught by Sentry, D-241).
+RUN mkdir -p .next/cache && chown -R node:node .next
 USER node
 EXPOSE 3000
 CMD ["node_modules/.bin/next", "start", "--port", "3000"]
