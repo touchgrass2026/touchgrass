@@ -1955,6 +1955,9 @@ export const en = {
     holdNotice: 'Your spot is held until {{time}}.',
     holdExpired: 'Your hold ran out. The spot went back.',
     checkingPayment: 'Checking your payment…',
+    awaitingPayment: 'Waiting for your payment',
+    awaitingPaymentHint:
+      'Already paid? It can take a minute to show here. If not, tap Pay now, or Cancel to free your spot.',
     paid: "Payment received. You're going.",
     failed: 'The payment did not go through. Nothing was charged.',
     retry: 'Try again',

@@ -11,7 +11,8 @@ import { errorMessage } from '../../../../src/lib/errors';
 
 /**
  * Where the checkout returns (touchgrass://payments/:id). Waits for the verified webhook (polls every 3 s), then
- * shows the ticket and receipt. Failed payments can be retried until the ten-minute hold ends.
+ * shows the ticket and receipt. Failed payments can be retried until the ten-minute hold ends. An unpaid order
+ * reads as waiting, not checking: someone who backs out before Cashfree's page opens sends no webhook (D-243).
  */
 export default function PaymentStatusScreen() {
   const { id, url } = useLocalSearchParams<{ id: string; url?: string }>();
@@ -57,7 +58,7 @@ export default function PaymentStatusScreen() {
         : p.status === 'expired'
           ? t('payments.holdExpired')
           : p.status === 'created'
-            ? t('payments.checkingPayment')
+            ? t('payments.awaitingPayment')
             : t(`payments.status.${p.status}`);
 
   return (
@@ -76,6 +77,11 @@ export default function PaymentStatusScreen() {
       </Text>
       {holdOpen ? (
         <>
+          {p.status === 'created' ? (
+            <Text tone="muted" testID="payment-awaiting-hint">
+              {t('payments.awaitingPaymentHint')}
+            </Text>
+          ) : null}
           <Text tone="muted">
             {t('payments.holdNotice', { time: formatTime(p.holdExpiresAt, i18n.language) })}
           </Text>

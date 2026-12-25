@@ -376,7 +376,11 @@ describe('payment status and receipts (F-PAY-01, F-PAY-05)', () => {
         },
       });
     await renderWithProviders(<PaymentStatusScreen />, { fetchFn: api.fetch });
-    expect(await screen.findByTestId('payment-status')).toHaveTextContent('Checking your payment…');
+    // D-243: an unpaid order reads as waiting (with what to do), never as "checking".
+    expect(await screen.findByTestId('payment-status')).toHaveTextContent(
+      'Waiting for your payment',
+    );
+    expect(screen.getByTestId('payment-awaiting-hint')).toHaveTextContent(/Already paid\?/);
     await fireEvent.press(screen.getByTestId('pay-again'));
     await waitFor(() => {
       expect(openURL).toHaveBeenCalledWith(CHECKOUT_URL);

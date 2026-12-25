@@ -1307,3 +1307,11 @@ District's behaviour on top of the plan deck (D-219): scrolling down inside the 
 **Decision.** Only the `/pay/*` CSP adds Cashfree's hosts (sdk, sandbox, api, payments, payments-test) as form targets, alongside the frame and connect sources it already had. Every other page keeps `form-action 'self'`. A web e2e test checks both.
 
 **Consequences.** Web-only change (no app update needed). Verified against a real production payment session: the old policy reproduces the block, the new one loads Cashfree's checkout.
+
+## D-243 An unpaid checkout reads as waiting, not checking
+
+**Context.** A tester who came back from checkout without paying saw "Checking your payment…" for up to ten minutes. Cashfree only reports a dropped payment when its page opened; backing out earlier sends nothing, so the payment stays `created` until the hold expires.
+
+**Decision.** The payment screen shows "Waiting for your payment" for `created`, with a line saying a real payment can take a minute to show and that Pay now / Cancel are the next steps (en/te/hi). Polling, the hold and the buttons are unchanged.
+
+**Consequences.** JS-only (OTA). No server change.
