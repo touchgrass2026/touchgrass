@@ -51,6 +51,13 @@ describe('env', () => {
       CASHFREE_SECRET_KEY: 's',
     });
     expect(cf.CASHFREE_ENV).toBe('sandbox');
+    // D-244: a test pair alone runs test mode; live mode still needs the live pair; the test pair goes in twos.
+    const testOnly = { ...base, PAYMENTS_PROVIDER: 'cashfree', CASHFREE_TEST_APP_ID: 't' };
+    expect(() => loadEnv(testOnly)).toThrow(/CASHFREE_TEST_SECRET_KEY/);
+    expect(loadEnv({ ...testOnly, CASHFREE_TEST_SECRET_KEY: 'ts' }).CASHFREE_TEST_APP_ID).toBe('t');
+    expect(() =>
+      loadEnv({ ...testOnly, CASHFREE_TEST_SECRET_KEY: 'ts', CASHFREE_ENV: 'production' }),
+    ).toThrow(/CASHFREE_APP_ID/);
     expect(payoutMethodOf(cf)).toBe('manual');
     expect(payoutMethodOf({ PAYMENTS_PROVIDER: 'razorpay', PAYOUT_METHOD: undefined })).toBe(
       'route',

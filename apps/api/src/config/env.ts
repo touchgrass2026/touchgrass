@@ -99,9 +99,15 @@ export const EnvSchema = z
 
     // `disabled`: free plans only (D-165), allowed in production; no tickets can be sold.
     PAYMENTS_PROVIDER: z.enum(['fake', 'razorpay', 'cashfree', 'disabled']).default('fake'),
-    /** Cashfree Payment Gateway (D-236): App ID and Secret Key from the Cashfree dashboard (Developers → API keys). */
+    /**
+     * Cashfree Payment Gateway (D-236): App ID and Secret Key from the Cashfree dashboard (Developers → API keys).
+     * The live (production) pair. D-244: the test pair can sit beside it in CASHFREE_TEST_*, and CASHFREE_ENV picks.
+     */
     CASHFREE_APP_ID: z.string().optional(),
     CASHFREE_SECRET_KEY: z.string().optional(),
+    /** Test-mode pair (dashboard in Test mode); used when CASHFREE_ENV=sandbox, else ignored. */
+    CASHFREE_TEST_APP_ID: z.string().optional(),
+    CASHFREE_TEST_SECRET_KEY: z.string().optional(),
     /** `sandbox` (test keys, sandbox.cashfree.com) or `production` (live keys, api.cashfree.com). */
     CASHFREE_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
     /**
@@ -203,9 +209,21 @@ export const EnvSchema = z
       'PAYMENTS_PROVIDER=razorpay',
     );
     requireKeys(
-      env.PAYMENTS_PROVIDER === 'cashfree',
+      Boolean(env.CASHFREE_TEST_APP_ID),
+      ['CASHFREE_TEST_SECRET_KEY'],
+      'CASHFREE_TEST_APP_ID is set',
+    );
+    requireKeys(
+      Boolean(env.CASHFREE_TEST_SECRET_KEY),
+      ['CASHFREE_TEST_APP_ID'],
+      'CASHFREE_TEST_SECRET_KEY is set',
+    );
+    // Live mode always needs the live pair; test mode needs a test pair, or (as before D-244) the main pair.
+    requireKeys(
+      env.PAYMENTS_PROVIDER === 'cashfree' &&
+        (env.CASHFREE_ENV === 'production' || !env.CASHFREE_TEST_APP_ID),
       ['CASHFREE_APP_ID', 'CASHFREE_SECRET_KEY'],
-      'PAYMENTS_PROVIDER=cashfree',
+      `PAYMENTS_PROVIDER=cashfree with CASHFREE_ENV=${env.CASHFREE_ENV}`,
     );
     if (env.PAYMENTS_PROVIDER === 'cashfree' && env.PAYOUT_METHOD === 'route')
       ctx.addIssue({

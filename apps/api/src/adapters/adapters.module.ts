@@ -37,6 +37,22 @@ import { NoWeatherProvider, OpenMeteoProvider } from './weather/open-meteo.js';
 import { OpenWeatherProvider } from './weather/openweather.js';
 import { WeatherProvider } from './weather/weather.port.js';
 
+/**
+ * D-244: the live pair lives in CASHFREE_APP_ID/SECRET_KEY and the test pair in CASHFREE_TEST_*, so both can stay
+ * on the service and CASHFREE_ENV alone switches. Test mode falls back to the main pair when no test pair is set.
+ */
+export function cashfreeKeys(env: Env): { appId: string; secretKey: string } {
+  if (env.CASHFREE_ENV === 'sandbox' && env.CASHFREE_TEST_APP_ID)
+    return {
+      appId: env.CASHFREE_TEST_APP_ID,
+      secretKey: required(env.CASHFREE_TEST_SECRET_KEY, 'CASHFREE_TEST_SECRET_KEY'),
+    };
+  return {
+    appId: required(env.CASHFREE_APP_ID, 'CASHFREE_APP_ID'),
+    secretKey: required(env.CASHFREE_SECRET_KEY, 'CASHFREE_SECRET_KEY'),
+  };
+}
+
 const required = (value: string | undefined, name: string): string => {
   if (!value) throw new Error(`${name} is required`);
   return value;
@@ -82,11 +98,7 @@ export function buildAdapters(env: Env): AdapterInstances {
             webhookSecret: required(env.RAZORPAY_WEBHOOK_SECRET, 'RAZORPAY_WEBHOOK_SECRET'),
           })
         : env.PAYMENTS_PROVIDER === 'cashfree'
-          ? new CashfreePaymentsGateway({
-              appId: required(env.CASHFREE_APP_ID, 'CASHFREE_APP_ID'),
-              secretKey: required(env.CASHFREE_SECRET_KEY, 'CASHFREE_SECRET_KEY'),
-              env: env.CASHFREE_ENV,
-            })
+          ? new CashfreePaymentsGateway({ ...cashfreeKeys(env), env: env.CASHFREE_ENV })
           : env.PAYMENTS_PROVIDER === 'disabled'
             ? new DisabledPaymentsGateway()
             : new FakePaymentsGateway(),

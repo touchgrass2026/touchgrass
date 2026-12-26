@@ -1315,3 +1315,11 @@ District's behaviour on top of the plan deck (D-219): scrolling down inside the 
 **Decision.** The payment screen shows "Waiting for your payment" for `created`, with a line saying a real payment can take a minute to show and that Pay now / Cancel are the next steps (en/te/hi). Polling, the hold and the buttons are unchanged.
 
 **Consequences.** JS-only (OTA). No server change.
+
+## D-244 Cashfree test and live keys side by side
+
+**Context.** The owner wants to keep the test keys after going live, to switch back for testing without re-entering keys.
+
+**Decision.** `CASHFREE_APP_ID`/`CASHFREE_SECRET_KEY` hold the live pair and the new optional `CASHFREE_TEST_APP_ID`/`CASHFREE_TEST_SECRET_KEY` hold the test pair; `CASHFREE_ENV` alone picks which pair (and host) is used. Test mode falls back to the main pair when no test pair is set, so existing setups keep working. The test pair must be set in twos, and live mode always needs the live pair (boot fails otherwise).
+
+**Consequences.** Only the active pair verifies webhook signatures, so a test-mode webhook can never confirm a payment while live. Switching modes is one variable plus a redeploy on api and worker; payments started in one mode cannot be refunded in the other.

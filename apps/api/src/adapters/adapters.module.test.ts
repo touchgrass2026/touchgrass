@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { testEnv } from '../test-support/env.js';
-import { buildAdapters, AdaptersModule } from './adapters.module.js';
+import { buildAdapters, cashfreeKeys, AdaptersModule } from './adapters.module.js';
 import { NoopAnalyticsSink } from './analytics/analytics.port.js';
 import { PostHogAnalyticsSink } from './analytics/posthog.js';
 import { SesEmailSender } from './email/ses.email.js';
@@ -75,6 +75,34 @@ describe('buildAdapters', () => {
     expect(a.payments).toBeInstanceOf(CashfreePaymentsGateway);
     expect((a.payments as CashfreePaymentsGateway).mode).toBe('production');
     expect(a.payments.webhookHeaders.timestamp).toBe('x-webhook-timestamp');
+  });
+  it('keeps the test and live Cashfree keys side by side; CASHFREE_ENV picks (D-244)', () => {
+    const both = {
+      PAYMENTS_PROVIDER: 'cashfree',
+      CASHFREE_APP_ID: 'live-app',
+      CASHFREE_SECRET_KEY: 'live-secret',
+      CASHFREE_TEST_APP_ID: 'test-app',
+      CASHFREE_TEST_SECRET_KEY: 'test-secret',
+    } as const;
+    expect(cashfreeKeys(testEnv({ ...both, CASHFREE_ENV: 'production' }))).toEqual({
+      appId: 'live-app',
+      secretKey: 'live-secret',
+    });
+    expect(cashfreeKeys(testEnv({ ...both, CASHFREE_ENV: 'sandbox' }))).toEqual({
+      appId: 'test-app',
+      secretKey: 'test-secret',
+    });
+    // Before D-244 the only pair was the main one; test mode still uses it when no test pair is set.
+    expect(
+      cashfreeKeys(
+        testEnv({
+          PAYMENTS_PROVIDER: 'cashfree',
+          CASHFREE_APP_ID: 'only-app',
+          CASHFREE_SECRET_KEY: 'only-secret',
+          CASHFREE_ENV: 'sandbox',
+        }),
+      ),
+    ).toEqual({ appId: 'only-app', secretKey: 'only-secret' });
   });
   it('uses real providers when configured', () => {
     const a = buildAdapters(
